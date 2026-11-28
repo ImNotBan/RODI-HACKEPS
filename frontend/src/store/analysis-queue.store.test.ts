@@ -91,7 +91,7 @@ describe('analysis queue', () => {
   it(`no passa de ${MAX_CONCURRENCY} peticions alhora i avança per ordre d'arribada`, async () => {
     queue().enqueueSidewall('DE', photo())
     queue().enqueueSidewall('DD', photo())
-    queue().enqueueTread('DE', [photo('a.jpg'), photo('b.jpg')])
+    queue().enqueueTread('DE', [photo('inner.jpg'), photo('center.jpg'), photo('outer.jpg')])
     expect(sidewallCalls).toHaveLength(2)
     expect(treadCalls).toHaveLength(0)
     expect(queue().jobs['DE:tread']?.status).toBe('pending')
@@ -100,8 +100,8 @@ describe('analysis queue', () => {
     await flush()
 
     expect(treadCalls).toHaveLength(1)
-    expect(vi.mocked(service.analyzeTread).mock.calls[0][0]).toHaveLength(2)
-    treadCalls[0].resolve({ mock: true, filenames: ['a.jpg', 'b.jpg'], result: TREAD })
+    expect(vi.mocked(service.analyzeTread).mock.calls[0][0].map((f) => f.name)).toEqual(['inner.jpg', 'center.jpg', 'outer.jpg'])
+    treadCalls[0].resolve({ mock: true, filenames: ['inner.jpg', 'center.jpg', 'outer.jpg'], result: TREAD })
     await flush()
     expect(inspection().wheels.DE.tread?.result.minimum_mm).toBe(4.6)
   })
@@ -144,12 +144,13 @@ describe('analysis queue', () => {
   })
 
   it('si el reenviament falla, es conserva el darrer resultat bo', async () => {
-    queue().enqueueTread('DD', [photo('a.jpg')])
-    treadCalls[0].resolve({ mock: true, filenames: ['a.jpg'], result: TREAD })
+    const shots = [photo('inner.jpg'), photo('center.jpg'), photo('outer.jpg')]
+    queue().enqueueTread('DD', shots)
+    treadCalls[0].resolve({ mock: true, filenames: ['inner.jpg', 'center.jpg', 'outer.jpg'], result: TREAD })
     await flush()
 
-    queue().enqueueTread('DD', [photo('a.jpg'), photo('b.jpg')]) // «Afegir foto»
-    treadCalls[1].reject(new ApiError('UNSUPPORTED_MEDIA_TYPE', 'Upload an image.', 415))
+    queue().enqueueTread('DD', [shots[0], photo('center-2.jpg'), shots[2]]) // «Repetir centre»
+    treadCalls[1].reject(new ApiError('TREAD_ANALYSIS_FAILED', 'No readable calibrated probe found.', 422))
     await flush()
 
     expect(queue().jobs['DD:tread']?.status).toBe('error')
@@ -162,6 +163,20 @@ describe('analysis queue', () => {
     await flush()
     expect(sidewallCalls).toHaveLength(1)
     expect(queue().jobs['DD:sidewall']?.error?.code).toBe('UNSUPPORTED_MEDIA_TYPE')
+  })
+
+  it('no reintenta SIDEWALL_CORRECTION_REQUIRED i en conserva el detail', async () => {
+    queue().enqueueSidewall('DE', photo())
+    const detail = {
+      code: 'SIDEWALL_CORRECTION_REQUIRED',
+      message: 'Check and enter the marked sidewall fields.',
+      readable_values: { width_mm: '205' },
+      fields: [{ field: 'dot_date', message: 'Enter the DOT.' }],
+    }
+    sidewallCalls[0].reject(new ApiError(detail.code, detail.message, 422, detail))
+    await flush()
+    expect(sidewallCalls).toHaveLength(1)
+    expect(queue().jobs['DE:sidewall']?.error?.detail).toEqual(detail)
   })
 
   it('una inspecció nova buida la cua i descarta resultats endarrerits', async () => {

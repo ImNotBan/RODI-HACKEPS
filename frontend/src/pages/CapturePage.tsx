@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, ImageUp, Pencil, Plus, RotateCcw } from 'lucide-react'
+import { ArrowRight, Camera, Check, ImageUp, Pencil, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AppShell } from '../app/AppShell'
@@ -9,13 +9,21 @@ import { StatusBadge } from '../components/ui/StatusBadge'
 import type { VisualStatus } from '../components/ui/status'
 import { CaptureGuide, type CaptureMode } from '../components/capture/CaptureGuide'
 import { ScanOverlay } from '../components/capture/ScanOverlay'
+import { StateMessage } from '../components/ui/StateMessage'
 import { TreadZones } from '../components/results/TreadZones'
 import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../components/vehicle/capture-order'
+import { useObjectUrl } from '../hooks/useObjectUrl'
 import { usePhotoCapture } from '../hooks/usePhotoCapture'
-import { TREAD_MAX_IMAGES } from '../services/inspection.service'
-import { useAnalysisQueue, type AnalysisJob } from '../store/analysis-queue.store'
+import type { SidewallCorrectionRequiredDetail } from '../services/api-types'
+import {
+  correctionRequiredDetail,
+  TREAD_IMAGE_COUNT,
+  TREAD_ZONE_ORDER,
+  type TreadZoneKey,
+} from '../services/inspection.service'
+import { isTransientError, useAnalysisQueue, type AnalysisJob } from '../store/analysis-queue.store'
 import {
   errorMessage,
   nextUncapturedWheel,
@@ -30,12 +38,25 @@ const TABS: { id: CaptureMode; label: string }[] = [
   { id: 'dibuix', label: 'Dibuix' },
 ]
 
+const ZONE_LABEL: Record<TreadZoneKey, string> = {
+  inner: 'Interior',
+  center: 'Centre',
+  outer: 'Exterior',
+}
+
+type TreadShots = Partial<Record<TreadZoneKey, File>>
+
+const firstMissingZone = (shots: TreadShots): TreadZoneKey | undefined =>
+  TREAD_ZONE_ORDER.find((zone) => !shots[zone])
+
 /**
  * 4 · Escaneig i anàlisi, amb pestanyes Flanc / Dibuix.
  *
  * Cada foto s'envia a la cua d'anàlisi en fer-la; el recepcionista pot passar a la roda
- * següent sense esperar el resultat. Les fotos del dibuix (1–3) es tornen a enviar juntes
- * cada vegada que se n'afegeix una (l'API les analitza en una sola crida).
+ * següent sense esperar el resultat.
+ * El dibuix necessita tres fotos, una per zona (interior, centre i exterior), que s'envien
+ * juntes i en aquest ordre quan hi són totes (docs/api.md · POST /api/analyze/tread).
+ * Repetir-ne una torna a enviar les tres.
  */
 export function CapturePage() {
   const [params] = useSearchParams()
@@ -51,11 +72,12 @@ function analysisBadge(
   hasData: boolean,
   dataStatus: VisualStatus,
   dataLabel?: string,
+  emptyLabel = 'Sense foto',
 ): { status: VisualStatus; label?: string } {
   if (job?.status === 'pending' || job?.status === 'processing') return { status: 'processant', label: 'Analitzant' }
   if (job?.status === 'error' && !hasData) return { status: 'critic', label: 'Error' }
   if (hasData) return { status: dataStatus, label: dataLabel }
-  return { status: 'pendent', label: 'Sense foto' }
+  return { status: 'pendent', label: emptyLabel }
 }
 
 function WheelCapture({ wheel }: { wheel: WheelId }) {
@@ -65,8 +87,11 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const { enqueueSidewall, enqueueTread, retry } = useAnalysisQueue()
 
   const [tab, setTab] = useState<CaptureMode>(() => (view.sidewallCaptured && !view.treadCaptured ? 'dibuix' : 'flanc'))
-  const [treadFiles, setTreadFiles] = useState<File[]>([])
+  const [treadShots, setTreadShots] = useState<TreadShots>({})
+  /** Zona on anirà la propera foto del dibuix (i la que es previsualitza). */
+  const [zone, setZone] = useState<TreadZoneKey>(TREAD_ZONE_ORDER[0])
   const [correcting, setCorrecting] = useState(false)
+  const [sidewallReview, setSidewallReview] = useState<SidewallCorrectionRequiredDetail | null>(null)
 
   const sidewallPhoto = usePhotoCapture({
     onSelect: (file) => {
@@ -76,16 +101,25 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   })
   const treadPhoto = usePhotoCapture({
     onSelect: (file) => {
-      const files = [...treadFiles, file].slice(0, TREAD_MAX_IMAGES)
-      setTreadFiles(files)
-      enqueueTread(wheel, files)
+      const shots = { ...treadShots, [zone]: file }
+      setTreadShots(shots)
+      const missing = firstMissingZone(shots)
+      if (missing) setZone(missing)
+      else enqueueTread(wheel, TREAD_ZONE_ORDER.map((key) => shots[key] as File))
     },
   })
   const photo = tab === 'flanc' ? sidewallPhoto : treadPhoto
+  const treadPreview = useObjectUrl(treadShots[zone])
+  const previewUrl = tab === 'flanc' ? sidewallPhoto.previewUrl : treadPreview
 
   const next = nextUncapturedWheel(views, CAPTURE_ORDER, wheel)
   const goNext = () => navigate(next ? `${ROUTES.capture}?roda=${next}` : ROUTES.tires)
   const nextLabel = next ? `Següent: ${WHEEL_POSITIONS[next].label.toLowerCase()}` : 'Tornar a pneumàtics'
+
+  const treadCount = TREAD_ZONE_ORDER.filter((key) => treadShots[key]).length
+  const treadComplete = treadCount === TREAD_IMAGE_COUNT
+  /** Fotos del dibuix a mig fer, o cap encara i sense resultat anterior: cal capturar. */
+  const treadCapturing = !treadComplete && (treadCount > 0 || !view.treadCaptured)
 
   const job = tab === 'flanc' ? view.sidewallJob : view.treadJob
   const hasData = tab === 'flanc' ? view.tire.sidewall.source !== 'missing' : view.tire.tread.status !== null
@@ -93,12 +127,19 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const badge =
     tab === 'flanc'
       ? analysisBadge(job, hasData, 'correcte', sidewallLabel)
-      : analysisBadge(job, hasData, view.status)
-  const error = job?.status === 'error' ? errorMessage(job.error) : null
+      : analysisBadge(job, hasData, view.status, undefined, treadCount > 0 ? `${treadCount}/${TREAD_IMAGE_COUNT} fotos` : undefined)
+  const blockSource = tab === 'flanc' ? view.tire.sidewall.source : view.tire.tread.source
+  // Un cop corregit a mà, l'error de l'anàlisi ja no bloqueja res: no cal mostrar-lo.
+  const corrected = blockSource === 'manual' || blockSource === 'mixed'
+  const jobError = job?.status === 'error' && !corrected ? job.error : null
+  const error = errorMessage(jobError)
+  const review = tab === 'flanc' ? correctionRequiredDetail(jobError) : null
   const analyzing = job?.status === 'pending' || job?.status === 'processing'
 
-  const treadCount = treadFiles.length
-  const canAddTread = treadCount < TREAD_MAX_IMAGES
+  const openCorrection = (withReview: SidewallCorrectionRequiredDetail | null = null) => {
+    setSidewallReview(withReview)
+    setCorrecting(true)
+  }
 
   let primary
   if (tab === 'flanc') {
@@ -107,10 +148,10 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
         {view.sidewallCaptured ? 'Repetir flanc' : 'Capturar flanc'}
       </Button>
     )
-  } else if (treadCount === 0 && !view.treadCaptured) {
+  } else if (treadCapturing) {
     primary = (
       <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={treadPhoto.openCamera}>
-        Capturar dibuix
+        {`Capturar ${ZONE_LABEL[zone].toLowerCase()} (${treadCount + 1}/${TREAD_IMAGE_COUNT})`}
       </Button>
     )
   } else {
@@ -128,26 +169,32 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
       primary={primary}
       secondary={
         <>
-          {tab === 'dibuix' && (treadCount > 0 || view.treadCaptured) && (
+          {tab === 'dibuix' && !treadCapturing && (
             <Button
               variant="secondary"
-              icon={<Plus className="size-4" aria-hidden />}
-              onClick={treadPhoto.openCamera}
-              disabled={!canAddTread}
+              icon={<RotateCcw className="size-4" aria-hidden />}
+              className="whitespace-nowrap"
+              aria-label={treadComplete ? `Repetir la foto de la zona ${ZONE_LABEL[zone].toLowerCase()}` : 'Repetir les tres fotos del dibuix'}
+              onClick={() => {
+                // Sense fotos d'aquesta sessió (p. ex. després de tornar a la pantalla) cal fer-les totes.
+                if (!treadComplete) setZone(TREAD_ZONE_ORDER[0])
+                treadPhoto.openCamera()
+              }}
             >
-              {treadCount === 0 ? 'Repetir dibuix' : `Afegir foto (${treadCount}/${TREAD_MAX_IMAGES})`}
+              Repetir
             </Button>
           )}
-          <Button
-            variant="secondary"
-            icon={<ImageUp className="size-4" aria-hidden />}
-            onClick={photo.openGallery}
-            disabled={tab === 'dibuix' && !canAddTread}
-          >
+          <Button variant="secondary" icon={<ImageUp className="size-4" aria-hidden />} onClick={photo.openGallery}>
             Galeria
           </Button>
-          <Button variant="ghost" icon={<Pencil className="size-4" aria-hidden />} onClick={() => setCorrecting(true)}>
-            Introduir a mà
+          <Button
+            variant="ghost"
+            icon={<Pencil className="size-4" aria-hidden />}
+            onClick={() => openCorrection()}
+            className="whitespace-nowrap"
+            aria-label="Introduir a mà"
+          >
+            A mà
           </Button>
         </>
       }
@@ -160,7 +207,11 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
 
       <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
         <div className="flex flex-col gap-3">
-          <div role="tablist" aria-label="Tipus de foto" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg-2 p-1">
+          <div
+            role="tablist"
+            aria-label="Tipus de foto"
+            className="grid grid-cols-2 gap-1 rounded-[14px] border border-line bg-bg-2 p-1 shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)]"
+          >
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -168,58 +219,105 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                 type="button"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={`min-h-10 rounded-lg text-sm font-semibold transition ${
-                  tab === t.id ? 'bg-surface-3 text-fg' : 'text-muted hover:text-fg-2'
+                className={`min-h-11 rounded-[10px] text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 ease-out ${
+                  tab === t.id
+                    ? 'bg-gradient-to-b from-surface-3 to-surface-2 text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_1px_3px_rgb(0_0_0/0.5)]'
+                    : 'text-muted hover:text-fg-2'
                 }`}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <CaptureGuide mode={tab} className="max-h-[56dvh] lg:max-h-none">
-            {photo.previewUrl && (
-              // La línia d'escaneig (Edmon) es veu mentre la foto és a la cua o s'està analitzant.
-              <ScanOverlay
-                active={analyzing}
-                label={`Analitzant la foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}…`}
-                className="h-full w-full"
-              >
+
+          {tab === 'dibuix' && (
+            <div role="group" aria-label="Zona del dibuix" className="grid grid-cols-3 gap-1">
+              {TREAD_ZONE_ORDER.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={zone === key}
+                  onClick={() => setZone(key)}
+                  className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border text-sm font-semibold transition-[background-color,color,border-color] duration-200 ease-out ${
+                    zone === key
+                      ? 'border-line-2 bg-gradient-to-b from-surface-3 to-surface-2 text-fg'
+                      : 'border-line text-muted hover:text-fg-2'
+                  }`}
+                >
+                  {treadShots[key] && <Check className="size-4" aria-label="Foto feta" />}
+                  {ZONE_LABEL[key]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <ScanOverlay
+            active={analyzing}
+            label={`Analitzant la foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}…`}
+            className="rounded-2xl border border-line shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)]"
+          >
+            <CaptureGuide
+              mode={tab}
+              hint={
+                tab === 'dibuix'
+                  ? `Zona ${ZONE_LABEL[zone].toLowerCase()}: sonda fins al fons del solc, càmera de cara i sense zoom`
+                  : undefined
+              }
+              className="max-h-[52dvh] lg:max-h-none"
+            >
+              {previewUrl && (
                 <img
-                  src={photo.previewUrl}
-                  alt={`Última foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}`}
+                  src={previewUrl}
+                  alt={tab === 'flanc' ? 'Última foto del flanc' : `Foto del dibuix: zona ${ZONE_LABEL[zone].toLowerCase()}`}
                   className="h-full w-full object-cover"
                 />
-              </ScanOverlay>
-            )}
-          </CaptureGuide>
+              )}
+            </CaptureGuide>
+          </ScanOverlay>
           {photo.error && (
-            <p role="alert" className="text-sm text-crit">
+            <StateMessage tone="error" title="No s'ha pogut obrir la foto">
               {photo.error}
-            </p>
+            </StateMessage>
           )}
         </div>
 
         <div className="flex flex-col gap-3">
           <Card>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Anàlisi</p>
+              <p className="label-caps">Anàlisi · {tab === 'flanc' ? 'flanc' : 'dibuix'}</p>
               <StatusBadge status={badge.status} label={badge.label} size="sm" />
             </div>
-            {error ? (
-              <div className="mt-2 flex flex-col gap-2">
-                <p role="alert" className="text-xs text-crit">
-                  {error}
-                </p>
-                <Button
-                  variant="secondary"
-                  icon={<RotateCcw className="size-4" aria-hidden />}
-                  onClick={() => job && retry(job.key)}
-                >
-                  Tornar a provar
-                </Button>
-              </div>
+            {jobError ? (
+              <StateMessage
+                tone="error"
+                title={review ? 'Falten camps del flanc' : "L'anàlisi no s'ha completat"}
+                className="mt-3"
+                action={
+                  review ? (
+                    <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden />} onClick={() => openCorrection(review)}>
+                      Completar a mà
+                    </Button>
+                  ) : isTransientError(jobError) ? (
+                    <Button
+                      variant="secondary"
+                      icon={<RotateCcw className="size-4" aria-hidden />}
+                      onClick={() => job && retry(job.key)}
+                    >
+                      Tornar a provar
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {error}
+              </StateMessage>
             ) : (
-              <p className="mt-1 text-xs text-muted">Cada foto s'analitza en segon pla mentre passes a la següent.</p>
+              <p className="mt-2 text-xs leading-[18px] text-muted">
+                {analyzing
+                  ? 'Analitzant la foto. Pots passar a la roda següent sense esperar.'
+                  : tab === 'dibuix' && treadCapturing
+                    ? `Fes una foto de cada zona. Quan hi siguin les ${TREAD_IMAGE_COUNT}, s'analitzen juntes en segon pla.`
+                    : "Cada foto s'analitza en segon pla mentre passes a la següent."}
+              </p>
             )}
             {(tab === 'flanc' ? view.tire.sidewall.mock : view.tire.tread.mock) && (
               <p className="mt-1 text-xs text-muted">Resultat simulat: encara no prové de l'algoritme real.</p>
@@ -240,7 +338,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                 {sidewallFieldsVisual(view.tire.sidewall).map((f) => (
                   <div key={f.label} className="flex min-w-0 items-baseline justify-between gap-2 border-b border-line pb-1.5">
                     <dt className="truncate text-xs text-muted">{f.label}</dt>
-                    <dd className="flex items-center gap-1 font-mono text-sm">
+                    <dd className={`flex items-center gap-1 font-mono text-sm ${f.value ? 'text-fg' : 'text-muted'}`}>
                       {f.value ?? '—'}
                       {f.manual && <Pencil className="size-3 text-fg-2" aria-label="Introduït a mà" />}
                     </dd>
@@ -252,7 +350,12 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
         </div>
       </div>
 
-      <CorrectionSheet wheel={correcting ? wheel : null} initialKind={tab} onClose={() => setCorrecting(false)} />
+      <CorrectionSheet
+        wheel={correcting ? wheel : null}
+        initialKind={tab}
+        sidewallReview={sidewallReview}
+        onClose={() => setCorrecting(false)}
+      />
     </AppShell>
   )
 }

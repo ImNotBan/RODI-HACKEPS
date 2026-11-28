@@ -76,7 +76,8 @@ export function jobKey(target: AnalysisTarget): JobKey {
   return target.kind === 'damages' ? 'damages' : `${target.wheel}:${target.kind}`
 }
 
-function isTransient(error: ApiError): boolean {
+/** Errors en què té sentit tornar a enviar els mateixos fitxers (xarxa, temps límit, 5xx). */
+export function isTransientError(error: ApiError): boolean {
   return (
     error.code === 'NETWORK_ERROR' ||
     error.code === 'TIMEOUT' ||
@@ -148,7 +149,7 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
         if (!isCurrent(job)) return
         const error = toApiError(caught)
         if (error.code === 'ABORTED') return
-        if (isTransient(error) && attempts < MAX_ATTEMPTS) {
+        if (isTransientError(error) && attempts < MAX_ATTEMPTS) {
           patchJob(job.key, job.token, { status: 'pending', error })
         } else {
           patchJob(job.key, job.token, { status: 'error', error })

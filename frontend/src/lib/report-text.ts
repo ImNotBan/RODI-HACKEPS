@@ -10,7 +10,7 @@
  */
 
 import type { ReportData } from './report-data'
-import { TREAD_STATUS_LABELS } from './tread-status'
+import { formatTreadMm, TREAD_STATUS_LABELS } from './tread-status'
 import type { OverallStatus, ReportResult, TreadStatus } from '../services/api-types'
 
 /** «a», «a i b», «a, b i c». */
@@ -99,7 +99,7 @@ export function formatReportDate(iso: string | null, now = new Date()): string {
   return new Intl.DateTimeFormat('ca-ES', { dateStyle: 'short', timeStyle: 'short' }).format(date)
 }
 
-const mm = (value: number | null) => (value === null ? null : `${value.toFixed(1).replace('.', ',')} mm`)
+const mm = (value: number | null) => (value === null ? null : `${formatTreadMm(value)} mm`)
 
 /** Resum en text pla per compartir (Web Share API o porta-retalls). */
 export function buildShareText(data: ReportData, recommendation: string, date: string): string {

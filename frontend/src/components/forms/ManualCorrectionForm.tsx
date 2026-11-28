@@ -31,7 +31,7 @@ const toText = (value: number | string | null | undefined): string =>
  * «Aplicar», no «Desar»: la correcció només viu a l'estat del frontend; l'API no té cap endpoint
  * per desar-la (docs/api.md · Operacions sense contracte HTTP, Q-17).
  */
-function FormActions({ onCancel }: { onCancel?: () => void }) {
+function FormActions({ onCancel, submitting = false }: { onCancel?: () => void; submitting?: boolean }) {
   return (
     <div className="flex gap-2 [&>*]:flex-1">
       {onCancel && (
@@ -39,8 +39,8 @@ function FormActions({ onCancel }: { onCancel?: () => void }) {
           Cancel·lar
         </Button>
       )}
-      <Button type="submit" variant="primary">
-        Aplicar correcció
+      <Button type="submit" variant="primary" disabled={submitting} aria-busy={submitting}>
+        {submitting ? 'Validant…' : 'Aplicar correcció'}
       </Button>
     </div>
   )
@@ -77,32 +77,54 @@ const SIDEWALL_FIELDS: { field: SidewallField; label: string; numeric: boolean; 
 export interface SidewallCorrectionFormProps {
   /** Resultat de l'API o correcció anterior per precarregar el formulari. */
   initialValue?: SidewallResult | SidewallCorrection | null
-  onSubmit: (correction: SidewallCorrection) => void
+  /** Valors en text que tenen prioritat sobre initialValue (p. ex. el que ha llegit el servidor). */
+  prefill?: Partial<SidewallFormValues>
+  /** Errors que es mostren d'entrada (p. ex. camps que el servidor demana revisar). */
+  initialErrors?: FieldErrors<SidewallField>
+  /**
+   * Es crida amb una correcció que ja ha passat la validació local. Pot ser asíncrona
+   * (validació al servidor): si retorna errors de camp, es mostren i el formulari continua obert.
+   */
+  onSubmit: (correction: SidewallCorrection) => void | Promise<FieldErrors<SidewallField> | void>
   onCancel?: () => void
 }
 
-export function SidewallCorrectionForm({ initialValue, onSubmit, onCancel }: SidewallCorrectionFormProps) {
+export function SidewallCorrectionForm({
+  initialValue,
+  prefill,
+  initialErrors,
+  onSubmit,
+  onCancel,
+}: SidewallCorrectionFormProps) {
   const [values, setValues] = useState<SidewallFormValues>(
     () =>
       Object.fromEntries(
-        SIDEWALL_FIELDS.map(({ field }) => [field, toText(initialValue?.[field])]),
+        SIDEWALL_FIELDS.map(({ field }) => [field, prefill?.[field] ?? toText(initialValue?.[field])]),
       ) as SidewallFormValues,
   )
-  const [errors, setErrors] = useState<FieldErrors<SidewallField>>({})
+  const [errors, setErrors] = useState<FieldErrors<SidewallField>>(initialErrors ?? {})
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (submitting) return
     const validation = validateSidewall(values)
     if (!validation.ok) {
       setErrors(validation.errors)
       return
     }
     setErrors({})
-    onSubmit(validation.value)
+    setSubmitting(true)
+    try {
+      const serverErrors = await onSubmit(validation.value)
+      if (serverErrors && Object.keys(serverErrors).length > 0) setErrors(serverErrors)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form noValidate onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
       <fieldset className="grid grid-cols-2 gap-3">
         <legend className="col-span-2 mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
           Correcció manual del flanc
@@ -129,7 +151,7 @@ export function SidewallCorrectionForm({ initialValue, onSubmit, onCancel }: Sid
       </fieldset>
       <p className="text-xs text-muted">* Camps obligatoris.</p>
       <ErrorSummary count={Object.values(errors).filter(Boolean).length} />
-      <FormActions onCancel={onCancel} />
+      <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
   )
 }

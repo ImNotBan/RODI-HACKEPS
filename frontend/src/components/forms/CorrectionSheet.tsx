@@ -3,14 +3,23 @@
  * Es precarrega amb la correcció anterior o, si no n'hi ha, amb el resultat de la IA.
  *
  * La correcció només s'aplica a l'estat del frontend: l'API no té cap endpoint per desar-la (Q-17).
+ * El flanc, però, es valida abans al servidor (POST /api/analyze/sidewall/manual), que en comprova
+ * els camps i calcula load_kg i speed_kmh:
+ * - si el servidor demana revisar camps, es marquen al formulari i es pot aplicar igualment;
+ * - si la ruta no existeix (backend sense aquesta versió) o no hi ha connexió, s'aplica
+ *   amb la validació local, com abans.
  */
 
 import { useState } from 'react'
 import { WHEEL_POSITIONS, type WheelId } from '../../lib/wheel-positions'
-import { useInspectionStore } from '../../store/inspection.store'
+import type { SidewallCorrectionRequiredDetail } from '../../services/api-types'
+import { toApiError, type ApiError } from '../../services/http/client'
+import { correctionRequiredDetail, submitSidewallManual } from '../../services/inspection.service'
+import { useInspectionStore, type SidewallCorrection } from '../../store/inspection.store'
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
 import { SidewallCorrectionForm, TreadCorrectionForm } from './ManualCorrectionForm'
+import { correctionFromResult, fromReadableValues, serverFieldErrors, toManualValues } from './validation'
 
 export type CorrectionKind = 'flanc' | 'dibuix'
 
@@ -18,10 +27,23 @@ export interface CorrectionSheetProps {
   /** null = tancat. */
   wheel: WheelId | null
   initialKind?: CorrectionKind
+  /** El servidor no ha pogut llegir tot el flanc: valors llegits i camps a revisar. */
+  sidewallReview?: SidewallCorrectionRequiredDetail | null
   onClose: () => void
 }
 
-export function CorrectionSheet({ wheel, initialKind = 'flanc', onClose }: CorrectionSheetProps) {
+/** Errors en què el servidor no ha pogut validar (no hi és o no respon): es valida en local. */
+function serverUnavailable(error: ApiError): boolean {
+  return (
+    error.code === 'NETWORK_ERROR' ||
+    error.code === 'TIMEOUT' ||
+    error.status === 404 ||
+    error.status === 405 ||
+    (error.status !== null && error.status >= 500)
+  )
+}
+
+export function CorrectionSheet({ wheel, initialKind = 'flanc', sidewallReview = null, onClose }: CorrectionSheetProps) {
   return (
     <Sheet
       open={wheel !== null}
@@ -38,13 +60,30 @@ export function CorrectionSheet({ wheel, initialKind = 'flanc', onClose }: Corre
       }
     >
       {/* key: en canviar de roda o de pestanya inicial, els formularis es tornen a precarregar */}
-      {wheel && <CorrectionBody key={`${wheel}-${initialKind}`} wheel={wheel} initialKind={initialKind} onDone={onClose} />}
+      {wheel && (
+        <CorrectionBody
+          key={`${wheel}-${initialKind}`}
+          wheel={wheel}
+          initialKind={initialKind}
+          sidewallReview={sidewallReview}
+          onDone={onClose}
+        />
+      )}
     </Sheet>
   )
 }
 
-function CorrectionBody({ wheel, initialKind, onDone }: { wheel: WheelId; initialKind: CorrectionKind; onDone: () => void }) {
+interface CorrectionBodyProps {
+  wheel: WheelId
+  initialKind: CorrectionKind
+  sidewallReview: SidewallCorrectionRequiredDetail | null
+  onDone: () => void
+}
+
+function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: CorrectionBodyProps) {
   const [kind, setKind] = useState<CorrectionKind>(initialKind)
+  /** Correcció que el servidor ha rebutjat; es pot aplicar igualment (FR-09: poder continuar). */
+  const [unvalidated, setUnvalidated] = useState<SidewallCorrection | null>(null)
   const state = useInspectionStore((store) => store.wheels[wheel])
   const setSidewallCorrection = useInspectionStore((store) => store.setSidewallCorrection)
   const setTreadCorrection = useInspectionStore((store) => store.setTreadCorrection)
@@ -75,14 +114,56 @@ function CorrectionBody({ wheel, initialKind, onDone }: { wheel: WheelId; initia
       </div>
 
       {kind === 'flanc' ? (
-        <SidewallCorrectionForm
-          initialValue={state.sidewallCorrection ?? state.sidewall?.result ?? null}
-          onSubmit={(correction) => {
-            setSidewallCorrection(wheel, correction)
-            onDone()
-          }}
-          onCancel={onDone}
-        />
+        <>
+          {sidewallReview && (
+            <p role="status" className="text-sm text-fg-2">
+              No s'ha pogut llegir tot el flanc. Revisa els camps marcats: la resta ja està omplerta.
+            </p>
+          )}
+          <SidewallCorrectionForm
+            initialValue={state.sidewallCorrection ?? state.sidewall?.result ?? null}
+            prefill={sidewallReview ? fromReadableValues(sidewallReview.readable_values) : undefined}
+            initialErrors={sidewallReview ? serverFieldErrors(sidewallReview.fields) : undefined}
+            onSubmit={async (correction) => {
+              setUnvalidated(null)
+              try {
+                const response = await submitSidewallManual({ values: toManualValues(correction) })
+                setSidewallCorrection(wheel, correctionFromResult(response.result))
+                onDone()
+                return
+              } catch (caught) {
+                const review = correctionRequiredDetail(caught)
+                if (review) {
+                  setUnvalidated(correction)
+                  return serverFieldErrors(review.fields)
+                }
+                if (serverUnavailable(toApiError(caught))) {
+                  setSidewallCorrection(wheel, correction)
+                  onDone()
+                  return
+                }
+                setUnvalidated(correction)
+              }
+            }}
+            onCancel={onDone}
+          />
+          {unvalidated && (
+            <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+              <p className="text-sm text-fg-2">
+                El servidor no ha validat aquesta correcció. Pots revisar els camps marcats o aplicar-la igualment.
+              </p>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSidewallCorrection(wheel, unvalidated)
+                  onDone()
+                }}
+              >
+                Aplicar sense validar
+              </Button>
+            </div>
+          )}
+        </>
       ) : (
         <TreadCorrectionForm
           initialValue={state.treadCorrection ?? state.tread?.result ?? null}

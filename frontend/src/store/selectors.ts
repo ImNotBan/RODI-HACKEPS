@@ -15,7 +15,7 @@ import { useReportData } from '../hooks/useReportData'
 import type { ReportData, SidewallReport, TireReport, TreadReport, TreadZone } from '../lib/report-data'
 import type { DataSource, ReportDamage, ReportTire, ReportTireData } from '../components/report/CustomerReport'
 import { buildReportResult } from '../lib/report-text'
-import { tryClassifyTread } from '../lib/tread-status'
+import { formatTreadMm, tryClassifyTread } from '../lib/tread-status'
 import { WHEEL_IDS, type WheelId } from '../lib/wheel-positions'
 import type {
   DamageResult,
@@ -32,9 +32,9 @@ import { useInspectionStore, type DamageReview } from './inspection.store'
 
 // --- Formats ------------------------------------------------------------------
 
-/** 4.6 → «4,6». */
+/** 4.6 → «4,6»; 4.25 → «4,25» (vegeu formatTreadMm). */
 export const formatMm = (value: number | null): string | undefined =>
-  value === null ? undefined : value.toFixed(1).replace('.', ',')
+  value === null ? undefined : formatTreadMm(value)
 
 /** Traducció d'estat de l'API a estat visual: la de l'Edmon (components/ui/status). */
 export const TREAD_TO_VISUAL: Readonly<Record<TreadStatus, VisualStatus>> = TREAD_STATUS_VISUAL
@@ -52,7 +52,19 @@ export function errorMessage(error: ApiError | null | undefined): string | null 
     case 'UNSUPPORTED_MEDIA_TYPE':
       return 'El fitxer no és vàlid per a aquesta anàlisi.'
     case 'INVALID_IMAGE_COUNT':
-      return 'Cal entre una i tres fotos del dibuix.'
+      return 'Calen les tres fotos del dibuix: interior, centre i exterior.'
+    case 'SIDEWALL_CORRECTION_REQUIRED':
+      return "No s'han pogut llegir tots els camps del flanc. Completa'ls a mà."
+    case 'SIDEWALL_IMAGE_TOO_LARGE':
+      return 'La foto és massa gran. Fes-ne una altra o tria una imatge més petita.'
+    case 'SIDEWALL_ANALYSIS_UNAVAILABLE':
+      return "L'anàlisi del flanc no està disponible ara. Torna-ho a provar o introdueix les dades a mà."
+    case 'TREAD_ANALYSIS_FAILED':
+      return "No es veu bé la sonda. Fes la foto més a prop, de cara i amb bona llum."
+    case 'INVALID_TREAD_IMAGE':
+      return "Una de les fotos del dibuix no s'ha pogut obrir. Repeteix-la."
+    case 'TREAD_CLASSIFICATION_PENDING':
+      return 'El mínim és just 4,0 mm i aquest cas encara no té classificació. Introdueix les mesures a mà.'
     default:
       return "No s'ha pogut analitzar. Torna-ho a provar o introdueix les dades a mà."
   }
