@@ -57,18 +57,17 @@ export function BrandMark({ size = 24, className = '' }: { size?: number; classN
   )
 }
 
-/**
- * Logotip compost amb text i fonts locals (Barlow Condensed), per mostrar-lo gran a la portada
- * sense ampliar el PNG. Imita el logotip: una línia, majúscules estretes i molt gruixudes.
- */
-export function BrandWordmark({ className = '' }: { className?: string }) {
+/** Logotip sobre la placa grafit amb tall diagonal: per posar-lo sobre el groc (franges de marca). */
+export function BrandPlate({ width = 184, className = '' }: { width?: number; className?: string }) {
   return (
-    <p className={`brand-wordmark ${className}`} role="img" aria-label={LABEL}>
-      <span aria-hidden className="brand-wordmark-rodi">RODI</span>
-      <span aria-hidden> MOTOR SERVICES</span>
-    </p>
+    <span className={`brand-plate ${className}`}>
+      <BrandLogo width={width} />
+    </span>
   )
 }
+
+/** Peu de la portada. */
+export const BRAND_NETWORK = 'Rodi Motor Services · Xarxa de tallers'
 
 /** Línia de peu discreta per a totes les pantalles i documents. */
 export const BRAND_FOOTER = 'Rodi Vision · Rodi Motor Services'

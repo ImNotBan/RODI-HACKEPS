@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <!-- Franja de taller groga i negra (45°), es repeteix en horitzontal. Creat per Rodi Vision. -->
+  <rect width="28" height="28" fill="#0a0a0b"/>
+  <path fill="#FFDF00" d="M0 0h7L28 21v7h-7L0 7Z M0 21l7 7H0Z M21 0h7v7Z"/>
+</svg>

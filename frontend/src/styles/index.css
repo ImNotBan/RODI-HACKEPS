@@ -29,6 +29,8 @@
   --color-rodi: #ffdf00;
   --color-rodi-ink: #161300; /* text sobre el groc: 14:1 */
   --color-rodi-dim: rgb(255 223 0 / 0.12);
+  --color-rodi-web: #f6d000; /* groc del web de Rodi */
+  --color-rodi-gray: #36373a; /* gris corporatiu */
 
   /* Neutres: grafit neutre com el gris de la icona de Rodi (#63666A) i el blanc del logotip */
   --color-bg: #0a0a0b;
@@ -381,24 +383,54 @@
   .brand-swap .brand-on-light { display: block !important; }
 }
 
-/* Logotip de text de la portada: imita el PNG (majúscules estretes, molt gruixudes, una línia) */
-.brand-wordmark {
-  font-family: var(--font-display);
-  font-weight: 800;
-  text-transform: uppercase;
-  line-height: 0.9;
-  letter-spacing: 0.005em;
-  white-space: nowrap;
-  color: var(--color-fg);
+/* Edmon: llenguatge visual de Rodi. Groc en blocs, angles tallats en diagonal i recursos SVG propis. */
+.cut {
+  --cut: 12px;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
 }
-.brand-wordmark-rodi { color: var(--color-rodi); }
-/* Tema clar: el logotip és per a fons fosc, així que es posa sobre una placa grafit */
-[data-theme="light"] .brand-wordmark {
-  display: inline-block;
-  padding: 0.22em 0.32em 0.18em;
-  border-radius: 6px;
+.cut-r {
+  --cut: 14px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+/* Franja de taller groga i negra */
+.hazard {
+  background: url("../assets/brand/hazard-stripe.svg") repeat-x left center / auto 100%;
+}
+/* Dibuix de pneumàtic molt subtil per a fons */
+.tread-bg { position: relative; isolation: isolate; }
+.tread-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("../assets/brand/tread-pattern.svg") repeat center / 40px;
+  opacity: 0.035;
+  mask-image: linear-gradient(to bottom, black, transparent 70%);
+}
+[data-theme="light"] .tread-bg::before { filter: invert(1); opacity: 0.05; }
+/* Separador amb el dibuix de pneumàtic */
+.tread-rule {
+  height: 12px;
+  background: url("../assets/brand/tread-pattern.svg") repeat-x left center / 12px;
+  opacity: 0.14;
+}
+[data-theme="light"] .tread-rule { filter: invert(1); opacity: 0.2; }
+/* Placa grafit amb tall diagonal on viu el logotip (el PNG és per a fons fosc) */
+.brand-plate .brand-on-dark { display: block !important; }
+.brand-plate .brand-on-light { display: none !important; }
+.brand-plate {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 26px 10px 14px;
   background: #0a0a0b;
-  color: #ffffff;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+}
+@media print {
+  .brand-plate { background: none; padding: 0; clip-path: none; }
+  .brand-plate .brand-on-dark { display: none !important; }
+  .brand-plate .brand-on-light { display: block !important; }
+  .hazard { display: none; }
 }
 
 /* Edmon: tremolor breu quan s'escriu un caràcter no permès a la matrícula */

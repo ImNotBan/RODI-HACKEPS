@@ -4,5 +4,5 @@ Colors: groc #FFDF00 («RODI»), blanc #FFFFFF («MOTOR SERVICES»), pensat per 
 Ús: només per a la demo de la HackEPS per a Rodi. Pendent de confirmar el permís amb l'organització.
 
 Derivats (Edmon):
-- rodi-logo-onlight.png: el mateix PNG amb «MOTOR SERVICES» en gris fosc #3A3B3E per a fons blanc (informe imprès). Mateixa mida, sense reescalar.
+- rodi-logo-onlight.png: el mateix PNG amb «MOTOR SERVICES» en gris fosc #36373A (gris Rodi) per a fons blanc (informe imprès). Mateixa mida, sense reescalar.
 - public/icons/*.svg|png i public/favicon.svg: la «R» redibuixada en SVG (groc #FFDF00 sobre #0A0A0B), perquè rodi-icon-512.png és borrosa.

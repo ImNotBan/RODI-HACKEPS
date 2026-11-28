@@ -42,8 +42,14 @@
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       }
       [data-theme='light'] .boot { background: #f3f4f6; color: #111318; }
+      /* La «R» de Rodi s'omple de groc amb un tall diagonal (< 1 s); sense moviment amb reduced-motion */
+      .boot-mark { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+      .boot-r { width: 76px; height: 85px; display: block; }
+      .boot-fill { transform: translateX(-160%); animation: boot-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards; }
+      @keyframes boot-fill { to { transform: translateX(0); } }
+      @media (prefers-reduced-motion: reduce) { .boot-fill { animation: none; transform: none; } }
       /* Logotip PNG a mida original (368×25) o més petit, mai ampliat */
-      .boot-logo { display: block; width: min(276px, 72vw); height: auto; }
+      .boot-logo { display: block; width: min(184px, 60vw); height: auto; }
       .boot-logo-light { display: none; }
       [data-theme='light'] .boot-logo-dark { display: none; }
       [data-theme='light'] .boot-logo-light { display: block; }
@@ -63,7 +69,15 @@
   <body>
     <div id="root">
       <div class="boot" role="status" aria-label="Carregant Rodi Vision">
-        <div>
+        <div class="boot-mark">
+          <svg class="boot-r" viewBox="112 96 290 325" aria-hidden="true">
+            <defs>
+              <path id="boot-r-shape" d="M128 112h72v293h-72z M215 112H298A76.5 76.5 0 0 1 318 262L386 405H302L240 265H215V232H290A24 24 0 0 0 290 184H215Z" />
+              <clipPath id="boot-r-cut"><polygon class="boot-fill" points="40,96 400,96 540,421 180,421" /></clipPath>
+            </defs>
+            <use href="#boot-r-shape" fill="#36373A" />
+            <use href="#boot-r-shape" fill="#FFDF00" clip-path="url(#boot-r-cut)" />
+          </svg>
           <img class="boot-logo boot-logo-dark" src="/src/assets/brand/rodi-logo.png" width="368" height="25" alt="Rodi Motor Services" />
           <img class="boot-logo boot-logo-light" src="/src/assets/brand/rodi-logo-onlight.png" width="368" height="25" alt="" />
         </div>
