@@ -32,6 +32,7 @@ Cada tipus d'informació té un únic propietari:
 - [CLAUDE.md](CLAUDE.md): adaptador mínim de Claude Code que importa `AGENTS.md`.
 - [docs/challenge.md](docs/challenge.md): briefing, puntuació, recursos, restriccions i lliurables.
 - [docs/requirements.md](docs/requirements.md): requisits traçables, criteris de verificació, inferències i preguntes pendents.
+- [docs/api.md](docs/api.md): contracte estable entre el frontend, FastAPI i els algoritmes.
 - [docs/collaboration.md](docs/collaboration.md): metodologia lleugera per a les quatre persones i els seus agents.
 - [docs/ecc-onboarding.md](docs/ecc-onboarding.md): procediment perquè Codex o Claude instal·lin i verifiquin ECC a l'entorn d'un membre de l'equip.
 
@@ -67,7 +68,7 @@ Endpoints disponibles:
 - `POST /api/analyze/tread`
 - `POST /api/analyze/damages`
 
-Totes les respostes actuals inclouen `mock: true`. El contracte JSON és propietat de l'equip i es pot evolucionar de manera coordinada entre frontend i backend.
+El contracte complet és a [docs/api.md](docs/api.md). Les respostes actuals inclouen `mock: true`; quan s'integrin els algoritmes es mantindran els endpoints i els camps documentats, substituint només els valors simulats.
 
 ## Restriccions importants
 

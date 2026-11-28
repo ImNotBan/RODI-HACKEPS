@@ -33,6 +33,7 @@ Always read this file first. Then load only the context needed for the task:
 | --- | --- |
 | Challenge facts, scoring, resources, constraints, deliverables | `docs/challenge.md` |
 | Requirements, acceptance evidence, inferences, open questions | `docs/requirements.md` |
+| Stable HTTP endpoints, payloads, errors, and algorithm integration | `docs/api.md` |
 | Human/agent coordination, Git workflow, handoffs, ECC usage | `docs/collaboration.md` |
 | Project entry point and future run commands/services | `README.md` |
 
