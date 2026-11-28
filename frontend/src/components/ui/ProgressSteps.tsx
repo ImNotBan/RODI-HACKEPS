@@ -50,16 +50,21 @@ export function ProgressSteps({ steps, current, orientation = 'horizontal' }: Pr
         return (
           <li key={s} aria-current={on ? 'step' : undefined} className="min-w-0">
             <span
-              className={`block h-[3px] rounded-full transition-colors duration-200 ${
+              className={`block h-[3px] rounded-full transition-colors duration-300 ${
                 on ? 'bg-rodi' : done ? 'bg-fg-2/70' : 'bg-line-2'
               }`}
             />
+            {/* Al mòbil només els segments: el títol de la capçalera ja diu on ets */}
             <span
-              className={`mt-1.5 block truncate text-center font-display text-[12px] font-medium tracking-wide uppercase ${
+              className={`mt-1.5 hidden truncate text-center font-display text-[12px] font-medium tracking-wide uppercase sm:block ${
                 on ? 'text-fg' : done ? 'text-fg-2' : 'text-muted'
               }`}
             >
               {s}
+            </span>
+            <span className="sr-only sm:hidden">
+              {s}
+              {on ? ' (pas actual)' : done ? ' (fet)' : ''}
             </span>
           </li>
         )

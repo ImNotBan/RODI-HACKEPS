@@ -278,10 +278,13 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
     <article className="report-document print-area mx-auto w-full max-w-3xl rounded-[20px] bg-[var(--report-paper)] p-5 text-[var(--report-ink)] shadow-raised ring-1 ring-white/10 sm:p-8 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[var(--report-line)] pb-6">
         <div>
-          <p className="font-display text-[13px] font-bold tracking-[0.24em]">
-            RODI <span className="text-[var(--report-muted)]">VISION</span>
+          <p className="inline-flex items-center gap-2 font-display text-[13px] font-bold tracking-[0.24em]">
+            <span aria-hidden className="h-3 w-[3px] rounded-full bg-rodi" />
+            <span>
+              RODI <span className="text-[var(--report-muted)]">VISION</span>
+            </span>
           </p>
-          <h1 className="mt-1 font-display text-[42px] leading-[0.95] font-semibold sm:text-[56px]">Estat del vehicle</h1>
+          <h1 className="mt-2 font-display text-[44px] leading-[0.92] font-semibold sm:text-[60px]">Estat del vehicle</h1>
         </div>
         <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--report-line)] pt-5 text-sm sm:grid-cols-4">
           <div>
@@ -304,10 +307,10 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
       </header>
 
       {anyMock && (
-        <p className="mt-4 flex items-start gap-2 rounded-lg border border-dashed border-[#a14a00] bg-[#fff6ee] px-3 py-2 text-sm text-[#7a3800]">
-          <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <p className="mt-5 flex items-start gap-2.5 rounded-[10px] border border-dashed border-[var(--report-mock)] bg-[color-mix(in_srgb,var(--report-mock)_8%,transparent)] px-3.5 py-2.5 text-sm leading-snug text-[var(--report-ink)]">
+          <FlaskConical className="mt-0.5 size-4 shrink-0 text-[var(--report-mock)]" aria-hidden />
           <span>
-            <b>Dades de demostració.</b> Les dades marcades com a «Simulat» provenen de respostes de prova, no de
+            <b className="text-[var(--report-mock)]">Dades de demostració.</b> Les dades marcades com a «Simulat» provenen de respostes de prova, no de
             mesures reals d'aquest vehicle.
           </span>
         </p>

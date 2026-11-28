@@ -1,4 +1,4 @@
-import { Camera, Check, FileText, Pencil, Trash2 } from 'lucide-react'
+import { Camera, Check, CircleAlert, FileText, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
@@ -94,7 +94,7 @@ export function ReviewPage() {
       }
     >
       <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="stage h-[320px] rounded-[var(--radius-stage)] p-1.5 sm:h-[400px] lg:h-[540px]">
+        <div className="stage h-[340px] rounded-[var(--radius-stage)] p-1.5 sm:h-[420px] lg:h-[560px]">
           <VehicleViewer
             wheels={wheels}
             damages={damages.markers}
@@ -109,36 +109,22 @@ export function ReviewPage() {
         </div>
 
         <div className="flex flex-col gap-3">
-          {missing.length > 0 && (
-            <Card heading="Abans de l'informe">
-              <ul className="flex flex-col gap-1.5 text-sm text-fg-2">
-                {missing.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-muted" aria-hidden />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
+          {/* Instruments: quantes rodes hi ha a cada estat del semàfor, i danys */}
           <Card heading="Pneumàtics">
             <dl className="grid grid-cols-2 gap-2">
               {SEMAPHORE.map((s) => (
-                <div
-                  key={s}
-                  className="relative flex min-h-24 flex-col items-start justify-between gap-3 overflow-hidden rounded-xl border border-line bg-bg-2 p-3"
-                >
+                <div key={s} className="well relative flex min-h-[104px] flex-col-reverse justify-between gap-3 overflow-hidden rounded-xl p-3">
                   {/* Filet del color de l'estat, encès només si alguna roda hi és */}
                   <span
                     aria-hidden
-                    className="absolute inset-y-2 left-0 w-[2px] rounded-full"
-                    style={{ background: counts[s] > 0 ? STATUS_COLOR[s] : 'var(--color-line-2)' }}
+                    className="absolute inset-x-3 top-0 h-[2px] rounded-b-full"
+                    style={{ background: counts[s] > 0 ? STATUS_COLOR[s] : 'transparent' }}
                   />
                   <dt className="min-w-0">
                     <StatusBadge status={s} size="sm" />
                   </dt>
                   <dd
-                    className={`num text-[32px] leading-9 font-medium ${counts[s] > 0 ? 'text-fg' : 'text-muted'}`}
+                    className={`num-xl ${counts[s] > 0 ? 'text-fg' : 'text-muted'}`}
                     aria-label={`${STATUS_LABEL[s]}: ${counts[s]}`}
                   >
                     {counts[s]}
@@ -147,18 +133,39 @@ export function ReviewPage() {
               ))}
             </dl>
           </Card>
-          <Card heading="Danys">
-            <p className={`num text-[36px] leading-10 font-medium ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
-              {damages.analyzed ? damages.items.length : '—'}
-            </p>
-            <p className="mt-1 text-xs text-muted">
-              {damages.analyzed
-                ? `Detectats · ${workshop.damages.confirmedIds.length} confirmats${
-                    workshop.damages.discardedCount ? ` · ${workshop.damages.discardedCount} descartats` : ''
-                  }`
-                : 'Encara no s\'ha analitzat la volta'}
-            </p>
+          <Card>
+            <div className="flex items-end justify-between gap-4">
+              <div className="min-w-0">
+                <p className="label-caps">Danys a la carrosseria</p>
+                <p className="mt-2 text-xs leading-[18px] text-muted">
+                  {damages.analyzed
+                    ? `${workshop.damages.confirmedIds.length} confirmats${
+                        workshop.damages.discardedCount ? ` · ${workshop.damages.discardedCount} descartats` : ''
+                      }`
+                    : "Encara no s'ha analitzat la volta"}
+                </p>
+              </div>
+              <p className={`num-xl shrink-0 ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
+                {damages.analyzed ? damages.items.length : '—'}
+              </p>
+            </div>
           </Card>
+          {missing.length > 0 && (
+            <div className="rounded-[var(--radius-card)] border border-line-2 bg-bg-2/60 px-4 py-3.5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-fg">
+                <CircleAlert className="size-4 shrink-0 text-fg-2" aria-hidden />
+                Abans de l'informe
+              </p>
+              <ul className="mt-2 flex flex-col gap-1.5 pl-6 text-sm text-fg-2">
+                {missing.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <span className="mt-[8px] size-1 shrink-0 rounded-full bg-muted" aria-hidden />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {(workshop.usesMockData || workshop.hasManualData) && (
             <p className="text-xs text-muted">
               {[workshop.usesMockData && 'Inclou resultats simulats', workshop.hasManualData && 'inclou dades introduïdes a mà']
@@ -168,16 +175,19 @@ export function ReviewPage() {
             </p>
           )}
 
-          <ul className="flex flex-col gap-2" aria-label="Rodes">
+          <p className="label-caps mt-2">Rodes</p>
+          <ul className="panel flex flex-col overflow-hidden rounded-[var(--radius-card)]" aria-label="Rodes">
             {CAPTURE_ORDER.map((id) => (
-              <li key={id}>
+              <li key={id} className="border-line not-first:border-t">
                 <button
                   type="button"
                   onClick={() => selectWheel(id)}
-                  className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-200 hover:brightness-110 ${
-                    wheel === id ? '!border-rodi/70' : ''
+                  aria-pressed={wheel === id}
+                  className={`relative flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-200 hover:bg-surface-2 ${
+                    wheel === id ? 'bg-surface-2' : ''
                   }`}
                 >
+                  {wheel === id && <span aria-hidden className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-rodi" />}
                   <span
                     className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold ${
                       wheel === id ? 'border-rodi/50 bg-rodi-dim text-rodi' : 'border-line-2 bg-bg-2 text-fg'

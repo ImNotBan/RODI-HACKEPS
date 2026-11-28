@@ -19,8 +19,12 @@ interface AppShellProps {
 
 function Brand({ size = 'md' }: { size?: 'md' | 'lg' }) {
   return (
-    <span className={`font-display font-bold tracking-[0.18em] ${size === 'lg' ? 'text-2xl' : 'text-lg'}`}>
-      RODI <span className="text-fg-2">VISION</span>
+    <span className={`inline-flex items-center gap-2 font-display font-bold tracking-[0.2em] ${size === 'lg' ? 'text-2xl' : 'text-[17px]'}`}>
+      {/* Filet groc corporatiu: accent de marca en text, no és un logotip */}
+      <span aria-hidden className="h-[0.9em] w-[3px] rounded-full bg-rodi" />
+      <span>
+        RODI <span className="font-semibold text-fg-2">VISION</span>
+      </span>
     </span>
   )
 }
@@ -66,7 +70,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         {/* Capçalera */}
-        <header className="glass sticky top-0 z-20 border-b border-line/80 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 backdrop-blur xl:static xl:border-b-0 xl:bg-transparent xl:px-8 xl:pt-6">
+        <header className="glass sticky top-0 z-20 border-b border-line px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 sm:px-6 lg:px-8 xl:static xl:border-b-0 xl:bg-transparent xl:pt-6">
           <div className="flex min-h-11 items-center gap-2">
             {back ? (
               <Link
@@ -82,7 +86,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
               </span>
             )}
             {route !== 'start' && (
-              <h1 className="min-w-0 flex-1 font-display text-[22px] leading-6 sm:text-[26px] sm:leading-7 font-semibold xl:text-[38px] xl:leading-10">
+              <h1 className="min-w-0 flex-1 truncate font-display text-[22px] leading-7 font-semibold sm:text-[26px] xl:text-[38px] xl:leading-10">
                 {heading}
               </h1>
             )}
@@ -95,18 +99,23 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
             </div>
           </div>
           {def.step >= 0 && (
-            <div className="mt-2 xl:hidden">
-              <ProgressSteps steps={STEPS} current={def.step} />
+            <div className="mt-2.5 flex items-center gap-3 xl:hidden">
+              <div className="min-w-0 flex-1">
+                <ProgressSteps steps={STEPS} current={def.step} />
+              </div>
+              <span className="num shrink-0 text-2xs text-muted sm:hidden" aria-hidden>
+                {def.step + 1}/{STEPS.length}
+              </span>
             </div>
           )}
         </header>
 
         {/* Cada pantalla munta el seu AppShell: l'entrada (240 ms) fa de transició entre pantalles */}
-        <main className="min-w-0 flex-1 animate-page-in px-4 py-5 sm:px-6 lg:px-8 lg:py-7 xl:py-4">{children}</main>
+        <main className="min-w-0 flex-1 animate-page-in px-4 pt-5 pb-8 sm:px-6 lg:px-8 lg:py-7 xl:py-4">{children}</main>
 
         {/* Zona del botó principal */}
         {hasActions && (
-          <footer className="glass no-print sticky bottom-0 z-20 border-t border-line/80 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:px-8 lg:pb-5">
+          <footer className="glass no-print sticky bottom-0 z-20 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pb-5">
             {/* Mòbil: el botó principal queda a baix de tot, a l'abast del polze */}
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-end">
               {secondary && (

@@ -25,10 +25,22 @@ export const OVERVIEW_POSITION: [number, number, number] = [3.6, 2.0, 4.4]
 export const OVERVIEW_TARGET: [number, number, number] = [0, 0.45, 0]
 
 /**
- * Zones de l'atles de color del GLB (colormap.png): cada peça del cos té la U fixa d'una
- * columna de color. Serveix per separar vidres i fars de la carrosseria sense tocar el model.
- * Mesurat amb el model actual; si es canvia el model, cal revisar-ho.
+ * Zones de l'atles de color del GLB (colormap.png): cada peça té la U fixa d'una columna de
+ * color (i la V en fa el degradat). Serveix per donar a cada peça el seu material sense tocar
+ * el model. Mesurat amb el model actual; si es canvia el model, cal revisar-ho.
  */
-export const ATLAS_GLASS_U = 0.094 // vidres (blau clar a l'atles)
-export const ATLAS_HEADLIGHT_U = 0.219 // fars davanters
-export const ATLAS_TAILLIGHT = { u: 0.344, vMin: 0.85 } // pilots posteriors
+export const ATLAS = {
+  /** Carrosseria */
+  glassU: 0.094, // vidres
+  headlightU: 0.219, // fars davanters
+  darkU: 0.344, // negre: passos de roda i baixos; amb V alta, pilots posteriors
+  tailVMin: 0.85,
+  lowerU: 0.469, // gris: portes, paraxocs i faldons (es pinten com la carrosseria)
+  paintU: 0.844, // color de la pintura; amb V alta, matrícules (blanc)
+  plateVMin: 0.5,
+  /** Rodes */
+  rimU: 0.719, // llanta (cara exterior)
+} as const
+
+/** Angle a partir del qual una aresta es manté viva en suavitzar les normals (radians). */
+export const CREASE_ANGLE = 0.85

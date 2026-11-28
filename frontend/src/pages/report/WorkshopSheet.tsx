@@ -20,13 +20,16 @@ const Manual = () => <Pencil className="ml-1 inline size-3 text-[var(--report-mu
 
 export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
   return (
-    <article className="report-document print-area mx-auto w-full max-w-3xl rounded-2xl bg-[var(--report-paper)] p-5 text-[var(--report-ink)] shadow-xl sm:p-8 print:max-w-none print:rounded-none print:shadow-none">
+    <article className="report-document print-area mx-auto w-full max-w-3xl rounded-[20px] bg-[var(--report-paper)] p-5 text-[var(--report-ink)] shadow-raised ring-1 ring-white/10 sm:p-8 print:max-w-none print:rounded-none print:shadow-none">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[var(--report-ink)] pb-4">
         <div>
-          <p className="font-display text-sm font-bold tracking-[0.2em]">
-            RODI <span className="text-[var(--report-muted)]">VISION</span>
+          <p className="inline-flex items-center gap-2 font-display text-[13px] font-bold tracking-[0.24em]">
+            <span aria-hidden className="h-3 w-[3px] rounded-full bg-rodi" />
+            <span>
+              RODI <span className="text-[var(--report-muted)]">VISION</span>
+            </span>
           </p>
-          <h1 className="font-display text-[38px] leading-none font-semibold">Fitxa d'entrada al taller</h1>
+          <h1 className="mt-2 font-display text-[38px] leading-none font-semibold">Fitxa d'entrada al taller</h1>
         </div>
         <dl className="flex flex-wrap gap-5 text-sm">
           {[

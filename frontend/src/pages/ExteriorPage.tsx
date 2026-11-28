@@ -117,16 +117,18 @@ export function ExteriorPage() {
     }
   } else {
     damageList = (
-      <ul className="flex flex-col gap-2">
+      <ul className="panel flex flex-col overflow-hidden rounded-[var(--radius-card)]">
         {damages.items.map((item) => (
-          <li key={item.damage.id}>
+          <li key={item.damage.id} className="border-line not-first:border-t">
             <button
               type="button"
               onClick={() => selectDamage(item.damage.id)}
-              className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-200 hover:brightness-110 ${
-                selected === item.damage.id ? '!border-rodi/70' : ''
+              aria-pressed={selected === item.damage.id}
+              className={`relative flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-200 hover:bg-surface-2 ${
+                selected === item.damage.id ? 'bg-surface-2' : ''
               }`}
             >
+              {selected === item.damage.id && <span aria-hidden className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-rodi" />}
               <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-fg text-sm font-bold text-bg">
                 {item.number}
               </span>
@@ -178,7 +180,7 @@ export function ExteriorPage() {
 
       <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-3">
-          <div className="stage relative h-[320px] overflow-hidden rounded-[var(--radius-stage)] p-1.5 sm:h-[400px] lg:h-[520px]">
+          <div className="stage relative h-[340px] overflow-hidden rounded-[var(--radius-stage)] p-1.5 sm:h-[420px] lg:h-[560px]">
             {video.recording ? (
               <video
                 ref={video.liveVideoRef}
@@ -216,19 +218,6 @@ export function ExteriorPage() {
               {video.error}
             </StateMessage>
           )}
-          <Card heading="Com fer la volta">
-            <ol className="flex flex-col gap-2 text-sm text-fg-2">
-              {HOW_TO.map((step, i) => (
-                <li key={step} className="flex items-start gap-3">
-                  <span className="num mt-px w-5 shrink-0 text-xs text-muted">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="min-w-0 flex-1">{step}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-3 border-t border-line pt-2.5 text-xs text-muted">
-              Distància i durada: pendent del protocol de l'equip de visió.
-            </p>
-          </Card>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -279,6 +268,19 @@ export function ExteriorPage() {
             </Button>
           </div>
           {damageList}
+          <Card heading="Com fer la volta" className="mt-2">
+            <ol className="flex flex-col gap-2 text-sm text-fg-2">
+              {HOW_TO.map((step, i) => (
+                <li key={step} className="flex items-start gap-3">
+                  <span className="num mt-px w-5 shrink-0 text-xs text-muted">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="min-w-0 flex-1">{step}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 border-t border-line pt-2.5 text-xs text-muted">
+              Distància i durada: pendent del protocol de l'equip de visió.
+            </p>
+          </Card>
         </div>
       </div>
 

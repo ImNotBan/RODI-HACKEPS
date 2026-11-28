@@ -49,10 +49,16 @@
   --color-pending: #8a929e; /* pendent · ≥ 4,5:1 sobre les targetes */
   --color-proc: #9fb3c8;    /* processant (amb pulsació, vegeu .animate-soft-pulse) */
 
-  /* Visor 3D: carrosseria grafit, vidres més foscos que la carrosseria, fars freds */
-  --color-car-paint: #3a414c;
-  --color-car-glass: #040506;
-  --color-car-lamp: #dfe6ef;
+  /* Visor 3D: grafit metal·litzat, vidres fumats, fars freds i pilots sobris */
+  --color-car-paint: #4a525d;
+  --color-car-glass: #0b0e12;
+  --color-car-lamp: #b9c2cd;
+  --color-car-tail: #5c1417;
+  --color-car-trim: #1a1d22;
+  --color-car-plate: #7d838c;
+  --color-car-tire: #141518;
+  --color-car-rim: #aeb5bf;
+  --color-car-floor: #0c0e11;
 
   /* Tipografia (fonts locals, vegeu els @import de dalt) */
   --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
@@ -72,12 +78,12 @@
   --tracking-label: 0.14em;
   --tracking-display: 0.01em;
 
-  --radius-stage: 20px; /* escenari del visor */
-  --radius-card: 16px; /* targetes, files de llista i missatges */
+  --radius-stage: 18px; /* escenari del visor */
+  --radius-card: 14px; /* targetes, files de llista i missatges */
   --radius-control: 12px; /* botons i camps */
 
   /* Ombres: vora de llum a dalt (inset) + caiguda suau. Sobre negre, la profunditat ve de la llum. */
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 6px rgb(0 0 0 / 0.45), 0 24px 48px -20px rgb(0 0 0 / 0.85);
   --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 16px -8px rgb(0 0 0 / 0.6);
 
@@ -167,11 +173,28 @@
   letter-spacing: -0.02em;
 }
 
-/* Superfície de grafit amb llum superior */
+/* Superfície de grafit: capa sòlida, vora d'1 px i una línia de llum a dalt */
 @utility panel {
-  background: linear-gradient(180deg, var(--color-surface-2) 0%, var(--color-surface) 100%);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.018) 0%, transparent 60%), var(--color-surface);
   border: 1px solid var(--color-line);
   box-shadow: var(--shadow-card);
+}
+
+/* Capa inferior dins d'una targeta (instruments, files) */
+@utility well {
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-line);
+}
+
+/* Xifra d'instrument gran */
+@utility num-xl {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  font-size: 40px;
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
 }
 
 /* Escenari del visor: focus de llum al centre i terra que s'esvaeix */

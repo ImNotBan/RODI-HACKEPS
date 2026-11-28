@@ -45,11 +45,6 @@ export function TiresPage() {
   return (
     <AppShell
       route="tires"
-      headerAside={
-        <span className="num text-sm text-fg-2">
-          <span className="text-fg">{done}</span>/4
-        </span>
-      }
       primary={
         next ? (
           <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={() => goCapture(next)}>
@@ -64,7 +59,7 @@ export function TiresPage() {
     >
       <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-3">
-          <div className="stage h-[320px] rounded-[var(--radius-stage)] p-1.5 sm:h-[400px] lg:h-[520px]">
+          <div className="stage h-[340px] rounded-[var(--radius-stage)] p-1.5 sm:h-[420px] lg:h-[560px]">
             <VehicleViewer
               wheels={wheels}
               selectedWheel={selected}
@@ -74,51 +69,54 @@ export function TiresPage() {
               onToggleViewMode={toggleViewMode}
             />
           </div>
-          <div>
-            <div className="mb-1.5 flex items-baseline justify-between">
-              <span className="label-caps">Rodes capturades</span>
-              <span className="num text-xs text-fg-2">
-                <span className="text-fg">{done}</span>/4
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-1" aria-hidden>
-              {[0, 1, 2, 3].map((i) => (
-                <span
-                  key={i}
-                  className={`h-[3px] rounded-full transition-colors duration-200 ${i < done ? 'bg-fg-2' : 'bg-line-2'}`}
-                />
-              ))}
-            </div>
-          </div>
         </div>
 
         <div className="flex flex-col gap-3">
-          <Card heading="Següent" highlight>
-            {next ? (
-              <>
-                <p className="font-display text-[30px] leading-8 font-semibold">{WHEEL_POSITIONS[next].label}</p>
-                <p className="mt-1 text-sm text-fg-2">Flanc i banda de rodament</p>
-              </>
-            ) : (
-              <>
-                <p className="font-display text-[30px] leading-8 font-semibold">Carrosseria 360°</p>
-                <p className="mt-1 text-sm text-fg-2">Les quatre rodes estan capturades</p>
-              </>
-            )}
+          {/* Una sola cosa principal: la roda que toca i el progrés de la captura */}
+          <Card highlight>
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="label-caps">{next ? 'Següent roda' : 'Pneumàtics fets'}</p>
+                <p className="mt-2 font-display text-[30px] leading-8 font-semibold">
+                  {next ? WHEEL_POSITIONS[next].label : 'Carrosseria 360°'}
+                </p>
+                <p className="mt-1 text-sm text-fg-2">
+                  {next ? 'Flanc i banda de rodament' : 'Les quatre rodes estan capturades'}
+                </p>
+              </div>
+              <p className="shrink-0 text-right" aria-label={`${done} de 4 rodes capturades`}>
+                <span className={`num-xl ${done > 0 ? 'text-fg' : 'text-muted'}`}>{done}</span>
+                <span className="num text-lg text-muted">/4</span>
+              </p>
+            </div>
+            <div className="mt-4 grid grid-cols-4 gap-1" aria-hidden>
+              {[0, 1, 2, 3].map((i) => (
+                <span
+                  key={i}
+                  className={`h-[3px] rounded-full transition-colors duration-300 ${i < done ? 'bg-fg-2' : 'bg-line-2'}`}
+                />
+              ))}
+            </div>
           </Card>
 
-          <ul className="flex flex-col gap-2" aria-label="Ordre de captura">
+          <p className="label-caps mt-2">Ordre de captura</p>
+          <ul className="panel flex flex-col overflow-hidden rounded-[var(--radius-card)]" aria-label="Ordre de captura">
             {CAPTURE_ORDER.map((id) => {
               const error = errorMessage(views[id].error)
               return (
-                <li key={id}>
+                <li key={id} className="border-line not-first:border-t">
                   <button
                     type="button"
                     onClick={() => selectWheel(id)}
-                    className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-200 hover:brightness-110 ${
-                      selected === id ? '!border-rodi/70' : error ? '!border-crit/70' : ''
+                    aria-pressed={selected === id}
+                    className={`relative flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-200 hover:bg-surface-2 ${
+                      selected === id ? 'bg-surface-2' : ''
                     }`}
                   >
+                    {/* Selecció: filet groc a l'esquerra; error: filet vermell */}
+                    {(selected === id || error) && (
+                      <span aria-hidden className={`absolute inset-y-2 left-0 w-[2px] rounded-full ${selected === id ? 'bg-rodi' : 'bg-crit'}`} />
+                    )}
                     <span
                       className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold ${
                         selected === id ? 'border-rodi/50 bg-rodi-dim text-rodi' : 'border-line-2 bg-bg-2 text-fg'
