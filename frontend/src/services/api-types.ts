@@ -209,3 +209,8 @@ export interface SidewallCorrectionRequiredDetail {
   /** Camps que cal revisar, amb una indicació (en anglès) del servidor. */
   fields: { field: SidewallManualField; message: string }[]
 }
+export interface PlateAnalysisResponse {
+  plate: string | null
+  confidence: number
+  mock: boolean
+}

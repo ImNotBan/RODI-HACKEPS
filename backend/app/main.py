@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -13,10 +13,13 @@ from .contracts import (
     DamagesAnalysisResponse,
     HealthResponse,
     InspectionResult,
+    PlateAnalysisResponse,
     SidewallAnalysisResponse,
     TreadAnalysisResponse,
 )
 from .mock_data import get_mock_inspection
+from .plate_upload import read_plate_image
+from .vision.plate import recognize_plate
 from .vision import damages, sidewall
 from .vision.damage_gemini import DamageGeminiError
 from .vision.sidewall_gemini import SidewallGeminiError
@@ -79,6 +82,16 @@ def health() -> dict[str, str | bool]:
 @app.get("/api/mock/inspection", response_model=InspectionResult)
 def mock_inspection():
     return get_mock_inspection()
+
+
+@app.post("/api/analyze/plate", response_model=PlateAnalysisResponse, openapi_extra={
+    "requestBody": {"required": True, "content": {"multipart/form-data": {"schema": {
+        "type": "object", "required": ["image"],
+        "properties": {"image": {"type": "string", "format": "binary"}},
+    }}}},
+})
+async def analyze_plate(request: Request):
+    return recognize_plate(await read_plate_image(request))
 
 
 @app.post("/api/analyze/sidewall", response_model=SidewallAnalysisResponse)

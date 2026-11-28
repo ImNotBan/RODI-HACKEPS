@@ -1,4 +1,4 @@
-import { ArrowRight, ScanLine } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
@@ -70,10 +70,6 @@ export function VehiclePage() {
           />
         </div>
 
-        {/* TODO(Laia): només si backend ofereix lectura de matrícula (no hi ha endpoint a docs/api.md) */}
-        <Button variant="secondary" icon={<ScanLine className="size-4" aria-hidden />} pending className="min-h-12">
-          Llegir amb la càmera
-        </Button>
       </div>
     </AppShell>
   )

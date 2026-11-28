@@ -30,12 +30,15 @@ export function parseNumber(raw: string): number | null {
 export type VehicleField = keyof VehicleDraft
 export type VehicleFormValues = Record<VehicleField, string>
 
-/** Majúscules i espais simples. No s'imposa el format espanyol: hi pot haver matrícules estrangeres. */
+/** Normalize manual and photo input; format warnings never block submission. */
 export function normalizePlate(raw: string): string {
-  return raw.trim().toUpperCase().replace(/\s+/g, ' ')
+  return raw.toUpperCase().replace(/[\s-]+/g, '')
 }
 
-const PLATE_PATTERN = /^[A-Z0-9][A-Z0-9 -]{2,10}[A-Z0-9]$/
+export function isSpanishPlate(raw: string): boolean {
+  return /^\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(normalizePlate(raw))
+}
+
 const TEXT_MAX = 40
 
 export function validateVehicle(values: VehicleFormValues): ValidationResult<VehicleDraft, VehicleField> {
@@ -45,9 +48,6 @@ export function validateVehicle(values: VehicleFormValues): ValidationResult<Veh
   const model = values.model.trim()
 
   if (!plate) errors.plate = 'La matrícula és obligatòria.'
-  else if (!PLATE_PATTERN.test(plate)) {
-    errors.plate = 'Matrícula no vàlida: de 4 a 12 lletres o xifres (es permeten espais i guions).'
-  }
   if (make.length > TEXT_MAX) errors.make = `Màxim ${TEXT_MAX} caràcters.`
   if (model.length > TEXT_MAX) errors.model = `Màxim ${TEXT_MAX} caràcters.`
 
