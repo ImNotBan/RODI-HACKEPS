@@ -38,7 +38,7 @@
   --color-line-2: #2c333d;
   --color-fg: #f1f3f6;
   --color-fg-2: #b4bac4;
-  --color-muted: #858d99; /* ≥ 4,5:1 sobre totes les superfícies (AA) */
+  --color-muted: #929ba8; /* ≥ 4,5:1 sobre totes les superfícies (AA) */
 
   /* Semàfor de l'estat del pneumàtic (FR-05) */
   --color-ok: #22c55e;      /* correcte */
@@ -49,10 +49,16 @@
   --color-pending: #8a929e; /* pendent · ≥ 4,5:1 sobre les targetes */
   --color-proc: #9fb3c8;    /* processant (amb pulsació, vegeu .animate-soft-pulse) */
 
-  /* Visor 3D: carrosseria grafit, vidres més foscos que la carrosseria, fars freds */
-  --color-car-paint: #3a414c;
-  --color-car-glass: #040506;
-  --color-car-lamp: #dfe6ef;
+  /* Visor 3D: grafit metal·litzat, vidres fumats, fars freds i pilots sobris */
+  --color-car-paint: #4a525d;
+  --color-car-glass: #0b0e12;
+  --color-car-lamp: #b9c2cd;
+  --color-car-tail: #5c1417;
+  --color-car-trim: #1a1d22;
+  --color-car-plate: #7d838c;
+  --color-car-tire: #141518;
+  --color-car-rim: #aeb5bf;
+  --color-car-floor: #0c0e11;
 
   /* Tipografia (fonts locals, vegeu els @import de dalt) */
   --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
@@ -72,14 +78,14 @@
   --tracking-label: 0.14em;
   --tracking-display: 0.01em;
 
-  --radius-stage: 20px; /* escenari del visor */
-  --radius-card: 16px; /* targetes, files de llista i missatges */
+  --radius-stage: 18px; /* escenari del visor */
+  --radius-card: 14px; /* targetes, files de llista i missatges */
   --radius-control: 12px; /* botons i camps */
 
   /* Ombres: vora de llum a dalt (inset) + caiguda suau. Sobre negre, la profunditat ve de la llum. */
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 6px rgb(0 0 0 / 0.45), 0 24px 48px -20px rgb(0 0 0 / 0.85);
-  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 8px 24px -10px rgb(255 204 0 / 0.45);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 16px -8px rgb(0 0 0 / 0.6);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -122,7 +128,7 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    background: var(--color-bg);
+    background: radial-gradient(ellipse at 75% 0%, rgb(102 124 154 / 0.07), transparent 55%), var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -134,6 +140,8 @@
     overflow-x: hidden;
   }
   h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-transform: uppercase;
     letter-spacing: var(--tracking-display);
   }
   .font-mono {
@@ -148,8 +156,8 @@
 
 /* Etiqueta petita en majúscules (títols de targeta i de secció) */
 @utility label-caps {
-  font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-family: var(--font-display);
+  font-size: 12px;
   line-height: 14px;
   font-weight: 600;
   letter-spacing: var(--tracking-label);
@@ -157,25 +165,42 @@
   color: var(--color-muted);
 }
 
-/* Xifra d'instrument: Inter tabular (el zero de JetBrains porta punt i a mida gran distreu) */
+/* Xifres d’instrument: la mateixa família mono i amplada tabular a tota la interfície. */
 @utility num {
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum", "cv01";
+  font-feature-settings: "tnum";
   letter-spacing: -0.02em;
 }
 
-/* Superfície de grafit amb llum superior */
+/* Superfície de grafit: capa sòlida, vora d'1 px i una línia de llum a dalt */
 @utility panel {
-  background: linear-gradient(180deg, var(--color-surface-2) 0%, var(--color-surface) 100%);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.018) 0%, transparent 60%), var(--color-surface);
   border: 1px solid var(--color-line);
   box-shadow: var(--shadow-card);
+}
+
+/* Capa inferior dins d'una targeta (instruments, files) */
+@utility well {
+  background: var(--color-bg-2);
+  border: 1px solid var(--color-line);
+}
+
+/* Xifra d'instrument gran */
+@utility num-xl {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  font-size: 40px;
+  line-height: 40px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
 }
 
 /* Escenari del visor: focus de llum al centre i terra que s'esvaeix */
 @utility stage {
   background:
-    radial-gradient(120% 70% at 50% 38%, rgb(150 165 190 / 0.10) 0%, transparent 60%),
+    radial-gradient(120% 85% at 50% 32%, rgb(150 165 190 / 0.15) 0%, transparent 60%),
     radial-gradient(90% 45% at 50% 100%, rgb(0 0 0 / 0.55) 0%, transparent 70%),
     linear-gradient(180deg, #0d1014 0%, #07080a 100%);
   border: 1px solid var(--color-line);
@@ -190,11 +215,100 @@
   border-radius: 8px;
 }
 
+/* Panell de vidre fosc que sura sobre l'escena 3D */
+@utility glass-panel {
+  background: linear-gradient(180deg, rgb(22 26 32 / 0.78) 0%, rgb(10 12 15 / 0.86) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 -12px 40px -12px rgb(0 0 0 / 0.7);
+}
+
+/* Fons d'escena a pantalla completa: focus de llum sobre el cotxe i terra que s'esvaeix */
+@utility scene-bg {
+  background:
+    radial-gradient(80% 55% at 50% 38%, rgb(150 165 190 / 0.16) 0%, transparent 70%),
+    radial-gradient(120% 60% at 50% 110%, rgb(0 0 0 / 0.7) 0%, transparent 70%),
+    linear-gradient(180deg, #0b0d11 0%, #050608 100%);
+}
+
 /* Vidre fosc per a capçalera i barra d'accions */
 @utility glass {
-  background: rgb(6 7 9 / 0.78);
+  background: rgb(6 7 9 / 0.94);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* Referències d'instrument: decoratives, sense tapar els controls del visor. */
+.stage { position: relative; isolation: isolate; }
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 16px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--color-line-2), var(--color-line-2)) left top / 20px 1px,
+    linear-gradient(var(--color-line-2), var(--color-line-2)) left top / 1px 20px,
+    linear-gradient(var(--color-line-2), var(--color-line-2)) right bottom / 20px 1px,
+    linear-gradient(var(--color-line-2), var(--color-line-2)) right bottom / 1px 20px;
+  background-repeat: no-repeat;
+  opacity: 0.6;
+}
+
+/* Una sola paleta documental, fosca en pantalla i clara al PDF local. */
+.report-document {
+  --report-paper: #101318;
+  --report-card: #161a20;
+  --report-ink: #f1f3f6;
+  --report-muted: #a5aebb;
+  --report-line: #303844;
+  --report-inset: #1c222b;
+  --report-manual: #bca6f5;
+  --report-mock: #e7ac75;
+  overflow-wrap: anywhere;
+}
+.report-document dt {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.report-document dd { font-variant-numeric: tabular-nums; }
+.report-recommendation {
+  --report-muted: #b8c0cd;
+  --report-mock: #e7ac75;
+}
+/* La fitxa conserva totes les columnes sense desplaçament horitzontal al mòbil. */
+@media screen and (max-width: 639px) {
+  .workshop-damages table, .workshop-damages tbody { display: block; }
+  .workshop-damages thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .workshop-damages tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+    padding-block: 16px;
+  }
+  .workshop-damages td::before {
+    display: block;
+    color: var(--report-muted);
+    font-family: var(--font-display);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .workshop-damages td:nth-child(1)::before { content: "#"; }
+  .workshop-damages td:nth-child(2)::before { content: "Zona"; }
+  .workshop-damages td:nth-child(3)::before { content: "Tipus"; }
+  .workshop-damages td:nth-child(4)::before { content: "Gravetat"; }
+  .workshop-damages td:nth-child(5)::before { content: "Confiança IA"; }
+  .workshop-damages td:nth-child(6)::before { content: "Revisió"; }
+  .workshop-damages td:nth-child(7)::before { content: "Foto"; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -209,6 +323,16 @@
 /* L'informe s'imprimeix en blanc; la generació de PDF és de la Laia. */
 @page { size: A4; margin: 12mm; }
 @media print {
+  .report-document {
+    --report-paper: #fff;
+    --report-card: #fff;
+    --report-ink: #111;
+    --report-muted: #555e6b;
+    --report-line: #d9dce1;
+    --report-inset: #f2f3f5;
+    --report-manual: #6a46c8;
+    --report-mock: #a14a00;
+  }
   html { color-scheme: light; }
   body { background: #fff; color: #111; }
   .no-print { display: none !important; }

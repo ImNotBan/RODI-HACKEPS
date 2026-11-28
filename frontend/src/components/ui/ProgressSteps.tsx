@@ -24,7 +24,7 @@ export function ProgressSteps({ steps, current, orientation = 'horizontal' }: Pr
               }`}
             >
               <span
-                className={`grid size-5 shrink-0 place-items-center rounded-full border text-[10px] ${
+                className={`grid size-5 shrink-0 place-items-center rounded-full border font-mono text-[10px] ${
                   on ? 'border-rodi text-rodi' : done ? 'border-fg-2 bg-fg-2 text-bg' : 'border-line-2'
                 }`}
               >
@@ -50,16 +50,21 @@ export function ProgressSteps({ steps, current, orientation = 'horizontal' }: Pr
         return (
           <li key={s} aria-current={on ? 'step' : undefined} className="min-w-0">
             <span
-              className={`block h-[3px] rounded-full transition-colors duration-200 ${
-                on ? 'bg-rodi shadow-[0_0_10px_rgb(255_204_0/0.45)]' : done ? 'bg-fg-2/70' : 'bg-line-2'
+              className={`block h-[3px] rounded-full transition-colors duration-300 ${
+                on ? 'bg-rodi' : done ? 'bg-fg-2/70' : 'bg-line-2'
               }`}
             />
+            {/* Al mòbil només els segments: el títol de la capçalera ja diu on ets */}
             <span
-              className={`mt-1.5 block truncate text-center text-[11px] font-medium ${
+              className={`mt-1.5 hidden truncate text-center font-display text-[12px] font-medium tracking-wide uppercase sm:block ${
                 on ? 'text-fg' : done ? 'text-fg-2' : 'text-muted'
               }`}
             >
               {s}
+            </span>
+            <span className="sr-only sm:hidden">
+              {s}
+              {on ? ' (pas actual)' : done ? ' (fet)' : ''}
             </span>
           </li>
         )

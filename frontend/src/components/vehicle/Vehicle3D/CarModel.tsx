@@ -1,13 +1,14 @@
-import { Edges, Line, useGLTF } from '@react-three/drei'
+import { Line, RoundedBox } from '@react-three/drei'
 import { useEffect, useMemo, type RefObject } from 'react'
-import { BufferGeometry, Mesh, Raycaster, Vector3 } from 'three'
+import { CanvasTexture, Mesh, Raycaster, Vector3 } from 'three'
 import { WHEEL_IDS, type WheelId } from '../../../lib/wheel-positions'
 import type { VehicleViewerProps } from '../types'
 import { CameraRig } from './CameraRig'
 import { DamageMarker } from './DamageMarker'
 import { WheelHotspot } from './WheelHotspot'
 import { getSceneColors } from './colors'
-import { ATLAS_GLASS_U, ATLAS_HEADLIGHT_U, ATLAS_TAILLIGHT, BODY_NODE, CAR_URL, WHEEL_NODES } from './model'
+import { WHEEL_CENTERS } from './model'
+import { DETAILS, buildSedan, buildWheel } from './sedan'
 
 type CarModelProps = Omit<VehicleViewerProps, 'className' | 'viewMode' | 'onViewModeChange' | 'onToggleViewMode'> & {
   reducedMotion: boolean
@@ -15,56 +16,29 @@ type CarModelProps = Omit<VehicleViewerProps, 'className' | 'viewMode' | 'onView
   portal: RefObject<HTMLElement>
 }
 
-function asMesh(node: unknown, name: string): Mesh {
-  if (!(node instanceof Mesh)) throw new Error(`car.glb: falta la malla «${name}»`)
-  return node
-}
+/** Grups de material de la roda (vegeu buildWheel). */
+const TIRE = 0
+const RIM = 1
 
-/** Grups de material de la carrosseria: 0 pintura, 1 vidre (i pilots fumats), 2 fars. */
-const PAINT = 0
-const GLASS = 1
-const LAMP = 2
-
-/**
- * Còpia de la geometria del cos amb els triangles agrupats per material, segons la columna
- * de l'atles de color que fa servir cada triangle. La geometria del GLB no es toca.
- */
-function splitBody(source: BufferGeometry): BufferGeometry {
-  const g = source.clone()
-  const uv = g.getAttribute('uv')
-  const index = g.getIndex()
-  if (!uv || !index) return g
-  const near = (a: number, b: number) => Math.abs(a - b) < 0.02
-  const buckets: number[][] = [[], [], []]
-  for (let i = 0; i < index.count; i += 3) {
-    const a = index.getX(i)
-    const b = index.getX(i + 1)
-    const c = index.getX(i + 2)
-    const u = (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3
-    const v = (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3
-    const kind = near(u, ATLAS_GLASS_U)
-      ? GLASS
-      : near(u, ATLAS_TAILLIGHT.u) && v > ATLAS_TAILLIGHT.vMin
-        ? GLASS
-        : near(u, ATLAS_HEADLIGHT_U)
-          ? LAMP
-          : PAINT
-    buckets[kind].push(a, b, c)
-  }
-  g.setIndex(buckets.flat())
-  g.clearGroups()
-  let start = 0
-  buckets.forEach((tris, materialIndex) => {
-    g.addGroup(start, tris.length, materialIndex)
-    start += tris.length
-  })
-  return g
+/** Terra d'estudi: màscara radial perquè s'esvaeixi sense vora visible. */
+function floorFade(): CanvasTexture {
+  const size = 256
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+  gradient.addColorStop(0, '#ffffff')
+  gradient.addColorStop(0.4, '#7a7a7a')
+  gradient.addColorStop(0.75, '#000000')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, size, size)
+  return new CanvasTexture(canvas)
 }
 
 /**
- * Model del cotxe (Kenney · sedan). No fa servir els materials del GLB: carrosseria amb
- * un sol material fosc i mat amb les arestes marcades, i rodes amb el color del seu estat.
- * Les geometries són les del GLB (cau de useGLTF): no es modifiquen ni es destrueixen.
+ * Berlina genèrica generada per codi (sedan.ts) amb materials d'estudi: pintura grafit
+ * metal·litzada amb vernís, vidres fumats, fars LED i pilot continu sobris, goma mat i llanta
+ * metàl·lica. Les rodes mantenen el color del seu estat, l'anell groc i les etiquetes.
  */
 export function CarModel({
   wheels,
@@ -78,22 +52,21 @@ export function CarModel({
   reducedMotion,
   portal,
 }: CarModelProps) {
-  const { nodes } = useGLTF(CAR_URL)
   const colors = getSceneColors()
 
-  const body = asMesh(nodes[BODY_NODE], BODY_NODE)
-  const wheelMeshes = useMemo(
-    () => Object.fromEntries(WHEEL_IDS.map((id) => [id, asMesh(nodes[WHEEL_NODES[id]], WHEEL_NODES[id])])) as Record<WheelId, Mesh>,
-    [nodes],
+  const sedan = useMemo(buildSedan, [])
+  useEffect(() => () => Object.values(sedan).forEach((g) => g.dispose()), [sedan])
+
+  const wheelGeometries = useMemo(() => ({ left: buildWheel(1), right: buildWheel(-1) }), [])
+  useEffect(() => () => Object.values(wheelGeometries).forEach((g) => g.dispose()), [wheelGeometries])
+
+  const centers = useMemo(
+    () => Object.fromEntries(WHEEL_IDS.map((id) => [id, new Vector3(...WHEEL_CENTERS[id])])) as Record<WheelId, Vector3>,
+    [],
   )
 
-  const bodyGeometry = useMemo(() => splitBody(body.geometry), [body])
-  useEffect(() => () => bodyGeometry.dispose(), [bodyGeometry])
-
-  const bodyBox = useMemo(() => {
-    body.geometry.computeBoundingBox()
-    return body.geometry.boundingBox!.clone().translate(body.position)
-  }, [body])
+  const floorAlpha = useMemo(floorFade, [])
+  useEffect(() => () => floorAlpha.dispose(), [floorAlpha])
 
   /**
    * Marcador → punt de la carrosseria: (x, y) de la vista superior (0–1) es converteix en
@@ -102,24 +75,26 @@ export function CarModel({
    */
   const markerPositions = useMemo(() => {
     const ray = new Raycaster()
-    const probe = body.clone()
+    const probe = new Mesh(sedan.hull)
     probe.updateMatrixWorld(true)
-    const size = bodyBox.getSize(new Vector3())
-    const center = bodyBox.getCenter(new Vector3())
+    sedan.hull.computeBoundingBox()
+    const box = sedan.hull.boundingBox!
+    const size = box.getSize(new Vector3())
+    const center = box.getCenter(new Vector3())
     return Object.fromEntries(
       damages.map((d) => {
         // Vista superior: esquerra del dibuix = esquerra del cotxe (+X); dalt = davant (+Z)
         const x = center.x + (0.5 - d.x) * size.x * 0.92
         const z = center.z + (0.5 - d.y) * size.z * 0.92
-        ray.set(new Vector3(x, bodyBox.max.y + 1, z), new Vector3(0, -1, 0))
+        ray.set(new Vector3(x, box.max.y + 1, z), new Vector3(0, -1, 0))
         const hit = ray.intersectObject(probe, false)[0]
         const y = hit ? hit.point.y + 0.05 : center.y
         return [d.id, new Vector3(x, y, z)]
       }),
     ) as Record<string, Vector3>
-  }, [damages, body, bodyBox])
+  }, [damages, sedan])
 
-  const focus = selectedWheel ? wheelMeshes[selectedWheel].position : null
+  const focus = selectedWheel ? centers[selectedWheel] : null
 
   const orbitPoints = useMemo(() => {
     const pts: [number, number, number][] = []
@@ -130,46 +105,60 @@ export function CarModel({
     return pts
   }, [])
 
-
   return (
-    // Sense dispose={null}: R3F allibera en desmuntar els materials i les geometries propis
-    // (JSX). Les geometries del GLB arriben com a prop `geometry` i R3F no les toca: la cau
-    // de useGLTF continua vàlida per al pròxim muntatge.
+    // Sense dispose={null}: R3F allibera en desmuntar els materials propis (JSX). Les geometries
+    // es creen aquí (useMemo) i s'alliberen als efectes de dalt.
     <group>
-      {/* Carrosseria grafit satinada, vidres gairebé negres i brillants, fars freds i suaus */}
-      <mesh geometry={bodyGeometry} position={body.position}>
+      {/* Carrosseria i sostre: pintura grafit metal·litzada amb vernís */}
+      <mesh geometry={sedan.paint}>
         <meshPhysicalMaterial
-          attach="material-0"
           color={colors.body}
-          roughness={0.42}
-          metalness={0.45}
-          clearcoat={0.8}
-          clearcoatRoughness={0.3}
-        />
-        <meshPhysicalMaterial
-          attach="material-1"
-          color={colors.glass}
-          roughness={0.04}
-          metalness={0.3}
+          metalness={0.55}
+          roughness={0.3}
           clearcoat={1}
-          clearcoatRoughness={0.02}
+          clearcoatRoughness={0.03}
+          envMapIntensity={1.5}
         />
-        <meshStandardMaterial
-          attach="material-2"
-          color={colors.lamp}
-          emissive={colors.lamp}
-          emissiveIntensity={0.2}
-          roughness={0.2}
-        />
-        <Edges threshold={28} color={colors.edge} transparent opacity={0.28} />
       </mesh>
+      {/* Habitacle: vidre fosc amb reflexos */}
+      <mesh geometry={sedan.glass}>
+        <meshPhysicalMaterial
+          color={colors.glass}
+          metalness={0.2}
+          roughness={0.04}
+          clearcoat={1}
+          clearcoatRoughness={0}
+          envMapIntensity={2.2}
+        />
+      </mesh>
+
+      {/* Fars LED, pilot posterior continu, reixeta i matrícules sense text */}
+      {DETAILS.headlights.map((h, i) => (
+        <RoundedBox key={i} args={h.size} radius={0.012} smoothness={2} position={h.position}>
+          <meshStandardMaterial color={colors.lamp} emissive={colors.lamp} emissiveIntensity={0.55} roughness={0.2} />
+        </RoundedBox>
+      ))}
+      <RoundedBox args={DETAILS.taillight.size} radius={0.012} smoothness={2} position={DETAILS.taillight.position}>
+        <meshStandardMaterial color={colors.tail} emissive={colors.tail} emissiveIntensity={0.9} roughness={0.25} />
+      </RoundedBox>
+      <RoundedBox args={DETAILS.grille.size} radius={0.02} smoothness={2} position={DETAILS.grille.position}>
+        <meshStandardMaterial color={colors.trim} metalness={0.2} roughness={0.45} />
+      </RoundedBox>
+      {DETAILS.plates.map((p, i) => (
+        <mesh key={i} position={p.position}>
+          <boxGeometry args={p.size} />
+          <meshStandardMaterial color={colors.plate} roughness={0.6} />
+        </mesh>
+      ))}
 
       {WHEEL_IDS.map((id) => (
         <WheelHotspot
           key={id}
           id={id}
-          geometry={wheelMeshes[id].geometry}
-          position={wheelMeshes[id].position}
+          geometry={centers[id].x > 0 ? wheelGeometries.left : wheelGeometries.right}
+          tireGroup={TIRE}
+          rimGroup={RIM}
+          position={centers[id]}
           status={wheels[id]}
           selected={selectedWheel === id}
           showLabel={showLabels}
@@ -192,14 +181,23 @@ export function CarModel({
         />
       ))}
 
-      {/* Plataforma de diagnosi: disc fosc i anell fi */}
+      {/* Terra d'estudi fosc amb un reflex subtil de les caixes de llum; s'esvaeix a les vores */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
-        <circleGeometry args={[1.78, 96]} />
-        <meshBasicMaterial color={colors.floor} transparent opacity={0.14} depthWrite={false} />
+        <circleGeometry args={[2.8, 96]} />
+        <meshStandardMaterial
+          color={colors.floor}
+          metalness={0}
+          roughness={0.7}
+          envMapIntensity={0.12}
+          alphaMap={floorAlpha}
+          transparent
+          depthWrite={false}
+        />
       </mesh>
+      {/* Plataforma de diagnosi: anell fi */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
-        <ringGeometry args={[1.76, 1.78, 128]} />
-        <meshBasicMaterial color={colors.edge} transparent opacity={0.45} depthWrite={false} />
+        <ringGeometry args={[1.774, 1.78, 128]} />
+        <meshBasicMaterial color={colors.edge} transparent opacity={0.22} depthWrite={false} />
       </mesh>
 
       {/* Guia de la volta de 360°: comença al davant dret (DD), on acaba l'última roda */}
@@ -218,4 +216,3 @@ export function CarModel({
   )
 }
 
-useGLTF.preload(CAR_URL)

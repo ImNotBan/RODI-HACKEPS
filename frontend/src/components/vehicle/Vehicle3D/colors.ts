@@ -11,6 +11,11 @@ export interface SceneColors {
   /** Vidres: més foscos que la carrosseria. */
   glass: string
   lamp: string
+  tail: string
+  trim: string
+  plate: string
+  tire: string
+  rim: string
   edge: string
   floor: string
 }
@@ -34,12 +39,17 @@ export function getSceneColors(): SceneColors {
       (Object.keys(STATUS_COLOR) as VisualStatus[]).map((s) => [s, resolve(STATUS_COLOR[s])]),
     ) as Record<VisualStatus, string>,
     rodi: resolve('var(--color-rodi)'),
-    // Carrosseria grafit i vidres gairebé negres (estil diagnosi). Mai els colors de Kenney.
+    // Grafit metal·litzat, vidres fumats, goma i llanta: colors propis de l'escena.
     body: resolve('var(--color-car-paint)'),
     glass: resolve('var(--color-car-glass)'),
     lamp: resolve('var(--color-car-lamp)'),
+    tail: resolve('var(--color-car-tail)'),
+    trim: resolve('var(--color-car-trim)'),
+    plate: resolve('var(--color-car-plate)'),
+    tire: resolve('var(--color-car-tire)'),
+    rim: resolve('var(--color-car-rim)'),
     edge: resolve('var(--color-muted)'),
-    floor: resolve('var(--color-line-2)'),
+    floor: resolve('var(--color-car-floor)'),
   }
   return cache
 }

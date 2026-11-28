@@ -1,34 +1,25 @@
 import type { WheelId } from '../../../lib/wheel-positions'
 
 /**
- * Dades fixes del model public/models/car.glb (Kenney Car Kit 3.1 · sedan, CC0).
- * Eixos del GLB: Y amunt, davant a +Z, esquerra del cotxe a +X. Origen a terra, centrat.
- * Si es canvia el model, cal revisar aquest fitxer.
+ * Dades fixes del cotxe 3D (sedan.ts: berlina generada per codi, sense model extern).
+ * Eixos: Y amunt, davant a +Z, esquerra del cotxe a +X. Origen a terra, centrat.
+ * Si es canvia la geometria, cal revisar aquest fitxer.
  */
-export const CAR_URL = `${import.meta.env.BASE_URL}models/car.glb`
 
-export const BODY_NODE = 'body'
+/** Radi i amplada del pneumàtic (unitats de l'escena, escala ≈ 0,55). */
+export const WHEEL_RADIUS = 0.2
+export const WHEEL_WIDTH = 0.15
+/** Distància del centre de la roda a la cara exterior. */
+export const WHEEL_OUTER_OFFSET = WHEEL_WIDTH / 2 + 0.004
 
-export const WHEEL_NODES: Record<WheelId, string> = {
-  DE: 'wheel-front-left',
-  DD: 'wheel-front-right',
-  PE: 'wheel-back-left',
-  PD: 'wheel-back-right',
+/** Centre de cada roda (coordenades del món). Eixos a Z = 0,80 (davant) i −0,78 (darrere). */
+export const WHEEL_CENTERS: Record<WheelId, [number, number, number]> = {
+  DE: [0.415, WHEEL_RADIUS, 0.8],
+  DD: [-0.415, WHEEL_RADIUS, 0.8],
+  PE: [0.415, WHEEL_RADIUS, -0.78],
+  PD: [-0.415, WHEEL_RADIUS, -0.78],
 }
 
-/** Radi de la roda i distància del centre a la cara exterior (unitats del GLB). */
-export const WHEEL_RADIUS = 0.3
-export const WHEEL_OUTER_OFFSET = 0.3
-
 /** Càmera de vista general: davant-esquerra, des de dalt. */
-export const OVERVIEW_POSITION: [number, number, number] = [3.6, 2.0, 4.4]
-export const OVERVIEW_TARGET: [number, number, number] = [0, 0.45, 0]
-
-/**
- * Zones de l'atles de color del GLB (colormap.png): cada peça del cos té la U fixa d'una
- * columna de color. Serveix per separar vidres i fars de la carrosseria sense tocar el model.
- * Mesurat amb el model actual; si es canvia el model, cal revisar-ho.
- */
-export const ATLAS_GLASS_U = 0.094 // vidres (blau clar a l'atles)
-export const ATLAS_HEADLIGHT_U = 0.219 // fars davanters
-export const ATLAS_TAILLIGHT = { u: 0.344, vMin: 0.85 } // pilots posteriors
+export const OVERVIEW_POSITION: [number, number, number] = [3.6, 1.7, 4.4]
+export const OVERVIEW_TARGET: [number, number, number] = [0, 0.38, 0]

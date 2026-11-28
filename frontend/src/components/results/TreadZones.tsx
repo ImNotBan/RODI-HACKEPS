@@ -56,7 +56,7 @@ const THEME = {
     casing: 'var(--color-surface-3)',
     belt: 'var(--color-line-2)',
   },
-  light: { text: '#111', muted: '#6b7079', grid: '#e3e5e9', casing: '#d5d8dd', belt: '#aeb3bb' },
+  light: { text: 'var(--report-ink, #111)', muted: 'var(--report-muted, #6b7079)', grid: 'var(--report-line, #e3e5e9)', casing: 'var(--report-inset, #d5d8dd)', belt: 'var(--report-line, #aeb3bb)' },
 }
 
 /**
@@ -86,7 +86,7 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
       {(!hideTitle || overall) && (
         <div className="mb-1 flex items-center justify-between gap-2">
           {!hideTitle && (
-            <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase" style={{ color: t.muted }}>
+            <p className="font-display text-[12px] font-semibold tracking-[0.14em] uppercase" style={{ color: t.muted }}>
               Profunditat del dibuix
             </p>
           )}
@@ -101,7 +101,7 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
           y={yLegal}
           width={X1 - X0}
           height={Y_BASE - yLegal}
-          style={{ fill: 'var(--color-crit)', fillOpacity: 0.1 }}
+          style={{ fill: 'var(--color-crit)', fillOpacity: 0.035 }}
         />
 
         {/* Escala en mm */}
@@ -170,7 +170,7 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
             <g
               key={id}
               className="animate-reveal motion-reduce:animate-none"
-              style={{ animationDelay: `${i * 80}ms`, transformBox: 'fill-box' }}
+              style={{ animationDelay: `${i * 30}ms`, transformBox: 'fill-box' }}
             >
               <rect
                 x={x}
@@ -178,7 +178,7 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
                 width={RIB_W}
                 height={Math.max(Y_BASE - top, 0.5)}
                 rx={3}
-                style={{ fill: color, fillOpacity: 0.85 }}
+                style={{ fill: t.casing, stroke: color, strokeOpacity: 0.5, strokeWidth: 1 }}
               />
               <rect x={x} y={top} width={RIB_W} height={3} rx={1.5} style={{ fill: color }} />
               <text
@@ -232,7 +232,7 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
       >
         {TREAD_ZONES.map(({ id, label }) => (
           <div key={id} className="flex min-w-0 flex-col items-center gap-1 text-center">
-            <span className="text-[10.5px] font-semibold tracking-[0.08em] uppercase" style={{ color: t.muted }}>
+            <span className="font-display text-[12px] font-semibold tracking-[0.08em] uppercase" style={{ color: t.muted }}>
               {label}
             </span>
             {!compact && <StatusBadge status={zones[id].status} size="sm" tone={tone} wrap />}

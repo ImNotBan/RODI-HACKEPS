@@ -9,6 +9,8 @@ import type { SceneColors } from './colors'
 import { WHEEL_OUTER_OFFSET, WHEEL_RADIUS } from './model'
 
 const FLASH_MS = 300
+/** Tint de l'estat sobre la goma: prou per llegir-lo, sense que la roda sembli un neó. */
+const GLOW = 0.05
 
 interface WheelHotspotProps {
   id: WheelId
@@ -21,6 +23,9 @@ interface WheelHotspotProps {
   reducedMotion: boolean
   onSelect?: (id: WheelId) => void
   portal: RefObject<HTMLElement>
+  /** Índexs dels grups de material de la geometria (vegeu splitByAtlas a CarModel). */
+  tireGroup: number
+  rimGroup: number
 }
 
 /**
@@ -39,6 +44,8 @@ export function WheelHotspot({
   reducedMotion,
   onSelect,
   portal,
+  tireGroup,
+  rimGroup,
 }: WheelHotspotProps) {
   const material = useRef<MeshStandardMaterial>(null)
   const invalidate = useThree((s) => s.invalidate)
@@ -61,7 +68,7 @@ export function WheelHotspot({
   useEffect(() => {
     if (processing) invalidate()
     else if (material.current) {
-      material.current.emissiveIntensity = 0.12
+      material.current.emissiveIntensity = GLOW
       invalidate()
     }
   }, [processing, invalidate])
@@ -83,17 +90,17 @@ export function WheelHotspot({
     if (flashStart.current !== null) {
       const t = (performance.now() - flashStart.current) / FLASH_MS
       if (t < 1) {
-        material.current.emissiveIntensity = 0.12 + 1.6 * (1 - t) * (1 - t)
+        material.current.emissiveIntensity = GLOW + 1.6 * (1 - t) * (1 - t)
         invalidate()
         return
       }
       flashStart.current = null
-      material.current.emissiveIntensity = 0.12
+      material.current.emissiveIntensity = GLOW
       invalidate()
       return
     }
     if (!processing) return
-    material.current.emissiveIntensity = 0.1 + 0.35 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
+    material.current.emissiveIntensity = GLOW + 0.3 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
     invalidate()
   })
 
@@ -105,15 +112,24 @@ export function WheelHotspot({
 
   return (
     <group position={position}>
+      {/* Goma mat amb un tint del color de l'estat i llanta metàl·lica */}
       <mesh geometry={geometry}>
         <meshStandardMaterial
           ref={material}
-          color={color}
+          attach={`material-${tireGroup}`}
+          color={colors.tire}
           emissive={color}
-          emissiveIntensity={0.12}
-          roughness={0.7}
-          metalness={0.05}
+          emissiveIntensity={GLOW}
+          roughness={0.88}
+          metalness={0}
         />
+        <meshStandardMaterial attach={`material-${rimGroup}`} color={colors.rim} metalness={1} roughness={0.3} envMapIntensity={1.3} />
+      </mesh>
+
+      {/* El semàfor és un filet: la goma manté el seu material neutre. */}
+      <mesh position={[side * WHEEL_OUTER_OFFSET, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[WHEEL_RADIUS * 0.9, 0.014, 8, 48]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
 
       {/* Zona de toc ampliada i invisible (no es dibuixa, però rep el toc) */}
@@ -135,7 +151,7 @@ export function WheelHotspot({
 
       {selected && (
         <mesh position={[side * (WHEEL_OUTER_OFFSET + 0.02), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[WHEEL_RADIUS + 0.07, 0.022, 12, 48]} />
+          <torusGeometry args={[WHEEL_RADIUS + 0.05, 0.018, 12, 48]} />
           <meshBasicMaterial color={colors.rodi} toneMapped={false} />
         </mesh>
       )}
@@ -149,14 +165,18 @@ export function WheelHotspot({
             onClick={() => onSelect?.(id)}
             aria-label={`${WHEEL_POSITIONS[id].label}: ${STATUS_LABEL[status]}`}
             aria-pressed={selected}
-            /* before: zona de toc de 44 px com a mínim, sense canviar la mida visible */
-            className={`group pointer-events-auto relative flex items-center gap-1.5 rounded-full border py-0.5 pr-0.5 pl-2 shadow-card backdrop-blur-sm transition-opacity duration-200 select-none before:absolute before:-inset-x-1.5 before:-inset-y-[5px] before:content-[''] data-[far=true]:px-2 data-[far=true]:py-1 ${
-              selected ? 'border-rodi/60 bg-bg/85' : 'border-line-2/80 bg-bg/70'
-            }`}
+            /* Zona de toc real de 44 px; la càpsula visible és més fina perquè no tapi el cotxe. */
+            className="group pointer-events-auto relative grid min-h-11 min-w-11 place-items-center transition-opacity duration-200 select-none"
           >
-            <span className={`font-mono text-[11px] font-bold ${selected ? 'text-rodi' : 'text-fg'}`}>{id}</span>
-            <span className="group-data-[far=true]:hidden">
-              <StatusBadge status={status} size="sm" />
+            <span
+              className={`flex h-7 items-center gap-1.5 rounded-full border pr-1 pl-2 shadow-card backdrop-blur-md group-data-[far=true]:px-2 ${
+                selected ? 'border-rodi/70 bg-bg/90' : 'border-line-2/80 bg-bg/75'
+              }`}
+            >
+              <span className={`font-mono text-[11px] font-bold ${selected ? 'text-rodi' : 'text-fg'}`}>{id}</span>
+              <span className="group-data-[far=true]:hidden">
+                <StatusBadge status={status} size="sm" />
+              </span>
             </span>
           </button>
         </Html>

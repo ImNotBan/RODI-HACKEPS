@@ -18,7 +18,7 @@ interface CameraRigProps {
 }
 
 /** Radi d'una esfera que conté el cotxe i la plataforma, amb marge. */
-const FRAME_RADIUS = 1.75
+const FRAME_RADIUS = 1.5
 
 /** Durada de la transició de càmera (per sota dels 300 ms de les animacions de la interfície). */
 const DURATION_MS = 280

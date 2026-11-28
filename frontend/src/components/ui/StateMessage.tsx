@@ -26,8 +26,8 @@ export function StateMessage({ tone, title, children, action, icon, className = 
   return (
     <div
       role={isError ? 'alert' : tone === 'loading' ? 'status' : undefined}
-      className={`flex flex-col gap-3 rounded-[var(--radius-card)] border px-4 py-4 ${
-        isError ? 'border-crit/35 bg-crit/[0.06]' : 'border-dashed border-line-2 bg-bg-2/60'
+      className={`flex flex-col gap-3 rounded-[var(--radius-card)] border px-5 py-5 ${
+        isError ? 'border-crit/35 bg-bg-2' : 'border-line-2 bg-bg-2/60'
       } ${className}`}
     >
       <div className="flex items-start gap-3">

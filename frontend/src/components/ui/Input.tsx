@@ -21,7 +21,7 @@ export function Input({ label, error, hint, mono, className = '', id, ...rest }:
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? msgId : undefined}
-        className={`min-h-12 w-full rounded-[var(--radius-control)] border bg-bg-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)] transition-colors duration-150 px-3.5 text-base text-fg placeholder:text-muted focus:ring-2 focus:outline-none ${
+        className={`min-h-12 w-full rounded-[var(--radius-control)] border bg-bg-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)] transition-colors duration-200 px-3.5 text-base text-fg placeholder:text-muted focus:ring-2 focus:outline-none ${
           error ? 'border-crit focus:ring-crit/40' : 'border-line-2 focus:border-rodi/70 focus:ring-rodi/20'
         } ${mono ? 'font-mono tracking-[0.2em] uppercase' : ''}`}
         {...rest}

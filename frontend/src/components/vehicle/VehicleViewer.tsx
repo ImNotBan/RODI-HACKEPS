@@ -120,7 +120,7 @@ export function VehicleViewer({ viewMode, onViewModeChange, onToggleViewMode, ..
         view2d
       )}
 
-      {webgl && (
+      {webgl && !props.ambient && (
         <button
           type="button"
           onClick={toggle}

@@ -6,6 +6,7 @@ import type { VisualStatus } from '../ui/status'
 import { WHEEL_POSITIONS, type WheelId } from '../../lib/wheel-positions'
 import { TreadZones, type TreadZoneId, type TreadZoneVisual } from './TreadZones'
 import { EvidencePlaceholder } from './EvidencePlaceholder'
+import { formatMm } from '../ui/format'
 
 export interface SidewallFieldVisual {
   label: string
@@ -31,6 +32,11 @@ interface TireDetailPanelProps {
 
 /** Detall d'una roda: full inferior al mòbil, panell lateral a l'ordinador. */
 export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall, actions }: TireDetailPanelProps) {
+  // El mínim de les tres zones que ja hi ha (cap valor nou): la xifra protagonista.
+  const values = Object.values(zones)
+    .map((z) => z.mm)
+    .filter((v): v is number => v != null)
+  const minimum = values.length > 0 ? Math.min(...values) : undefined
   return (
     <Sheet
       open={open}
@@ -49,6 +55,18 @@ export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall,
       footer={actions}
     >
       <div className="flex flex-col gap-5">
+        <div className="flex items-end justify-between gap-4 border-b border-line pb-4">
+          <div>
+            <p className="label-caps">Dibuix mínim</p>
+            <p className="mt-1 leading-none">
+              <span className={`num text-[56px] font-medium tracking-[-0.045em] ${minimum == null ? 'text-muted' : 'text-fg'}`}>
+                {formatMm(minimum)}
+              </span>
+              <span className="ml-1 text-sm text-muted">mm</span>
+            </p>
+          </div>
+          <p className="max-w-[10rem] pb-1 text-right text-xs leading-4 text-muted">Mínim legal 1,6 mm</p>
+        </div>
         <TreadZones zones={zones} />
 
         <section>
@@ -61,13 +79,13 @@ export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall,
                   f.lowConfidence ? 'border-change' : 'border-line'
                 }`}
               >
-                <dt className="truncate text-[11px] text-muted">{f.label}</dt>
+                <dt className="font-display text-[12px] tracking-wide uppercase text-muted">{f.label}</dt>
                 <dd className="flex items-center gap-1.5 font-mono text-sm">
                   {/* Quan arriba el valor, apareix un a un (la key reinicia l'animació). */}
                   <span
                     key={f.value == null ? 'buit' : 'valor'}
                     className={f.value == null ? '' : 'animate-reveal motion-reduce:animate-none'}
-                    style={f.value == null ? undefined : { animationDelay: `${i * 60}ms` }}
+                    style={f.value == null ? undefined : { animationDelay: `${i * 10}ms` }}
                   >
                     {f.value ?? '—'}
                   </span>

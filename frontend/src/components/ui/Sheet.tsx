@@ -81,7 +81,7 @@ export function Sheet({ open, onClose, title, aside, children, footer }: SheetPr
   }, [open])
 
   return (
-    <div className={`fixed inset-0 z-40 ${open ? '' : 'pointer-events-none'}`} inert={!open}>
+    <div className={`fixed inset-0 z-40 overflow-hidden ${open ? '' : 'pointer-events-none'}`} inert={!open}>
       <div
         onClick={onClose}
         className={`absolute inset-0 bg-black/65 backdrop-blur-[2px] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
@@ -106,7 +106,7 @@ export function Sheet({ open, onClose, title, aside, children, footer }: SheetPr
             type="button"
             onClick={onClose}
             aria-label="Tancar"
-            className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-fg-2 transition-colors duration-150 hover:bg-surface-2 hover:text-fg"
+            className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-fg-2 transition-colors duration-200 hover:bg-surface-2 hover:text-fg"
           >
             <X className="size-5" aria-hidden />
           </button>

@@ -13,11 +13,12 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type {
   DamageResult,
+  InspectionResult,
   SidewallResult,
   TreadResult,
   VehicleResult,
 } from '../services/api-types'
-import { WHEEL_IDS, type WheelId } from '../lib/wheel-positions'
+import { WHEEL_IDS, wheelIdFromApiPosition, type WheelId } from '../lib/wheel-positions'
 
 // --- Tipus ------------------------------------------------------------------
 
@@ -90,6 +91,12 @@ interface InspectionActions {
   setDamageReview: (damageId: string, review: DamageReview | null) => void
   /** Esborra totes les dades, també de l'emmagatzematge de la sessió. */
   reset: () => void
+  /**
+   * Mode demo (Edmon): comença una inspecció nova amb la resposta de GET /api/mock/inspection
+   * (tal com arriba, amb mock: true) per recórrer totes les pantalles sense fotos ni formularis.
+   * Laia: és l'únic canvi a l'store; no toca la cua d'anàlisi.
+   */
+  loadDemoInspection: (demo: InspectionResult) => void
 }
 
 interface InspectionRuntime {
@@ -175,6 +182,27 @@ export const useInspectionStore = create<InspectionState>()(
             if (review) damageReview[damageId] = review
             else delete damageReview[damageId]
             return { damageReview }
+          }),
+        // Mode demo (Edmon): vegeu loadDemoInspection a InspectionActions.
+        loadDemoInspection: (demo) =>
+          set((state) => {
+            const wheels = emptyWheels()
+            for (const tire of demo.tires) {
+              const id = wheelIdFromApiPosition(tire.position)
+              wheels[id] = {
+                ...wheels[id],
+                sidewall: { result: tire.sidewall, mock: demo.mock },
+                tread: { result: tire.tread, mock: demo.mock },
+              }
+            }
+            return {
+              ...initialData(),
+              startedAt: new Date().toISOString(),
+              generation: state.generation + 1,
+              vehicle: { plate: demo.vehicle.plate, make: demo.vehicle.make, model: demo.vehicle.model },
+              wheels,
+              damages: { result: demo.damages, mock: demo.mock },
+            }
           }),
         reset: () => {
           set((state) => ({ ...initialData(), generation: state.generation + 1 }))
