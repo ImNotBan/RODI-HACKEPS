@@ -6,18 +6,26 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { ALL_PENDING } from './visual-preview'
+import { useInspectionStore } from '../store/inspection.store'
 
 /** 1 · Inici. Una sola acció principal. */
 export function StartPage() {
   const navigate = useNavigate()
-  // TODO(Laia): true si hi ha una inspecció persistida (inspection.store).
-  const hasSavedInspection = false
+  const startInspection = useInspectionStore((state) => state.startInspection)
+  // Hi ha una inspecció en curs a la sessió (sessionStorage): es pot continuar.
+  const hasSavedInspection = useInspectionStore((state) => state.startedAt !== null)
+
+  /** Comença de zero: descarta les dades de l'anterior i buida la cua d'anàlisi. */
+  const newInspection = () => {
+    startInspection()
+    navigate(ROUTES.vehicle)
+  }
 
   return (
     <AppShell
       route="start"
       primary={
-        <Button variant="primary" size="lg" icon={<Plus className="size-5" aria-hidden />} onClick={() => navigate(ROUTES.vehicle)}>
+        <Button variant="primary" size="lg" icon={<Plus className="size-5" aria-hidden />} onClick={newInspection}>
           Nova inspecció
         </Button>
       }
@@ -42,7 +50,7 @@ export function StartPage() {
 
           {hasSavedInspection && (
             <Card highlight heading="Inspecció en curs" className="mt-2 max-w-md">
-              <Button variant="secondary" block>
+              <Button variant="secondary" block onClick={() => navigate(ROUTES.tires)}>
                 Continuar on ho vas deixar
               </Button>
             </Card>

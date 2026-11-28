@@ -1,0 +1,247 @@
+/**
+ * Cua d'anàlisi en segon pla.
+ *
+ * Cada foto s'envia en fer-la (enqueue*), i el recepcionista pot passar a la roda següent
+ * sense esperar: la cua viu fora dels components, així que continua encara que es canviï
+ * de pantalla. Quan arriba un resultat, s'escriu directament a useInspectionStore.
+ *
+ * Regles:
+ * - Una sola feina per objectiu (roda + tipus, o el vídeo de danys). Repetir la captura
+ *   cancel·la la feina anterior i el resultat endarrerit s'ignora. El darrer resultat bo es
+ *   conserva fins que n'arriba un de nou: si el reenviament falla, no es perd.
+ *   La UI sap que se n'està calculant un de nou perquè la feina és pending/processing.
+ * - Com a màxim MAX_CONCURRENCY peticions alhora; la resta esperen en ordre d'arribada.
+ * - Errors transitoris (xarxa, temps límit, 5xx): un reintent automàtic. La resta, error
+ *   directe i retry() manual.
+ * - Les fotos i vídeos (File) només són en memòria: aquest store no es persisteix,
+ *   i s'alliberen en acabar bé.
+ * - Començar o esborrar la inspecció buida la cua.
+ *
+ * Estat d'una feina: pending (a la cua) → processing (enviant) → done | error.
+ */
+
+import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
+import type { ProcessingStatus } from '../hooks/useProcessing'
+import type { WheelId } from '../lib/wheel-positions'
+import { analyzeDamages, analyzeSidewall, analyzeTread } from '../services/inspection.service'
+import { toApiError, type ApiError } from '../services/http/client'
+import { useInspectionStore } from './inspection.store'
+
+// --- Tipus ------------------------------------------------------------------
+
+export type AnalysisTarget =
+  | { kind: 'sidewall'; wheel: WheelId }
+  | { kind: 'tread'; wheel: WheelId }
+  | { kind: 'damages' }
+
+export type JobKey = `${WheelId}:sidewall` | `${WheelId}:tread` | 'damages'
+
+export interface AnalysisJob {
+  key: JobKey
+  target: AnalysisTarget
+  /** Identificador únic de cada enviament; permet descartar respostes endarrerides. */
+  token: number
+  /** generation de la inspecció quan es va encuar; si canvia, el resultat es descarta. */
+  inspectionGeneration: number
+  /** Només en memòria. Es buida quan la feina acaba bé. */
+  files: File[]
+  status: ProcessingStatus
+  error: ApiError | null
+  attempts: number
+}
+
+interface QueueState {
+  jobs: Partial<Record<JobKey, AnalysisJob>>
+  enqueueSidewall: (wheel: WheelId, file: File) => void
+  enqueueTread: (wheel: WheelId, files: readonly File[]) => void
+  enqueueDamages: (file: File) => void
+  /** Torna a encuar una feina en error amb els mateixos fitxers. */
+  retry: (key: JobKey) => void
+  /** Cancel·la i elimina una feina. */
+  cancel: (key: JobKey) => void
+  /** Cancel·la i elimina totes les feines. */
+  reset: () => void
+}
+
+// --- Configuració ------------------------------------------------------------
+
+export const MAX_CONCURRENCY = 2
+/** Intents totals per a errors transitoris (1 = sense reintent). */
+export const MAX_ATTEMPTS = 2
+/** El vídeo de 360° pot pesar desenes de MB. */
+const DAMAGES_TIMEOUT_MS = 180_000
+
+export function jobKey(target: AnalysisTarget): JobKey {
+  return target.kind === 'damages' ? 'damages' : `${target.wheel}:${target.kind}`
+}
+
+function isTransient(error: ApiError): boolean {
+  return (
+    error.code === 'NETWORK_ERROR' ||
+    error.code === 'TIMEOUT' ||
+    (error.status !== null && error.status >= 500)
+  )
+}
+
+// --- Store ------------------------------------------------------------------
+
+const controllers = new Map<number, AbortController>()
+let nextToken = 1
+
+export const useAnalysisQueue = create<QueueState>()((set, get) => {
+  const patchJob = (key: JobKey, token: number, patch: Partial<AnalysisJob>) =>
+    set((state) => {
+      const job = state.jobs[key]
+      if (!job || job.token !== token) return state
+      return { jobs: { ...state.jobs, [key]: { ...job, ...patch } } }
+    })
+
+  const isCurrent = (job: AnalysisJob) => get().jobs[job.key]?.token === job.token
+
+  const abortJob = (job: AnalysisJob | undefined) => {
+    if (!job) return
+    controllers.get(job.token)?.abort()
+    controllers.delete(job.token)
+  }
+
+  const send = (job: AnalysisJob, signal: AbortSignal): Promise<void> => {
+    const { target, files } = job
+    const inspection = useInspectionStore.getState()
+    const stillSameInspection = () =>
+      useInspectionStore.getState().generation === job.inspectionGeneration
+
+    switch (target.kind) {
+      case 'sidewall':
+        return analyzeSidewall(files[0], { signal }).then((response) => {
+          if (stillSameInspection()) {
+            inspection.setSidewallResult(target.wheel, { result: response.result, mock: response.mock })
+          }
+        })
+      case 'tread':
+        return analyzeTread(files, { signal }).then((response) => {
+          if (stillSameInspection()) {
+            inspection.setTreadResult(target.wheel, { result: response.result, mock: response.mock })
+          }
+        })
+      case 'damages':
+        return analyzeDamages(files[0], { signal, timeoutMs: DAMAGES_TIMEOUT_MS }).then((response) => {
+          if (stillSameInspection()) {
+            inspection.setDamagesResult({ result: response.result, mock: response.mock })
+          }
+        })
+    }
+  }
+
+  const start = (job: AnalysisJob) => {
+    const controller = new AbortController()
+    controllers.set(job.token, controller)
+    const attempts = job.attempts + 1
+    patchJob(job.key, job.token, { status: 'processing', error: null, attempts })
+
+    send(job, controller.signal)
+      .then(() => {
+        if (!isCurrent(job)) return
+        patchJob(job.key, job.token, { status: 'done', files: [] })
+      })
+      .catch((caught: unknown) => {
+        if (!isCurrent(job)) return
+        const error = toApiError(caught)
+        if (error.code === 'ABORTED') return
+        if (isTransient(error) && attempts < MAX_ATTEMPTS) {
+          patchJob(job.key, job.token, { status: 'pending', error })
+        } else {
+          patchJob(job.key, job.token, { status: 'error', error })
+        }
+      })
+      .finally(() => {
+        controllers.delete(job.token)
+        pump()
+      })
+  }
+
+  /** Arrenca feines pendents fins a omplir MAX_CONCURRENCY, per ordre d'arribada. */
+  const pump = () => {
+    const jobs = Object.values(get().jobs).filter((job): job is AnalysisJob => Boolean(job))
+    let running = jobs.filter((job) => job.status === 'processing').length
+    const pending = jobs.filter((job) => job.status === 'pending').sort((a, b) => a.token - b.token)
+    for (const job of pending) {
+      if (running >= MAX_CONCURRENCY) break
+      start(job)
+      running++
+    }
+  }
+
+  const enqueue = (target: AnalysisTarget, files: File[]) => {
+    const key = jobKey(target)
+    abortJob(get().jobs[key])
+    const job: AnalysisJob = {
+      key,
+      target,
+      token: nextToken++,
+      inspectionGeneration: useInspectionStore.getState().generation,
+      files,
+      status: 'pending',
+      error: null,
+      attempts: 0,
+    }
+    set((state) => ({ jobs: { ...state.jobs, [key]: job } }))
+    pump()
+  }
+
+  return {
+    jobs: {},
+    enqueueSidewall: (wheel, file) => enqueue({ kind: 'sidewall', wheel }, [file]),
+    enqueueTread: (wheel, files) => enqueue({ kind: 'tread', wheel }, [...files]),
+    enqueueDamages: (file) => enqueue({ kind: 'damages' }, [file]),
+    retry: (key) => {
+      const job = get().jobs[key]
+      if (!job || job.status !== 'error') return
+      patchJob(key, job.token, { status: 'pending', error: null, attempts: 0 })
+      pump()
+    },
+    cancel: (key) => {
+      abortJob(get().jobs[key])
+      set((state) => {
+        const jobs = { ...state.jobs }
+        delete jobs[key]
+        return { jobs }
+      })
+      pump()
+    },
+    reset: () => {
+      Object.values(get().jobs).forEach(abortJob)
+      set({ jobs: {} })
+    },
+  }
+})
+
+// Una inspecció nova (o esborrada) buida la cua.
+useInspectionStore.subscribe((state, previous) => {
+  if (state.generation !== previous.generation) useAnalysisQueue.getState().reset()
+})
+
+// --- Hooks de lectura ---------------------------------------------------------
+
+/** Feina d'un objectiu, o undefined si no se n'ha encuat cap. */
+export const useAnalysisJob = (target: AnalysisTarget): AnalysisJob | undefined =>
+  useAnalysisQueue((state) => state.jobs[jobKey(target)])
+
+export interface QueueSummary {
+  pending: number
+  processing: number
+  error: number
+  /** Hi ha feina pendent o en curs: la revisió global encara no és definitiva. */
+  busy: boolean
+}
+
+export const useAnalysisQueueSummary = (): QueueSummary =>
+  useAnalysisQueue(
+    useShallow((state) => {
+      const jobs = Object.values(state.jobs).filter((job): job is AnalysisJob => Boolean(job))
+      const count = (status: ProcessingStatus) => jobs.filter((job) => job.status === status).length
+      const pending = count('pending')
+      const processing = count('processing')
+      return { pending, processing, error: count('error'), busy: pending + processing > 0 }
+    }),
+  )

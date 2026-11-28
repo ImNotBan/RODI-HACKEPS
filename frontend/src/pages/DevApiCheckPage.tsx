@@ -1,6 +1,6 @@
 /**
- * NOMÉS DESENVOLUPAMENT (/dev/api). No entra al build de producció: main.tsx la carrega
- * amb un import dinàmic dins de `if (import.meta.env.DEV)`.
+ * NOMÉS DESENVOLUPAMENT (/dev/api). No entra al build de producció: app/router.tsx la carrega
+ * amb `import.meta.env.DEV ? lazy(...) : null`, i Vite elimina l'import al build.
  *
  * Comprova la connexió real app → proxy de Vite → backend (/api/health i /api/mock/inspection)
  * i, des del mòbil, la càmera + POST /api/analyze/sidewall.

@@ -2,6 +2,7 @@
  * PROVISIONAL · router mínim perquè el prototip visual sigui navegable.
  * Propietària definitiva: Laia (càrrega diferida, persistència del pas, etc.).
  */
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ROUTES } from './routes'
 import { StartPage } from '../pages/StartPage'
@@ -11,6 +12,10 @@ import { CapturePage } from '../pages/CapturePage'
 import { ExteriorPage } from '../pages/ExteriorPage'
 import { ReviewPage } from '../pages/ReviewPage'
 import { ReportPage } from '../pages/ReportPage'
+
+// Només en desenvolupament: comprovació de la connexió amb el backend (/dev/api).
+// Vite substitueix import.meta.env.DEV per false al build i elimina aquest import.
+const DevApiCheckPage = import.meta.env.DEV ? lazy(() => import('../pages/DevApiCheckPage')) : null
 
 export function AppRouter() {
   return (
@@ -23,6 +28,16 @@ export function AppRouter() {
         <Route path={ROUTES.exterior} element={<ExteriorPage />} />
         <Route path={ROUTES.review} element={<ReviewPage />} />
         <Route path={ROUTES.report} element={<ReportPage />} />
+        {DevApiCheckPage && (
+          <Route
+            path="/dev/api"
+            element={
+              <Suspense fallback={null}>
+                <DevApiCheckPage />
+              </Suspense>
+            }
+          />
+        )}
         <Route path="*" element={<Navigate to={ROUTES.start} replace />} />
       </Routes>
     </BrowserRouter>

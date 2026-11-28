@@ -51,6 +51,8 @@ export interface WheelState {
   treadCorrection: TreadCorrection | null
 }
 
+export type DamageReview = 'confirmed' | 'discarded'
+
 export type StepProgress = 'missing' | 'analyzed' | 'corrected'
 
 export interface WheelProgress {
@@ -59,31 +61,46 @@ export interface WheelProgress {
   complete: boolean
 }
 
-interface InspectionData {
+export interface InspectionData {
   /** ISO 8601, moment en què s'ha començat la inspecció al dispositiu. null = cap inspecció activa. */
   startedAt: string | null
   vehicle: VehicleDraft | null
   wheels: Record<WheelId, WheelState>
   damages: AnalysisRecord<DamageResult[]> | null
+  /** Revisió humana de cada dany detectat, per DamageResult.id. Sense entrada = pendent de revisar. */
+  damageReview: Record<string, DamageReview>
 }
 
 interface InspectionActions {
   /** Comença una inspecció nova i descarta l'anterior. */
   startInspection: () => void
   setVehicle: (vehicle: VehicleDraft) => void
-  setSidewallResult: (wheel: WheelId, record: AnalysisRecord<SidewallResult>) => void
-  setTreadResult: (wheel: WheelId, record: AnalysisRecord<TreadResult>) => void
+  /** null esborra el resultat anterior (p. ex. en repetir la foto, mentre arriba el nou). */
+  setSidewallResult: (wheel: WheelId, record: AnalysisRecord<SidewallResult> | null) => void
+  setTreadResult: (wheel: WheelId, record: AnalysisRecord<TreadResult> | null) => void
   /** null elimina la correcció i torna a valer el resultat de l'API. */
   setSidewallCorrection: (wheel: WheelId, correction: SidewallCorrection | null) => void
   setTreadCorrection: (wheel: WheelId, correction: TreadCorrection | null) => void
   /** Esborra resultat i correccions d'una roda (repetir la captura). */
   resetWheel: (wheel: WheelId) => void
-  setDamagesResult: (record: AnalysisRecord<DamageResult[]>) => void
+  /** Un resultat nou de danys també esborra la revisió anterior (els id poden canviar). */
+  setDamagesResult: (record: AnalysisRecord<DamageResult[]> | null) => void
+  /** null torna el dany a «pendent de revisar». */
+  setDamageReview: (damageId: string, review: DamageReview | null) => void
   /** Esborra totes les dades, també de l'emmagatzematge de la sessió. */
   reset: () => void
 }
 
-export type InspectionState = InspectionData & InspectionActions
+interface InspectionRuntime {
+  /**
+   * Augmenta a cada startInspection() o reset(). No es persisteix.
+   * Permet a la cua d'anàlisi descartar resultats d'una inspecció anterior
+   * (dues inspeccions poden començar en el mateix mil·lisegon, així que startedAt no serveix).
+   */
+  generation: number
+}
+
+export type InspectionState = InspectionData & InspectionRuntime & InspectionActions
 
 // --- Estat inicial ----------------------------------------------------------
 
@@ -102,6 +119,7 @@ const initialData = (): InspectionData => ({
   vehicle: null,
   wheels: emptyWheels(),
   damages: null,
+  damageReview: {},
 })
 
 // --- Store ------------------------------------------------------------------
@@ -116,8 +134,14 @@ export const useInspectionStore = create<InspectionState>()(
 
       return {
         ...initialData(),
+        generation: 0,
 
-        startInspection: () => set({ ...initialData(), startedAt: new Date().toISOString() }),
+        startInspection: () =>
+          set((state) => ({
+            ...initialData(),
+            startedAt: new Date().toISOString(),
+            generation: state.generation + 1,
+          })),
         setVehicle: (vehicle) => set({ vehicle }),
         setSidewallResult: (wheel, record) => updateWheel(wheel, { sidewall: record }),
         setTreadResult: (wheel, record) => updateWheel(wheel, { tread: record }),
@@ -125,9 +149,16 @@ export const useInspectionStore = create<InspectionState>()(
           updateWheel(wheel, { sidewallCorrection: correction }),
         setTreadCorrection: (wheel, correction) => updateWheel(wheel, { treadCorrection: correction }),
         resetWheel: (wheel) => updateWheel(wheel, emptyWheel()),
-        setDamagesResult: (record) => set({ damages: record }),
+        setDamagesResult: (record) => set({ damages: record, damageReview: {} }),
+        setDamageReview: (damageId, review) =>
+          set((state) => {
+            const damageReview = { ...state.damageReview }
+            if (review) damageReview[damageId] = review
+            else delete damageReview[damageId]
+            return { damageReview }
+          }),
         reset: () => {
-          set(initialData())
+          set((state) => ({ ...initialData(), generation: state.generation + 1 }))
           useInspectionStore.persist.clearStorage()
         },
       }
@@ -137,11 +168,12 @@ export const useInspectionStore = create<InspectionState>()(
       version: 1,
       storage: createJSONStorage(() => sessionStorage),
       // Només dades; les accions no es persisteixen.
-      partialize: ({ startedAt, vehicle, wheels, damages }): InspectionData => ({
+      partialize: ({ startedAt, vehicle, wheels, damages, damageReview }): InspectionData => ({
         startedAt,
         vehicle,
         wheels,
         damages,
+        damageReview,
       }),
     },
   ),

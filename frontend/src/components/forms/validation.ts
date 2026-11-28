@@ -151,7 +151,7 @@ export function validateTread(values: TreadFormValues): ValidationResult<TreadCo
     else if (Number.isNaN(parsed)) errors[field] = 'Introdueix un número (p. ex. 4,6).'
     else if (parsed < TREAD_MM_RANGE.min || parsed > TREAD_MM_RANGE.max) {
       errors[field] = `Ha d'estar entre ${TREAD_MM_RANGE.min} i ${TREAD_MM_RANGE.max} mm.`
-    } else result[field] = Math.round(parsed * 10) / 10
+    } else result[field] = parsed // sense arrodonir: un valor de la IA no editat ha de coincidir exactament
   }
 
   return Object.keys(errors).length > 0

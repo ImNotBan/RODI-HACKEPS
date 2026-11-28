@@ -7,7 +7,9 @@
 
 import { useState, type FormEvent } from 'react'
 import type { VehicleDraft } from '../../store/inspection.store'
-import { FormField } from './FormField'
+import { Button } from '../ui/Button'
+import { Input } from '../ui/Input'
+import { ErrorSummary } from './ManualCorrectionForm'
 import {
   validateVehicle,
   type FieldErrors,
@@ -47,8 +49,8 @@ export function VehicleIdForm({ defaultValues, onSubmit, submitLabel = 'Continua
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <FormField
-        label="Matrícula"
+      <Input
+        label="Matrícula *"
         name="plate"
         required
         value={values.plate}
@@ -58,8 +60,10 @@ export function VehicleIdForm({ defaultValues, onSubmit, submitLabel = 'Continua
         autoComplete="off"
         spellCheck={false}
         placeholder="0000 XXX"
+        mono
+        hint="Obligatòria."
       />
-      <FormField
+      <Input
         label="Marca"
         name="make"
         value={values.make}
@@ -67,7 +71,7 @@ export function VehicleIdForm({ defaultValues, onSubmit, submitLabel = 'Continua
         error={errors.make}
         autoComplete="off"
       />
-      <FormField
+      <Input
         label="Model"
         name="model"
         value={values.model}
@@ -75,9 +79,10 @@ export function VehicleIdForm({ defaultValues, onSubmit, submitLabel = 'Continua
         error={errors.model}
         autoComplete="off"
       />
-      <button type="submit" className="rounded-md bg-neutral-100 px-4 py-2 font-semibold text-neutral-950">
+      <ErrorSummary count={Object.values(errors).filter(Boolean).length} />
+      <Button type="submit" variant="primary" size="lg" block>
         {submitLabel}
-      </button>
+      </Button>
     </form>
   )
 }

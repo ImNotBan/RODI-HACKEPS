@@ -8,7 +8,8 @@
 import { useState, type FormEvent } from 'react'
 import type { SidewallResult, TreadResult } from '../../services/api-types'
 import type { SidewallCorrection, TreadCorrection } from '../../store/inspection.store'
-import { FormField } from './FormField'
+import { Button } from '../ui/Button'
+import { Input } from '../ui/Input'
 import {
   SIDEWALL_REQUIRED_FIELDS,
   TREAD_FIELDS,
@@ -26,18 +27,35 @@ import {
 const toText = (value: number | string | null | undefined): string =>
   value === null || value === undefined ? '' : String(value).replace('.', ',')
 
+/**
+ * «Aplicar», no «Desar»: la correcció només viu a l'estat del frontend; l'API no té cap endpoint
+ * per desar-la (docs/api.md · Operacions sense contracte HTTP, Q-17).
+ */
 function FormActions({ onCancel }: { onCancel?: () => void }) {
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 [&>*]:flex-1">
       {onCancel && (
-        <button type="button" onClick={onCancel} className="rounded-md border border-neutral-600 px-4 py-2">
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel·lar
-        </button>
+        </Button>
       )}
-      <button type="submit" className="flex-1 rounded-md bg-neutral-100 px-4 py-2 font-semibold text-neutral-950">
-        Desar correcció
-      </button>
+      <Button type="submit" variant="primary">
+        Aplicar correcció
+      </Button>
     </div>
+  )
+}
+
+/**
+ * Resum d'errors anunciat pels lectors de pantalla. Cal perquè ui/Input (Edmon) mostra l'error
+ * del camp però no l'anuncia (no té role="alert").
+ */
+export function ErrorSummary({ count }: { count: number }) {
+  if (count === 0) return null
+  return (
+    <p role="alert" className="text-sm text-crit">
+      {count === 1 ? 'Hi ha 1 camp per revisar.' : `Hi ha ${count} camps per revisar.`}
+    </p>
   )
 }
 
@@ -86,11 +104,13 @@ export function SidewallCorrectionForm({ initialValue, onSubmit, onCancel }: Sid
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <fieldset className="grid grid-cols-2 gap-3">
-        <legend className="mb-2 font-semibold">Correcció manual del flanc</legend>
+        <legend className="col-span-2 mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+          Correcció manual del flanc
+        </legend>
         {SIDEWALL_FIELDS.map(({ field, label, numeric, hint }) => (
-          <FormField
+          <Input
             key={field}
-            label={label}
+            label={SIDEWALL_REQUIRED_FIELDS.includes(field) ? `${label} *` : label}
             name={field}
             hint={hint}
             required={SIDEWALL_REQUIRED_FIELDS.includes(field)}
@@ -107,6 +127,8 @@ export function SidewallCorrectionForm({ initialValue, onSubmit, onCancel }: Sid
           />
         ))}
       </fieldset>
+      <p className="text-xs text-muted">* Camps obligatoris.</p>
+      <ErrorSummary count={Object.values(errors).filter(Boolean).length} />
       <FormActions onCancel={onCancel} />
     </form>
   )
@@ -149,11 +171,13 @@ export function TreadCorrectionForm({ initialValue, onSubmit, onCancel }: TreadC
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <fieldset className="grid grid-cols-3 gap-3">
-        <legend className="mb-2 font-semibold">Correcció manual de la profunditat</legend>
+        <legend className="col-span-3 mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">
+          Correcció manual de la profunditat
+        </legend>
         {TREAD_FIELDS.map((field) => (
-          <FormField
+          <Input
             key={field}
-            label={TREAD_LABELS[field]}
+            label={`${TREAD_LABELS[field]} *`}
             name={field}
             required
             value={values[field]}
@@ -169,11 +193,12 @@ export function TreadCorrectionForm({ initialValue, onSubmit, onCancel }: TreadC
           />
         ))}
       </fieldset>
-      <p className="text-sm opacity-80" aria-live="polite">
+      <p className="text-sm text-fg-2" aria-live="polite">
         {preview.ok
           ? `Mínim: ${toText(treadMinimum(preview.value))} mm`
           : `Valors entre ${TREAD_MM_RANGE.min} i ${TREAD_MM_RANGE.max} mm. Es pot fer servir la coma decimal.`}
       </p>
+      <ErrorSummary count={Object.values(errors).filter(Boolean).length} />
       <FormActions onCancel={onCancel} />
     </form>
   )
