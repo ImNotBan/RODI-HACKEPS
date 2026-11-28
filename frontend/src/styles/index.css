@@ -1,2 +1,86 @@
-/* Tailwind. Els tokens de Rodi (colors, semàfor, tipografia) els afegirà l'Edmon. */
+/*
+ * Rodi Vision · tokens visuals. Propietari: Edmon.
+ *
+ * Regles:
+ * - El groc Rodi (--color-rodi) només s'usa per a accions principals i èmfasi
+ *   de la interfície (p. ex. la selecció activa). MAI per a l'estat d'un pneumàtic.
+ * - Els colors del semàfor (ok / plan / change / crit) sempre van acompanyats
+ *   de text i icona (vegeu components/ui/StatusBadge.tsx).
+ * - Els llindars en mm NO viuen aquí: són de lib/tread-status.ts (Laia, Q-06).
+ */
 @import "tailwindcss";
+
+@theme {
+  /* Marca */
+  --color-rodi: #ffcc00;
+  --color-rodi-ink: #161100;
+  --color-rodi-dim: rgb(255 204 0 / 0.12);
+
+  /* Neutres: negre, gris fosc i blanc */
+  --color-bg: #090a0c;
+  --color-bg-2: #0e1014;
+  --color-surface: #13161b;
+  --color-surface-2: #1a1e25;
+  --color-surface-3: #222731;
+  --color-line: #252a33;
+  --color-line-2: #333a46;
+  --color-fg: #edeff2;
+  --color-fg-2: #b9bfc8;
+  --color-muted: #7e8692;
+
+  /* Semàfor de l'estat del pneumàtic (FR-05) */
+  --color-ok: #22c55e;      /* correcte */
+  --color-plan: #e4de45;    /* planificar (groc verdós, diferent del groc Rodi) */
+  --color-change: #ff8a1f;  /* canviar */
+  --color-crit: #ff3b3b;    /* crític · il·legal */
+  /* Estats sense mesura: neutres, mai groc Rodi */
+  --color-pending: #7e8692; /* pendent */
+  --color-proc: #9fb3c8;    /* processant (amb pulsació, vegeu .animate-soft-pulse) */
+
+  /* Tipografia: sense fonts externes (la demo pot no tenir xarxa) */
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --radius-card: 14px;
+
+  --animate-soft-pulse: soft-pulse 1.6s ease-in-out infinite;
+  @keyframes soft-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-rodi);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* L'informe s'imprimeix en blanc; la generació de PDF és de la Laia. */
+@media print {
+  body { background: #fff; color: #111; }
+  .no-print { display: none !important; }
+}
