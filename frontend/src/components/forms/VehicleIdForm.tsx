@@ -15,9 +15,17 @@ import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
 import { ErrorSummary } from './ManualCorrectionForm'
 import {
-  validateVehicle,
+  filterPlateInput,
+  formatPlate,
+  isValidPlate,
   normalizePlate,
-  isSpanishPlate,
+  plateInputMode,
+  MANUAL_PLATE_MAX,
+  PLATE_FORMAT_HINT,
+  type PlateMode,
+} from '../../lib/plate'
+import {
+  validateVehicle,
   type FieldErrors,
   type VehicleField,
   type VehicleFormValues,
@@ -32,6 +40,8 @@ export interface VehicleIdFormProps {
   /** Amaga el botó propi (quan l'envia el botó principal de la pantalla). */
   hideSubmit?: boolean
   plateHint?: string
+  /** Edmon: avisa quan la matrícula passa a ser vàlida o deixa de ser-ho (per activar el botó extern). */
+  onPlateValidChange?: (valid: boolean) => void
 }
 
 export function VehicleIdForm({
@@ -41,9 +51,17 @@ export function VehicleIdForm({
   id,
   hideSubmit = false,
   plateHint = 'Obligatòria.',
+  onPlateValidChange,
 }: VehicleIdFormProps) {
+  // Edmon: una matrícula desada que no encaixa amb el format actual s'obre en mode manual.
+  const initialPlate = normalizePlate(defaultValues?.plate ?? '')
+  const [plateMode, setPlateMode] = useState<PlateMode>(
+    initialPlate && !isValidPlate(initialPlate, 'spanish') ? 'manual' : 'spanish',
+  )
+  const plateBox = useRef<HTMLDivElement>(null)
+  const pasted = useRef(false)
   const [values, setValues] = useState<VehicleFormValues>({
-    plate: normalizePlate(defaultValues?.plate ?? ''),
+    plate: filterPlateInput(initialPlate, initialPlate && !isValidPlate(initialPlate, 'spanish') ? 'manual' : 'spanish').value,
     make: defaultValues?.make ?? '',
     model: defaultValues?.model ?? '',
     // Edmon: quilòmetres (opcionals)
@@ -71,14 +89,30 @@ export function VehicleIdForm({
     setProcessing(false)
     setPhoto(null)
     if (next.ok) {
-      setValues((current) => ({ ...current, plate: next.result.plate ?? '' }))
+      // Edmon: la lectura de la foto passa per la mateixa màscara que el teclat.
+      setValues((current) => ({ ...current, plate: filterPlateInput(next.result.plate ?? '', plateMode).value }))
       setErrors((current) => ({ ...current, plate: undefined }))
     }
   }
 
+  const rejectKey = () => {
+    // Reinicia l'animació sense remuntar el camp (no es perd el focus).
+    const box = plateBox.current
+    if (box) {
+      box.classList.remove('plate-shake')
+      void box.offsetWidth
+      box.classList.add('plate-shake')
+    }
+    navigator.vibrate?.(15)
+  }
+
   const update = (field: VehicleField) => (value: string) => {
     if (field === 'plate') {
-      value = normalizePlate(value)
+      // Edmon: màscara mentre s'escriu; en enganxar, només la part vàlida des del principi.
+      const filtered = filterPlateInput(value, plateMode, pasted.current ? 'prefix' : 'skip')
+      pasted.current = false
+      if (filtered.rejected) rejectKey()
+      value = filtered.value
       controller.current?.abort()
       setProcessing(false)
       setPhoto(null)
@@ -90,7 +124,7 @@ export function VehicleIdForm({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const validation = validateVehicle(values)
+    const validation = validateVehicle(values, plateMode)
     if (!validation.ok) {
       setErrors(validation.errors)
       return
@@ -99,28 +133,41 @@ export function VehicleIdForm({
     onSubmit(validation.value)
   }
 
+  const plateValid = isValidPlate(values.plate, plateMode)
+  useEffect(() => onPlateValidChange?.(plateValid), [plateValid, onPlateValidChange])
+  const switchPlateMode = () => {
+    const next: PlateMode = plateMode === 'spanish' ? 'manual' : 'spanish'
+    setPlateMode(next)
+    setValues((current) => ({ ...current, plate: filterPlateInput(current.plate, next).value }))
+    setErrors((current) => ({ ...current, plate: undefined }))
+  }
+
   return (
     <form id={id} noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
       {/* Edmon: matrícula a tota l'amplada i la càmera al costat, amb la mateixa alçada (52 px) */}
       <div className="flex items-start gap-2">
+        <div ref={plateBox} className="min-w-0 flex-1">
         <Input
           label="Matrícula"
           name="plate"
           required
-          value={values.plate}
+          value={formatPlate(values.plate, plateMode)}
+          onPaste={() => { pasted.current = true }}
           onChange={(event) => update('plate')(event.target.value)}
           error={errors.plate}
-          inputMode="text"
+          inputMode={plateInputMode(values.plate, plateMode)}
+          maxLength={plateMode === 'spanish' ? 8 : MANUAL_PLATE_MAX}
           autoCapitalize="characters"
           autoCorrect="off"
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="next"
-          placeholder="0000 XXX"
+          placeholder={plateMode === 'spanish' ? '1234 BCD' : 'Lletres i xifres'}
           mono
-          hint={reading?.ok ? `Llegida de la foto · revisa-la${lowConfidence ? ' · Confiança baixa' : ''}` : plateHint}
-          className={`min-w-0 flex-1 [&_input]:text-xl ${lowConfidence ? '[&_input]:!border-change' : ''}`}
+          hint={reading?.ok ? `Llegida de la foto · revisa-la${lowConfidence ? ' · Confiança baixa' : ''}` : plateMode === 'manual' ? 'Format manual · antiga o estrangera.' : plateHint}
+          className={`[&_input]:text-xl ${lowConfidence ? '[&_input]:!border-change' : ''}`}
         />
+        </div>
         <Button
           onClick={() => fileInput.current?.click()}
           icon={<Camera className="size-5 shrink-0" aria-hidden />}
@@ -141,8 +188,11 @@ export function VehicleIdForm({
       <div aria-live="polite" className="space-y-1 text-xs text-fg-2">
         {reading && (reading.ok ? reading.result.mock : reading.mock) && <p>Simulat</p>}
         {reading && !reading.ok && <p role="alert">{reading.message}</p>}
-        {values.plate && !isSpanishPlate(values.plate) && <p className="text-change">No encaixa amb el format espanyol actual (4 xifres i 3 lletres sense vocals). Revisa-la; pots continuar.</p>}
+        {plateMode === 'spanish' && !plateValid && !errors.plate && <p>{PLATE_FORMAT_HINT}</p>}
       </div>
+      <button type="button" onClick={switchPlateMode} className="-mt-3 self-start text-xs text-fg-2 underline underline-offset-4 hover:text-rodi focus-visible:outline-2 focus-visible:outline-rodi">
+        {plateMode === 'spanish' ? 'Matrícula antiga o estrangera' : 'Tornar al format actual (1234 BCD)'}
+      </button>
       <Input
         label="Quilòmetres"
         name="mileage_km"
@@ -183,7 +233,7 @@ export function VehicleIdForm({
       </div>
       <ErrorSummary count={Object.values(errors).filter(Boolean).length} />
       {!hideSubmit && (
-        <Button type="submit" variant="primary" size="lg" block>
+        <Button type="submit" variant="primary" size="lg" block disabled={!plateValid}>
           {submitLabel}
         </Button>
       )}

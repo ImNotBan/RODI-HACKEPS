@@ -7,12 +7,14 @@ describe('plate capture — FR-09 / CON-02', () => {
   it('normalizes spaces, hyphens and case', () => {
     expect(normalizePlate(' 1234 - bCd\t')).toBe('1234BCD')
   })
-  it('warns for formats outside current Spanish plates without blocking', () => {
+  // Edmon: ara el format actual és estricte; les antigues o estrangeres van pel mode manual.
+  it('blocks formats outside current Spanish plates unless manual mode is chosen', () => {
     expect(isSpanishPlate('1234 BCD')).toBe(true)
     for (const plate of ['123BCD', '12345BCD', '1234ABC', '1234ÑBC', '1234QBC', 'foreign']) {
       expect(isSpanishPlate(plate)).toBe(false)
-      expect(validateVehicle({ plate, make: '', model: '' }).ok).toBe(true)
+      expect(validateVehicle({ plate, make: '', model: '' }).ok).toBe(false)
     }
+    expect(validateVehicle({ plate: 'M1234AB', make: '', model: '' }, 'manual').ok).toBe(true)
     expect(validateVehicle({ plate: ' - ', make: '', model: '' }).ok).toBe(false)
   })
   it('posts the image field and returns an editable normalized reading', async () => {

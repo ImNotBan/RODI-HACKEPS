@@ -1,4 +1,5 @@
 import { CircleCheck, FlaskConical, ImageOff, Pencil, ScanSearch } from 'lucide-react'
+import { formatPlate, isValidPlate } from '../../lib/plate'
 import { useId, useState, type ReactNode } from 'react'
 import { BrandLogo, BRAND_FOOTER } from '../brand/BrandLogo'
 import { STATUS_ICON } from '../ui/StatusBadge'
@@ -304,7 +305,8 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
     ['Hora', <span className="font-mono tabular-nums">{time}</span>],
   ]
   const vehicleRows: [string, ReactNode][] = [
-    ['Matrícula', <span className="font-mono font-semibold tracking-wider">{vehicle?.plate || DASH}</span>],
+    // Edmon: una matrícula fora del format actual s'ha entrat en mode manual (antiga o estrangera).
+    ['Matrícula', <span className="font-mono font-semibold tracking-wider">{vehicle?.plate ? formatPlate(vehicle.plate, isValidPlate(vehicle.plate) ? 'spanish' : 'manual') : DASH}{vehicle?.plate && !isValidPlate(vehicle.plate) && <span className="ml-1.5 font-sans text-xs font-normal tracking-normal">(format manual)</span>}</span>],
     ['Vehicle', <span className="font-semibold">{vehicleName}</span>],
     ['Quilòmetres', <span className="font-mono tabular-nums">{vehicle?.mileage_km != null ? `${vehicle.mileage_km.toLocaleString('ca')} km` : DASH}</span>],
   ]

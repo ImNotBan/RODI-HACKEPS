@@ -371,8 +371,17 @@
   .workshop-damages td:nth-child(7)::before { content: "Foto"; }
 }
 
+/* Edmon: tremolor breu quan s'escriu un caràcter no permès a la matrícula */
+@keyframes plate-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.plate-shake { animation: plate-shake 150ms ease-in-out; }
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
+  .plate-shake { animation: none !important; }
   /* Sense moviment: les entrades queden en canvis d'opacitat instantanis */
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

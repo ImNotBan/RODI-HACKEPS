@@ -11,6 +11,7 @@ import type {
   SidewallResult,
 } from '../../services/api-types'
 import type { SidewallCorrection, TreadCorrection, VehicleDraft } from '../../store/inspection.store'
+import { isValidPlate, normalizePlate, PLATE_FORMAT_HINT, type PlateMode } from '../../lib/plate'
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>
 
@@ -46,24 +47,29 @@ export function parseMileage(raw: string | undefined): number | undefined {
   return km <= MILEAGE_MAX ? km : Number.NaN
 }
 
-/** Normalize manual and photo input; format warnings never block submission. */
-export function normalizePlate(raw: string): string {
-  return raw.toUpperCase().replace(/[\s-]+/g, '')
-}
+// Edmon: la matrícula fa servir les funcions pures de lib/plate (format estricte i mode manual).
+export { normalizePlate } from '../../lib/plate'
 
 export function isSpanishPlate(raw: string): boolean {
-  return /^\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$/.test(normalizePlate(raw))
+  return isValidPlate(raw, 'spanish')
 }
 
 const TEXT_MAX = 40
 
-export function validateVehicle(values: VehicleFormValues): ValidationResult<VehicleDraft, VehicleField> {
+// Edmon: plateMode «spanish» (per defecte) exigeix 4 xifres + 3 consonants; «manual» és l'antiga/estrangera.
+export function validateVehicle(
+  values: VehicleFormValues,
+  plateMode: PlateMode = 'spanish',
+): ValidationResult<VehicleDraft, VehicleField> {
   const errors: FieldErrors<VehicleField> = {}
   const plate = normalizePlate(values.plate)
   const make = values.make.trim()
   const model = values.model.trim()
 
   if (!plate) errors.plate = 'La matrícula és obligatòria.'
+  else if (!isValidPlate(plate, plateMode)) {
+    errors.plate = plateMode === 'spanish' ? PLATE_FORMAT_HINT : 'Només lletres i xifres, màxim 10.'
+  }
   if (make.length > TEXT_MAX) errors.make = `Màxim ${TEXT_MAX} caràcters.`
   if (model.length > TEXT_MAX) errors.model = `Màxim ${TEXT_MAX} caràcters.`
   const mileage = parseMileage(values.mileage_km)
