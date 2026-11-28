@@ -67,8 +67,9 @@ export function isValidPlate(raw: string, mode: PlateMode = 'spanish'): boolean 
 
 /** «1234BCD» → «1234 BCD». Les manuals i les incompletes de menys de 5 caràcters no canvien. */
 export function formatPlate(plate: string, mode: PlateMode = 'spanish'): string {
-  if (mode === 'manual' || plate.length <= 4) return plate
-  return `${plate.slice(0, 4)} ${plate.slice(4)}`
+  const clean = normalizePlate(plate)
+  if (mode === 'manual' || clean.length <= 4) return clean
+  return `${clean.slice(0, 4)} ${clean.slice(4)}`
 }
 
 /** El teclat que toca: numèric mentre falten xifres, text quan toquen lletres. */

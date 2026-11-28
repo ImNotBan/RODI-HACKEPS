@@ -45,6 +45,7 @@ describe('matrícula amb format estricte (FR-09)', () => {
   it('mostra la placa amb espai i tria el teclat', () => {
     expect(formatPlate('1234BCD')).toBe('1234 BCD')
     expect(formatPlate('12')).toBe('12')
+    expect(formatPlate('0000-xxx')).toBe('0000 XXX')
     expect(plateInputMode('123')).toBe('numeric')
     expect(plateInputMode('1234')).toBe('text')
     expect(plateInputMode('1', 'manual')).toBe('text')
