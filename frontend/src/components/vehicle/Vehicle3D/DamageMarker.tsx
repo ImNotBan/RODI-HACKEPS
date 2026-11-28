@@ -14,7 +14,7 @@ interface DamageMarkerProps {
 
 /**
  * Marcador numerat ancorat a la carrosseria, amb <Html> de Drei.
- * Mateix aspecte que al 2D. La posició ve de CarModel (vegeu TODO de vehicle-zones).
+ * Mateix aspecte que al 2D. La posició ve de CarModel (a partir de lib/damage-zones.ts).
  */
 export function DamageMarker({ id, number, position, selected, onSelect, portal }: DamageMarkerProps) {
   return (
@@ -25,11 +25,16 @@ export function DamageMarker({ id, number, position, selected, onSelect, portal 
         onClick={() => onSelect?.(id)}
         aria-label={`Dany ${number}`}
         aria-pressed={selected}
-        className={`pointer-events-auto relative grid size-8 place-items-center rounded-full border-2 border-bg bg-fg text-sm font-bold text-bg shadow-lg select-none before:absolute before:-inset-2 before:rounded-full before:content-[''] ${
-          selected ? 'outline-2 outline-offset-2 outline-rodi' : ''
-        }`}
+        className="group pointer-events-auto relative grid size-11 place-items-center select-none"
       >
-        {number}
+        {/* Zona de toc de 44 px; el marcador visible és més petit perquè no tapi la carrosseria */}
+        <span
+          className={`grid size-8 place-items-center rounded-full border-2 border-bg bg-fg font-mono text-[13px] font-bold text-bg shadow-lg transition-transform duration-200 group-hover:scale-105 ${
+            selected ? 'outline-2 outline-offset-2 outline-rodi' : ''
+          }`}
+        >
+          {number}
+        </span>
       </button>
     </Html>
   )

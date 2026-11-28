@@ -3,6 +3,8 @@ import { buildReportData, buildSidewallReport, buildTreadReport } from '../lib/r
 import type { SidewallResult, TreadResult } from '../services/api-types'
 import { ApiError } from '../services/http/client'
 import {
+  calibratedConfidence,
+  confidenceText,
   customerReportVisual,
   damageEvidenceUrl,
   errorMessage,
@@ -187,5 +189,19 @@ describe("visuals de l'informe", () => {
     expect(sheet.missing).toEqual(['Sense resultat complet: DD, PE, PD', 'Volta de 360° no analitzada'])
     expect(sheet.make).toBe('SEAT')
     expect(sheet.model).toBeUndefined()
+  })
+})
+
+describe('confiança sense calibrar', () => {
+  it('amb un algoritme real, 0 vol dir «sense calibrar», no 0 %', () => {
+    expect(calibratedConfidence(0, false)).toBeNull()
+    expect(confidenceText(0, false)).toBe('Sense calibrar')
+  })
+
+  it('els valors calibrats i els simulats es mostren com a percentatge', () => {
+    expect(calibratedConfidence(0.82, false)).toBe(0.82)
+    expect(confidenceText(0.82, false)).toBe('82 %')
+    expect(confidenceText(0, true)).toBe('0 %')
+    expect(confidenceText(null, false)).toBeUndefined()
   })
 })

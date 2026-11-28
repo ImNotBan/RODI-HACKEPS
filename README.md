@@ -124,6 +124,10 @@ npm run dev:mobile
 
 Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la línia `Network`. Cal HTTPS perquè el navegador permeti la càmera. En un iPhone no n'hi ha prou amb acceptar l'avís d'un certificat autosignat: el certificat ha d'incloure la IP emprada i la seva CA local s'ha d'instal·lar i marcar com a fiable a iOS. Els fitxers locals es guarden a `frontend/.cert/`, queden ignorats per Git i no s'han de compartir ni versionar. El backend continua a `127.0.0.1:8000`, perquè el mòbil només parla amb Vite i Vite li passa les crides `/api`. Si el mòbil no hi arriba, permet Node.js al Tallafoc del Windows per a xarxes privades.
 
+**Demo sense captures:** a l'inici, «Veure una demo» carrega `GET /api/mock/inspection` (dades simulades, marcades com a tals) i permet recórrer totes les pantalles sense fotos ni formularis.
+
+**Cotxe 3D:** és una berlina genèrica generada per codi (`frontend/src/components/vehicle/Vehicle3D/sedan.ts`), sense model extern, marca ni llicència de tercers.
+
 ### Branca `stable`
 
 `stable` és l'última versió verificada de `main`: build del frontend, `pytest` del backend i una inspecció sencera a través del proxy, sense errors. Només s'actualitza des de `main` (`git merge --ff-only main`) quan tot això passa. Per integrar algoritmes reals, crea la branca a partir de `stable` i mantén el contracte de [docs/api.md](docs/api.md).

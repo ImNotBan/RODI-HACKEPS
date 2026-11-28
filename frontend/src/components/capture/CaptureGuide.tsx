@@ -42,7 +42,10 @@ const COIN_INNER_R = 43
 const SURFACE_Y = 214
 const COIN_HALF_CHORD = Math.sqrt(COIN_R ** 2 - (SURFACE_Y - COIN_CY) ** 2)
 
-/** Guia d'enquadrament dibuixada a sobre de la càmera o de la foto. Blanca: no és una acció. */
+/**
+ * Guia d'enquadrament dibuixada a sobre de la càmera o de la foto.
+ * Les cantonades del visor són grogues (escaneig); la resta de la guia, blanca.
+ */
 export function GuideOverlay({ mode }: { mode: CaptureMode }) {
   const arcId = useId()
   return (
@@ -54,7 +57,7 @@ export function GuideOverlay({ mode }: { mode: CaptureMode }) {
     >
       {/* Cantonades del visor */}
       {['M18 52 V18 H52', 'M248 18 H282 V52', 'M282 348 V382 H248', 'M52 382 H18 V348'].map((d) => (
-        <path key={d} d={d} fill="none" stroke="white" strokeOpacity={0.55} strokeWidth={2.5} strokeLinecap="round" />
+        <path key={d} d={d} fill="none" stroke="var(--color-rodi)" strokeOpacity={0.9} strokeWidth={2} strokeLinecap="round" />
       ))}
 
       {mode === 'flanc' ? (
@@ -88,7 +91,7 @@ export function GuideOverlay({ mode }: { mode: CaptureMode }) {
               205/55 R16 91V
             </textPath>
           </text>
-          <text x={150} y={arcY(ARC_OUTER, 150) - 10} textAnchor="middle" fill="white" fontSize={12} fontWeight={600}>
+          <text x={150} y={arcY(ARC_OUTER, 150) - 10} textAnchor="middle" fill="white" fontSize={12} fontWeight={600} fontFamily="var(--font-display)" letterSpacing={1}>
             Mida del pneumàtic
           </text>
         </g>
@@ -128,10 +131,10 @@ export function GuideOverlay({ mode }: { mode: CaptureMode }) {
           </text>
           {/* Superfície del pneumàtic: horitzontal i a l'altura de la lent */}
           <line x1={18} y1={SURFACE_Y} x2={282} y2={SURFACE_Y} stroke="white" strokeWidth={2.5} />
-          <text x={24} y={SURFACE_Y + 18} fill="white" fontSize={11.5} fontWeight={600}>
+          <text x={24} y={SURFACE_Y + 18} fill="white" fontSize={11.5} fontWeight={600} fontFamily="var(--font-display)" letterSpacing={1}>
             Superfície de la goma
           </text>
-          <text x={COIN_CX} y={COIN_CY - COIN_R - 12} textAnchor="middle" fill="white" fontSize={12} fontWeight={600}>
+          <text x={COIN_CX} y={COIN_CY - COIN_R - 12} textAnchor="middle" fill="white" fontSize={12} fontWeight={600} fontFamily="var(--font-display)" letterSpacing={1}>
             Moneda vertical, de cara
           </text>
         </g>
@@ -147,13 +150,16 @@ export function GuideOverlay({ mode }: { mode: CaptureMode }) {
  */
 export function CaptureGuide({ mode, hint, children, className = '' }: CaptureGuideProps) {
   return (
-    <figure className={`relative isolate aspect-[3/4] w-full overflow-hidden rounded-2xl bg-black ${className}`}>
-      <div className="absolute inset-0 -z-10">{children}</div>
-      {!children && (
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,#1c2027,#050607_70%)]" />
-      )}
-      <GuideOverlay mode={mode} />
-      <figcaption className="absolute inset-x-3 bottom-3 rounded-lg bg-black/60 px-3 py-2 text-center text-sm text-white backdrop-blur-sm">
+    <figure className={`flex w-full flex-col overflow-hidden rounded-2xl bg-black ${className}`}>
+      <div className="relative isolate aspect-[3/4] w-full">
+        <div className="absolute inset-0 -z-10">{children}</div>
+        {!children && (
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_40%,#1c2027,#050607_70%)]" />
+        )}
+        <GuideOverlay mode={mode} />
+      </div>
+      {/* Sota el visor: no tapa les cantonades ni la foto */}
+      <figcaption className="border-t border-white/10 bg-bg-2 px-4 py-3 text-center text-[13px] leading-[18px] text-fg-2">
         {hint ?? DEFAULT_HINT[mode]}
       </figcaption>
     </figure>

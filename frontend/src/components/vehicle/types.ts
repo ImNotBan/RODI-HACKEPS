@@ -2,8 +2,8 @@
  * API visual del visor del vehicle (contracte intern Edmon ↔ Laia, pestanya F de la guia).
  * La vista 2D i el futur 3D reben exactament aquestes props.
  *
- * Són tipus VISUALS, no de negoci: la Laia els omplirà des dels selectors a partir
- * del contracte HTTP de backend (docs/api.md). TODO(Laia)
+ * Són tipus VISUALS, no de negoci: els omplen els selectors (store/selectors.ts) a partir
+ * del contracte HTTP de backend (docs/api.md).
  *
  * Correspondència amb les accions de ui.store (la Laia les connecta; aquí no s'importa store/):
  *   onSelectWheel(id)       → selectWheel(id)
@@ -24,7 +24,7 @@ export interface DamageMarkerVisual {
   number: number
   /**
    * Posició a la vista superior, en fraccions 0–1 (x: esquerra→dreta, y: davant→darrere).
-   * TODO(Edmon): sortirà de lib/vehicle-zones.ts quan hi hagi la taxonomia de zones (Q-09).
+   * Ve de lib/damage-zones.ts (claus del mock i text lliure de l'anàlisi real); taxonomia final pendent de Q-09.
    */
   x: number
   y: number
@@ -48,5 +48,10 @@ export interface VehicleViewerProps {
   onViewModeChange?: (mode: ViewerMode) => void
   /** Botó «Vista simple» → toggleViewMode. */
   onToggleViewMode?: () => void
+  /**
+   * Portada: el cotxe gira lentament com a fons, sense controls, etiquetes ni botó 2D/3D.
+   * Amb prefers-reduced-motion queda quiet. Opcional: no canvia l'ús actual del visor.
+   */
+  ambient?: boolean
   className?: string
 }

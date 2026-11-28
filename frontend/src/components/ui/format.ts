@@ -1,6 +1,7 @@
 /** Format de presentació (català). Només formata valors que ja existeixen; sense dada, «—». */
 
-const MM = new Intl.NumberFormat('ca', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+// Fins a 2 decimals: l'algoritme de la moneda pot retornar centèsimes (4,25 no s'ha de mostrar com 4,3).
+const MM = new Intl.NumberFormat('ca', { minimumFractionDigits: 1, maximumFractionDigits: 2 })
 const PCT = new Intl.NumberFormat('ca', { style: 'percent', maximumFractionDigits: 0 })
 // Data numèrica («28/11/2026»): cap en una línia a la capçalera de l'informe a 390 px.
 const DATE = new Intl.DateTimeFormat('ca', { day: '2-digit', month: '2-digit', year: 'numeric' })

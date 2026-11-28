@@ -23,7 +23,7 @@ interface StatusBadgeProps {
   /** Text alternatiu; per defecte, el nom de l'estat. El text sempre es mostra. */
   label?: string
   size?: 'sm' | 'md'
-  /** 'light' per a fons blancs (informe imprès): fons de color sòlid i text fosc. */
+  /** 'light' per a fons blancs (informe imprès): text amb contrast i contorn de color. */
   tone?: 'dark' | 'light'
   /** Permet que el text parteixi línia en espais estrets (p. ex. tres zones a 390 px). */
   wrap?: boolean
@@ -35,8 +35,8 @@ export function StatusBadge({ status, label, size = 'md', tone = 'dark', wrap = 
   const color = STATUS_COLOR[status]
   const style =
     tone === 'light'
-      ? { color: '#111', borderColor: color, background: color }
-      : { color, borderColor: color, background: `color-mix(in srgb, ${color} 12%, transparent)` }
+      ? { color: 'var(--report-ink, #111)', borderColor: color, background: 'transparent' }
+      : { color: 'var(--color-fg-2)', borderColor: `color-mix(in srgb, ${color} 45%, transparent)`, background: 'transparent' }
   return (
     <span
       className={`inline-flex items-center border font-semibold tracking-[0.01em] ${
@@ -48,6 +48,7 @@ export function StatusBadge({ status, label, size = 'md', tone = 'dark', wrap = 
     >
       <Icon
         aria-hidden
+        style={{ color }}
         className={`shrink-0 ${size === 'sm' ? 'size-3' : 'size-3.5'} ${status === 'processant' ? 'animate-spin' : ''}`}
       />
       {label ?? STATUS_LABEL[status]}

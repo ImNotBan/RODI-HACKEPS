@@ -239,7 +239,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
       <input {...treadPhoto.cameraInputProps} />
       <input {...treadPhoto.galleryInputProps} />
 
-      <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+      <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-3">
           <div
             role="tablist"
@@ -253,9 +253,9 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                 type="button"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={`min-h-11 rounded-[10px] text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 ease-out ${
+                className={`min-h-11 rounded-[10px] font-display text-base tracking-wide uppercase font-semibold transition-[background-color,color,box-shadow] duration-200 ease-out ${
                   tab === t.id
-                    ? 'bg-gradient-to-b from-surface-3 to-surface-2 text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_1px_3px_rgb(0_0_0/0.5)]'
+                    ? 'bg-gradient-to-b from-surface-3 to-surface-2 text-rodi shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_1px_3px_rgb(0_0_0/0.5)]'
                     : 'text-muted hover:text-fg-2'
                 }`}
               >

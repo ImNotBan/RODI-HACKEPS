@@ -7,14 +7,14 @@ interface DamageDetailPanelProps {
   onClose: () => void
   /** Número del marcador seleccionat. */
   number: number | null
-  /** Valors ja formatats; sense dada: «—». TODO(contracte): taxonomia de danys (Q-09) segons docs/api.md. */
+  /** Valors ja formatats (lib/damage-zones.ts); sense dada: «—». Taxonomia definitiva pendent de Q-09. */
   zone?: string
   category?: string
   origin?: string
   /** JPEG inline retornat pel backend; només es manté en memòria. */
   evidenceUrl?: string
   evidenceTimestampSeconds?: number
-  /** Confirmar / descartar. TODO(Laia): acció sobre l'estat. */
+  /** Confirmar / descartar: la pàgina hi connecta inspection.store (setDamageReview). */
   actions?: ReactNode
 }
 

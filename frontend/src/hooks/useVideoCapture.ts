@@ -30,6 +30,7 @@ import {
   type InputHTMLAttributes,
   type RefObject,
 } from 'react'
+import { DAMAGE_VIDEO_MAX_BYTES, uploadSizeError } from '../services/upload-limits'
 import { useAnalysisJob, useAnalysisQueue, type AnalysisJob } from '../store/analysis-queue.store'
 
 export interface UseVideoCaptureOptions {
@@ -65,6 +66,18 @@ export interface VideoCapture {
 }
 
 const DEFAULT_MAX_DURATION_MS = 90_000
+/**
+ * Gravació dins de l'app: 1080p si la càmera ho permet (sense demanar-ho, molts mòbils graven
+ * a 640×480 i les ratllades no es veuen) i ~5 Mbps, perquè 90 s quedin al voltant de 60 MB,
+ * lluny del límit de 250 MB del backend.
+ */
+const VIDEO_CONSTRAINTS: MediaTrackConstraints = {
+  facingMode: { ideal: 'environment' },
+  width: { ideal: 1920 },
+  height: { ideal: 1080 },
+  frameRate: { ideal: 30, max: 30 },
+}
+const VIDEO_BITS_PER_SECOND = 5_000_000
 const MIME_CANDIDATES = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
 
 function pickMimeType(): string | undefined {
@@ -180,10 +193,7 @@ export function useVideoCapture({ maxDurationMs = DEFAULT_MAX_DURATION_MS }: Use
     setError(null)
     startingRef.current = true
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
-        audio: false,
-      })
+      const stream = await navigator.mediaDevices.getUserMedia({ video: VIDEO_CONSTRAINTS, audio: false })
       // Si l'usuari ha sortit de la pantalla mentre s'obria la càmera, s'apaga i no es grava res.
       if (!mountedRef.current) {
         stream.getTracks().forEach((track) => track.stop())
@@ -193,7 +203,10 @@ export function useVideoCapture({ maxDurationMs = DEFAULT_MAX_DURATION_MS }: Use
       if (liveElementRef.current) liveElementRef.current.srcObject = stream
 
       const mimeType = pickMimeType()
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+      const recorder = new MediaRecorder(stream, {
+        ...(mimeType ? { mimeType } : {}),
+        videoBitsPerSecond: VIDEO_BITS_PER_SECOND,
+      })
       const chunks: Blob[] = []
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunks.push(event.data)
@@ -209,7 +222,13 @@ export function useVideoCapture({ maxDurationMs = DEFAULT_MAX_DURATION_MS }: Use
           setError("La gravació és buida. Torna-ho a provar o carrega un vídeo.")
           return
         }
-        setFile(new File(chunks, `volta-360.${extension}`, { type }))
+        const recorded = new File(chunks, `volta-360.${extension}`, { type })
+        const tooLarge = uploadSizeError(recorded, DAMAGE_VIDEO_MAX_BYTES, 'vídeo')
+        if (tooLarge) {
+          setError(tooLarge)
+          return
+        }
+        setFile(recorded)
       }
 
       recorderRef.current = recorder
@@ -233,6 +252,12 @@ export function useVideoCapture({ maxDurationMs = DEFAULT_MAX_DURATION_MS }: Use
     if (!selected) return
     if (!selected.type.startsWith('video/')) {
       setError('El fitxer seleccionat no és un vídeo.')
+      return
+    }
+    // Un vídeo 4K de la càmera nativa pot superar el límit: millor saber-ho abans de pujar-lo.
+    const tooLarge = uploadSizeError(selected, DAMAGE_VIDEO_MAX_BYTES, 'vídeo')
+    if (tooLarge) {
+      setError(tooLarge)
       return
     }
     setError(null)
