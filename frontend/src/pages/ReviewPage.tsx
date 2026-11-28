@@ -5,7 +5,9 @@ import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { ScenePanel } from '../components/ui/ScenePanel'
-import { WheelGrid, wheelGridItems } from '../components/results/WheelGrid'
+import { WheelGrid, wheelGridItems, worstStatus } from '../components/results/WheelGrid'
+import { StatusBadge } from '../components/ui/StatusBadge'
+import { buildRecommendationParts } from '../lib/report-text'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { TireDetailPanel } from '../components/results/TireDetailPanel'
 import { DamageDetailPanel } from '../components/results/DamageDetailPanel'
@@ -42,6 +44,7 @@ export function ReviewPage() {
   const damages = useDamagesView()
   const queue = useAnalysisQueueSummary()
   const { workshop } = useReportData()
+  const recommendation = buildRecommendationParts(workshop)[0]
   const setDamageReview = useInspectionStore((state) => state.setDamageReview)
   const { selectedWheelId, selectedDamageId, openPanel, viewMode, selectWheel, selectDamage, closePanel, setViewMode, toggleViewMode } =
     useUiStore()
@@ -92,7 +95,7 @@ export function ReviewPage() {
     >
       {/* Escena principal: el cotxe amb el color de cada roda i els danys numerats */}
       <div className="scene-bg absolute inset-0" />
-      <div className="absolute inset-x-0 top-0 bottom-[290px] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
+      <div className="absolute inset-x-0 top-0 bottom-[360px] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
         <VehicleViewer
           key={theme} // en canviar de tema, el 3D torna a llegir els colors (styles/theme-light.css)
           wheels={wheels}
@@ -111,6 +114,14 @@ export function ReviewPage() {
         label="Resum de la revisió"
         summary={
           <div className="flex flex-col gap-3">
+            {/* Resultat global: l'estat més greu i la recomanació principal (lib/report-text) */}
+            <section aria-label="Resultat global" className="flex items-start gap-3 border-b border-line pb-3">
+              <div className="min-w-0 flex-1">
+                <p className="label-caps">Resultat global</p>
+                <p className="mt-1 text-[15px] leading-5 font-semibold text-fg">{recommendation ?? 'Falten mesures per donar un resultat.'}</p>
+              </div>
+              <StatusBadge status={worstStatus(wheels)} />
+            </section>
             {missing.length > 0 && (
               <div role="status" className="flex items-start gap-2 text-[13px] leading-5 text-fg-2">
                 <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />

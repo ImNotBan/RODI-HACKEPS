@@ -97,3 +97,30 @@ export function wheelGridItems(
     }),
   ) as Record<WheelId, WheelGridItem>
 }
+
+const SUMMARY_ORDER: VisualStatus[] = ['critic', 'canviar', 'planificar', 'correcte', 'processant', 'pendent']
+const SUMMARY_LABEL: Record<VisualStatus, [string, string]> = {
+  critic: ['crítica', 'crítiques'],
+  canviar: ['per canviar', 'per canviar'],
+  planificar: ['per planificar', 'per planificar'],
+  correcte: ['correcta', 'correctes'],
+  processant: ['analitzant', 'analitzant'],
+  pendent: ['pendent', 'pendents'],
+}
+
+/** «2 correctes · 1 per planificar · 1 pendent»: recompte de les quatre rodes, el més greu primer. */
+export function statusSummary(statuses: Record<WheelId, VisualStatus>): string {
+  const counts = new Map<VisualStatus, number>()
+  for (const id of LAYOUT) counts.set(statuses[id], (counts.get(statuses[id]) ?? 0) + 1)
+  return SUMMARY_ORDER.filter((s) => counts.get(s))
+    .map((s) => {
+      const n = counts.get(s)!
+      return `${n} ${SUMMARY_LABEL[s][n === 1 ? 0 : 1]}`
+    })
+    .join(' · ')
+}
+
+/** Estat més greu de les quatre rodes (per al «Resultat global»). */
+export function worstStatus(statuses: Record<WheelId, VisualStatus>): VisualStatus {
+  return SUMMARY_ORDER.find((s) => LAYOUT.some((id) => statuses[id] === s)) ?? 'pendent'
+}

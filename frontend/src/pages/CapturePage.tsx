@@ -10,6 +10,7 @@ import { CaptureGuide, type CaptureMode } from '../components/capture/CaptureGui
 import { CameraViewfinder } from '../components/capture/CameraViewfinder'
 import { ScanOverlay } from '../components/capture/ScanOverlay'
 import { StateMessage } from '../components/ui/StateMessage'
+import { toast } from '../components/ui/Toast'
 import { TreadZones } from '../components/results/TreadZones'
 import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
@@ -102,12 +103,14 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const sidewallPhoto = usePhotoCapture({
     onSelect: (file) => {
       enqueueSidewall(wheel, file)
+      toast('Foto del flanc guardada')
       setTab('dibuix')
     },
   })
   const treadPhoto = usePhotoCapture({
     onSelect: (file) => {
       const shots = { ...treadShots, [zone]: file }
+      toast('Foto guardada')
       setTreadShots(shots)
       const missing = firstMissingZone(shots)
       if (missing) setZone(missing)

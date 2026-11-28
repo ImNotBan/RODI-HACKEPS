@@ -42,8 +42,10 @@
       }
       [data-theme='light'] .boot { background: #f3f4f6; color: #111318; }
       .boot-mark { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-      .boot-name { font-weight: 700; font-size: 20px; letter-spacing: 0.28em; padding-left: 0.28em; }
-      .boot-line { width: 32px; height: 2px; border-radius: 2px; background: #ffcc00; }
+      .boot-mark { flex-direction: row; gap: 12px; }
+      .boot-line { width: 3px; height: 40px; border-radius: 2px; background: #ffcc00; }
+      .boot-name { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 26px; letter-spacing: 0.22em; line-height: 1; }
+      .boot-name small { font-size: 11px; font-weight: 600; letter-spacing: 0.34em; opacity: 0.6; }
       .boot-by {
         position: absolute;
         bottom: max(28px, env(safe-area-inset-bottom));
@@ -61,10 +63,10 @@
     <div id="root">
       <div class="boot" role="status" aria-label="Carregant Rodi Vision">
         <div class="boot-mark">
-          <span class="boot-name">RODI VISION</span>
           <span class="boot-line"></span>
+          <span class="boot-name">RODI<small>MOTOR SERVICES</small></span>
         </div>
-        <span class="boot-by">Rodi Motor Services</span>
+        <span class="boot-by">Rodi Vision · Rodi Motor Services</span>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

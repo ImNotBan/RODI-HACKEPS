@@ -11,7 +11,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={`Canviar a mode ${next}`}
       title={`Mode ${next}`}
-      className="no-print pressable grid size-12 shrink-0 place-items-center rounded-full text-fg-2 hover:text-fg"
+      className="no-print pressable grid size-11 shrink-0 place-items-center rounded-full text-fg-2 hover:text-fg"
     >
       {theme === 'dark' ? <Sun className="size-5" aria-hidden /> : <Moon className="size-5" aria-hidden />}
     </button>

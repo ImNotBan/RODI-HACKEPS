@@ -7,7 +7,7 @@ import { Button } from '../components/ui/Button'
 import { ScenePanel } from '../components/ui/ScenePanel'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { TireDetailPanel } from '../components/results/TireDetailPanel'
-import { WheelGrid, wheelGridItems } from '../components/results/WheelGrid'
+import { WheelGrid, statusSummary, wheelGridItems } from '../components/results/WheelGrid'
 import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../components/vehicle/capture-order'
@@ -55,7 +55,7 @@ export function TiresPage() {
     >
       {/* Escena principal: el cotxe ocupa tota la pantalla i el panell hi sura a sobre */}
       <div className="scene-bg absolute inset-0" />
-      <div className="absolute inset-x-0 top-0 bottom-[214px] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
+      <div className="absolute inset-x-0 top-0 bottom-[232px] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
         <VehicleViewer
           key={theme} // en canviar de tema, el 3D torna a llegir els colors (styles/theme-light.css)
           wheels={wheels}
@@ -72,9 +72,12 @@ export function TiresPage() {
         summary={
           <div className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-4">
-              <p className="min-w-0 truncate text-[15px] font-semibold">
-                {next ? `Següent: ${WHEEL_POSITIONS[next].label.toLowerCase()}` : 'Les quatre rodes, fetes'}
-              </p>
+              <div className="min-w-0">
+                <p className="truncate text-[15px] font-semibold">{statusSummary(wheels)}</p>
+                <p className="truncate text-xs text-muted">
+                  {next ? `Següent: roda ${WHEEL_POSITIONS[next].label.toLowerCase()}` : 'Les quatre rodes estan capturades'}
+                </p>
+              </div>
               <p className="num shrink-0 text-sm text-muted" aria-label={`${done} de 4 rodes capturades`}>
                 <span className={done > 0 ? 'text-fg' : ''}>{done}</span>/4
               </p>

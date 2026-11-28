@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router'
 import { FLOW, prevRoute, routeDef, type RouteKey } from './routes'
 import { ThemeToggle } from './ThemeToggle'
 import { useKeyboardInset } from '../hooks/useKeyboardInset'
+import { BRAND_FOOTER, BrandLogoInline } from '../components/brand/BrandLogo'
+import { VehicleChip } from '../components/vehicle/VehicleChip'
+import { Toaster } from '../components/ui/Toast'
 
 interface AppShellProps {
   route: RouteKey
@@ -115,26 +118,31 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
           isStart ? 'bg-transparent' : 'glass border-b border-line/70'
         }`}
       >
-        <div className="relative mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2">
+        <div className="relative mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-1">
           {back ? (
             <button
               type="button"
               onClick={goBack}
               aria-label={`Enrere: ${back.title}`}
-              className="pressable grid size-12 shrink-0 place-items-center rounded-full text-fg"
+              className="pressable -mr-1 grid size-11 shrink-0 place-items-center rounded-full text-fg"
             >
               <ChevronLeft className="size-6" aria-hidden />
             </button>
           ) : (
-            <span className="size-12 shrink-0" aria-hidden />
+            <span className="size-11 shrink-0" aria-hidden />
           )}
           {!isStart && (
-            <h1 className="pointer-events-none absolute inset-x-16 truncate text-center font-display text-[19px] leading-6 font-semibold tracking-[0.03em]">
-              {heading}
-            </h1>
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-fg-2">
+              <BrandLogoInline />
+              <h1 className="min-w-0 truncate font-display text-[18px] leading-5 font-semibold tracking-[0.03em] text-fg">
+                <span className="text-muted">{`Pas ${index + 1} de ${FLOW.length} · `}</span>
+                {heading}
+              </h1>
+            </div>
           )}
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center">
             {headerAside}
+            {index >= 2 && <VehicleChip />}
             <ThemeToggle />
           </div>
         </div>
@@ -153,7 +161,11 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
         }
       >
         {children}
+        {!immersive && (
+          <p className="no-print mt-12 text-center text-[11px] tracking-[0.14em] text-muted uppercase">{BRAND_FOOTER}</p>
+        )}
       </main>
+      <Toaster />
 
       {hasActions && (
         <footer

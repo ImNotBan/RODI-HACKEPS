@@ -1,0 +1,50 @@
+import { Check } from 'lucide-react'
+import { create } from 'zustand'
+
+interface ToastState {
+  message: string | null
+  /** Canvia a cada avís perquè el mateix text es torni a mostrar. */
+  key: number
+  show: (message: string) => void
+  hide: () => void
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined
+
+/** Avisos curts d'interfície («Foto guardada», «Valor corregit»). Només UI: no guarda dades. */
+export const useToast = create<ToastState>((set) => ({
+  message: null,
+  key: 0,
+  show: (message) => {
+    clearTimeout(timer)
+    set((s) => ({ message, key: s.key + 1 }))
+    timer = setTimeout(() => set({ message: null }), 2200)
+  },
+  hide: () => set({ message: null }),
+}))
+
+/** Mostra un avís des de fora de React (p. ex. un callback). */
+export const toast = (message: string) => useToast.getState().show(message)
+
+/** Avís discret a sobre de la barra d'accions. Es llegeix amb lector de pantalla (role=status). */
+export function Toaster() {
+  const { message, key } = useToast()
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
+      style={{ bottom: 'calc(var(--kb, 0px) + env(safe-area-inset-bottom) + 136px)' }}
+    >
+      {message && (
+        <p
+          key={key}
+          role="status"
+          className="flex animate-rise items-center gap-2 rounded-full border border-line-2 bg-surface-3/95 px-4 py-2.5 text-sm font-medium text-fg shadow-raised backdrop-blur motion-reduce:animate-none"
+        >
+          <Check className="size-4 text-ok" aria-hidden />
+          {message}
+        </p>
+      )}
+    </div>
+  )
+}
