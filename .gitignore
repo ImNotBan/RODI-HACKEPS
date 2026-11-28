@@ -23,3 +23,10 @@ media/private/**
 Thumbs.db
 *.log
 tmp/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/

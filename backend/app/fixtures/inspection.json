@@ -1,0 +1,145 @@
+{
+  "mock": true,
+  "vehicle": {
+    "plate": "0000-XXX",
+    "make": "SEAT",
+    "model": "León",
+    "color": "Blanc",
+    "mileage_km": 84210
+  },
+  "inspection": {
+    "id": "demo-rodi-001",
+    "created_at": "2026-11-28T12:30:00+01:00",
+    "status": "completed"
+  },
+  "tires": [
+    {
+      "position": "front_left",
+      "sidewall": {
+        "width_mm": 205,
+        "aspect_ratio": 55,
+        "construction": "R",
+        "rim_inches": 16,
+        "load_index": 91,
+        "load_kg": 615,
+        "speed_index": "V",
+        "speed_kmh": 240,
+        "dot_week": 34,
+        "dot_year": 2023,
+        "confidence": 0.96
+      },
+      "tread": {
+        "inner_mm": 4.7,
+        "center_mm": 4.8,
+        "outer_mm": 4.6,
+        "minimum_mm": 4.6,
+        "status": "ok",
+        "confidence": 0.91
+      },
+      "recommendation": "Pneumàtic en bon estat."
+    },
+    {
+      "position": "front_right",
+      "sidewall": {
+        "width_mm": 205,
+        "aspect_ratio": 55,
+        "construction": "R",
+        "rim_inches": 16,
+        "load_index": 91,
+        "load_kg": 615,
+        "speed_index": "V",
+        "speed_kmh": 240,
+        "dot_week": 35,
+        "dot_year": 2023,
+        "confidence": 0.95
+      },
+      "tread": {
+        "inner_mm": 4.5,
+        "center_mm": 4.6,
+        "outer_mm": 4.4,
+        "minimum_mm": 4.4,
+        "status": "ok",
+        "confidence": 0.9
+      },
+      "recommendation": "Pneumàtic en bon estat."
+    },
+    {
+      "position": "rear_left",
+      "sidewall": {
+        "width_mm": 205,
+        "aspect_ratio": 55,
+        "construction": "R",
+        "rim_inches": 16,
+        "load_index": 91,
+        "load_kg": 615,
+        "speed_index": "V",
+        "speed_kmh": 240,
+        "dot_week": 18,
+        "dot_year": 2021,
+        "confidence": 0.93
+      },
+      "tread": {
+        "inner_mm": 2.8,
+        "center_mm": 2.7,
+        "outer_mm": 2.6,
+        "minimum_mm": 2.6,
+        "status": "replace",
+        "confidence": 0.9
+      },
+      "recommendation": "Cal substituir els pneumàtics de l'eix posterior."
+    },
+    {
+      "position": "rear_right",
+      "sidewall": {
+        "width_mm": 205,
+        "aspect_ratio": 55,
+        "construction": "R",
+        "rim_inches": 16,
+        "load_index": 91,
+        "load_kg": 615,
+        "speed_index": "V",
+        "speed_kmh": 240,
+        "dot_week": 20,
+        "dot_year": 2021,
+        "confidence": 0.94
+      },
+      "tread": {
+        "inner_mm": 2.9,
+        "center_mm": 2.8,
+        "outer_mm": 2.7,
+        "minimum_mm": 2.7,
+        "status": "replace",
+        "confidence": 0.89
+      },
+      "recommendation": "Cal substituir els pneumàtics de l'eix posterior."
+    }
+  ],
+  "damages": [
+    {
+      "id": "damage-001",
+      "damage_type": "scratch",
+      "location": "front_bumper",
+      "severity": "low",
+      "description": "Ratllada superficial al para-xocs davanter.",
+      "evidence_available": true,
+      "confidence": 0.87
+    },
+    {
+      "id": "damage-002",
+      "damage_type": "dent",
+      "location": "rear_right_door",
+      "severity": "medium",
+      "description": "Cop visible a la porta posterior dreta.",
+      "evidence_available": true,
+      "confidence": 0.82
+    }
+  ],
+  "report": {
+    "overall_status": "attention",
+    "summary": "Els pneumàtics posteriors necessiten substitució i s'han detectat dos danys visibles.",
+    "recommendations": [
+      "Substituir els dos pneumàtics de l'eix posterior.",
+      "Documentar els danys abans d'iniciar els treballs del taller."
+    ]
+  }
+}

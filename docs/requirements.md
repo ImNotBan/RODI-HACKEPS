@@ -57,7 +57,7 @@ Quins camps són obligatoris en tots els casos i quines variants s'avaluaran és
 | `SEC-02` | Protegir dades privades, fotografies, vídeos i credencials. | Cap secret o material privat versionat; controls acordats. |
 | `SEC-03` | Confirmar l'autorització abans d'enviar dades privades a serveis externs. | Autorització registrada abans de cada integració afectada. |
 | `CON-01` | Documentar al README totes les API i serveis utilitzats. | Inventari complet abans del lliurament. |
-| `CON-02` | No inventar el format de JSON ni la interfície de correcció no proporcionats. | Contracte basat en documentació oficial quan arribi. |
+| `CON-02` | Definir i documentar un contracte JSON propi, ja que no hi ha cap esquema obligatori dels organitzadors. | Frontend, backend i script comparteixen el mateix contracte versionat. |
 
 ## Lliurables explícits
 
@@ -65,7 +65,7 @@ Quins camps són obligatoris en tots els casos i quines variants s'avaluaran és
 | --- | --- | --- |
 | `DEL-01` | Repositori amb codi font. | Accessible per al lliurament. |
 | `DEL-02` | README. | Instruccions d'execució i serveis utilitzats. |
-| `DEL-03` | Script de correcció. | Rep imatges i retorna un JSON per element; contracte exacte pendent. |
+| `DEL-03` | Script de correcció. | Rep imatges i retorna un JSON per element segons el contracte definit per l'equip. |
 | `DEL-04` | Aplicació mòbil o web mòbil realment funcional. | Flux demostrable; no cal que sigui nativa. |
 | `DEL-05` | Demo en directe. | Durada de 5 a 10 minuts. |
 | `DEL-06` | Torn de preguntes. | Tres minuts. |
@@ -109,11 +109,8 @@ No s'ha d'assignar una expectativa definitiva a `4,00 mm` fins que RODI resolgui
 
 ## Preguntes pendents prioritzades
 
-### Bloquegen el contracte de correcció
+### Mesura de profunditat
 
-- `Q-01`: Quin és l'esquema JSON exacte, inclosos camps, tipus, unitats, valors absents, codis d'error i ordre dels resultats?
-- `Q-02`: Quina és la interfície de l'script: ordres, arguments, entrada del nivell 1, imatges dels nivells 2–3 i processament per element o lot?
-- `Q-03`: Quin entorn executarà el corrector: sistema operatiu, runtime, CPU/GPU, memòria, timeout, accés a xarxa i dependències permeses?
 - `Q-04`: Com es defineix i agrega l'error del nivell 3: per zona, pneumàtic, imatge, vehicle o conjunt?
 - `Q-05`: El joc privat seguirà el protocol de captura de l'equip i admetrà moneda, regla o plantilla?
 

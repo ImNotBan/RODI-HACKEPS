@@ -6,7 +6,7 @@ Projecte de l'equip per al repte de **Rodi Motor Services** a la **HackEPS 2026*
 
 ## Estat actual
 
-El repositori és en fase d'**inicialització documental**. Encara no s'han seleccionat tecnologies, no s'ha definit l'arquitectura i no s'ha implementat l'aplicació. Aquestes decisions començaran després de l'aprovació explícita de l'equip.
+El repositori és en fase d'**implementació de l'MVP**. L'arquitectura mínima aprovada és un frontend React + TypeScript i un backend Python amb FastAPI. Els endpoints simulats permeten construir el flux visual abans que els algoritmes reals estiguin disponibles.
 
 L'entorn de treball compartit és **Windows 11 amb WSL i Git**.
 
@@ -39,18 +39,44 @@ El README és la porta d'entrada i ofereix només un resum no normatiu. Si diver
 
 ## Execució i serveis
 
-Encara no aplicable. Quan s'aprovi el stack, aquesta secció contindrà les ordres verificades d'instal·lació, execució, proves i generació del JSON de correcció.
+### Backend simulat
 
-Les API, models i serveis utilitzats també es documentaran aquí abans del lliurament. No n'hi ha cap de seleccionat en aquesta fase.
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+uvicorn app.main:app --reload
+```
+
+L'API queda disponible a `http://127.0.0.1:8000` i la documentació interactiva a `http://127.0.0.1:8000/docs`.
+
+Executar les proves:
+
+```bash
+cd backend
+source .venv/bin/activate
+pytest
+```
+
+Endpoints disponibles:
+
+- `GET /api/health`
+- `GET /api/mock/inspection`
+- `POST /api/analyze/sidewall`
+- `POST /api/analyze/tread`
+- `POST /api/analyze/damages`
+
+Totes les respostes actuals inclouen `mock: true`. El contracte JSON és propietat de l'equip i es pot evolucionar de manera coordinada entre frontend i backend.
 
 ## Restriccions importants
 
 - No s'ha de publicar ni reutilitzar fora de la HackEPS el material privat proporcionat per RODI.
 - No s'han de versionar fotografies, vídeos, credencials ni conjunts de dades privats.
 - Abans d'enviar material de RODI a un servei extern cal confirmar-ne l'autorització.
-- El contracte exacte del JSON de l'avaluador encara no està disponible i no s'ha d'inventar.
+- No hi ha un esquema JSON obligatori dels organitzadors; l'equip defineix i documenta el seu propi contracte.
 - Els valors de frontera del semàfor de profunditat, especialment `4,0 mm`, requereixen confirmació.
 
-## Següent fase, pendent d'aprovació
+## Prioritat actual
 
-Investigació tècnica i experiments físics, amb prioritat per validar la mesura de profunditat contra el profundímetre. Aquesta fase haurà de comparar opcions sense convertir cap hipòtesi en decisió prematura.
+Completar un flux visual amb dades simulades i substituir progressivament cada resposta per resultats reals, amb prioritat experimental per a la profunditat del dibuix.

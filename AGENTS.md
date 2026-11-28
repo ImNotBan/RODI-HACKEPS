@@ -4,16 +4,24 @@ This file is the canonical source of repository instructions for Codex, Claude C
 
 ## Current phase and boundary
 
-The project is in **documentation initialization**.
+The project is in **MVP implementation**.
 
-Until the team explicitly approves the next phase:
+The team has approved this minimal architecture:
 
-- Do not select a technology stack.
-- Do not define the final architecture.
-- Do not implement product functionality or add runtime dependencies.
-- Do not invent the evaluator JSON contract.
+- React + TypeScript frontend, scaffolded with Vite.
+- Python backend with FastAPI.
+- Python vision functions behind small HTTP endpoints.
+- A team-owned JSON contract; there is no organizer-mandated schema.
+- Synthetic mock responses first, replaced incrementally by real algorithms.
+- No database, authentication, queues, microservices, or persistent private media unless a demonstrated need is approved.
+
+Current implementation priorities:
+
+- Deliver one complete mobile-first inspection flow early.
+- Keep manual correction available when an algorithm is incomplete.
+- Keep algorithm functions independent from FastAPI so they can be tested and replaced.
 - Do not commit, push, publish, or upload private data automatically.
-- Do not turn working assumptions into confirmed requirements.
+- Do not turn working assumptions into confirmed challenge requirements.
 
 Read the existing repository state before editing. Preserve user changes and keep the documentation lightweight for a 24-hour hackathon.
 
@@ -98,21 +106,22 @@ For technical work in later phases, the verification order is: focused checks, d
 
 ECC is enabled as the project-scoped Claude Code plugin. Use its smallest relevant component; do not load the full catalog or enable unrelated MCP servers, rules, or language-specific reviewers.
 
-During this initialization phase, the applicable ECC guidance is:
+During this MVP phase, use the smallest applicable ECC guidance:
 
 - `docs-governance`: route facts to one canonical owner and avoid duplicate artifacts.
 - `context-and-decisions`: keep unresolved domain interpretations explicit and avoid empty context/ADR files.
 - `team-agent-orchestration`: define owner, scope, evidence, and merge gate for parallel work.
 - `git-workflow`: use short-lived, reviewable branches and clean handoffs.
-- `doc-updater` and `agent-evaluator`: review documentation accuracy, completeness, clarity, actionability, and conciseness.
+- `tdd-guide` / `tdd-workflow`: protect endpoint and algorithm contracts with focused tests.
+- `code-reviewer`, `python-reviewer`, and `typescript-reviewer`: review finished slices before integration.
+- `security-reviewer`: review any external service or private-media flow before use.
+- `doc-updater` and `agent-evaluator`: keep run instructions and handoffs accurate.
 
-Reserve architecture, TDD, language reviewers, code review, security scanning, and end-to-end agents for later phases when their prerequisites exist.
+## Definition of done
 
-## Definition of done for documentation changes
-
-- The requested facts are present in the correct canonical document.
-- Explicit facts, inferences, and open questions remain distinguishable.
-- No stack, architecture, API contract, metric, or organizer decision was invented.
-- Internal Markdown links resolve.
+- The requested slice works through its documented interface.
+- Focused tests or explicit manual evidence cover the change.
+- Mock responses remain clearly labelled and are not presented as algorithm results.
+- Documentation and the shared JSON contract match the implementation.
 - No private data or secrets were added.
 - The handoff lists changed files, verification, and remaining questions.
