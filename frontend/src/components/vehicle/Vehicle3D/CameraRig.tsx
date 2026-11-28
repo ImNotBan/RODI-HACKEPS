@@ -22,7 +22,7 @@ interface CameraRigProps {
  * projecta el cotxe més estret que l'esfera: s'hi pot acostar més.
  */
 const FRAME_RADIUS = 1.5
-const FRAME_RADIUS_PORTRAIT = 1.38
+const FRAME_RADIUS_PORTRAIT = 1.3
 
 /** Durada de l'acostament a una roda i del retorn a la vista general. */
 const DURATION_MS = 450

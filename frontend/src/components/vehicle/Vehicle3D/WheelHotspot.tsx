@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useRef, type RefObject } from 'react'
-import type { BufferGeometry, MeshStandardMaterial, Vector3 } from 'three'
+import { Color, type MeshStandardMaterial, type Vector3 } from 'three'
 import { StatusBadge } from '../../ui/StatusBadge'
 import { STATUS_LABEL, type VisualStatus } from '../../ui/status'
 import { WHEEL_POSITIONS, type WheelId } from '../../../lib/wheel-positions'
@@ -16,7 +16,8 @@ const GLOW_SELECTED = 0.32
 
 interface WheelHotspotProps {
   id: WheelId
-  geometry: BufferGeometry
+  /** Materials de goma d'aquesta roda (del model): s'hi aplica el tint de l'estat. */
+  tireMaterials: MeshStandardMaterial[]
   position: Vector3
   status: VisualStatus
   selected: boolean
@@ -25,10 +26,6 @@ interface WheelHotspotProps {
   reducedMotion: boolean
   onSelect?: (id: WheelId) => void
   portal: RefObject<HTMLElement>
-  /** Índexs dels grups de material de la geometria (vegeu splitByAtlas a CarModel). */
-  tireGroup: number
-  rimGroup: number
-  brakeGroup: number
 }
 
 /**
@@ -38,7 +35,7 @@ interface WheelHotspotProps {
  */
 export function WheelHotspot({
   id,
-  geometry,
+  tireMaterials,
   position,
   status,
   selected,
@@ -47,14 +44,11 @@ export function WheelHotspot({
   reducedMotion,
   onSelect,
   portal,
-  tireGroup,
-  rimGroup,
-  brakeGroup,
 }: WheelHotspotProps) {
-  const material = useRef<MeshStandardMaterial>(null)
   const invalidate = useThree((s) => s.invalidate)
   const side = Math.sign(position.x) || 1
   const processing = status === 'processant' && !reducedMotion
+  const setGlow = (v: number) => tireMaterials.forEach((m) => (m.emissiveIntensity = v))
   const base = selected ? GLOW_SELECTED : GLOW
 
   // Flaix: quan la roda passa de «processant» al seu estat final, s'il·lumina 300 ms amb el seu color.
@@ -72,8 +66,8 @@ export function WheelHotspot({
   // Pulsació suau mentre es processa: només aleshores es redibuixa contínuament.
   useEffect(() => {
     if (processing) invalidate()
-    else if (material.current) {
-      material.current.emissiveIntensity = base
+    else {
+      setGlow(base)
       invalidate()
     }
   }, [processing, base, invalidate])
@@ -91,21 +85,21 @@ export function WheelHotspot({
       // Distància a la càmera: LabelDeclutter (Scene.tsx) deixa quieta la més propera i aparta les altres.
       label.current.dataset.dist = String(camera.position.distanceTo(position))
     }
-    if (!material.current) return
+    if (tireMaterials.length === 0) return
     if (flashStart.current !== null) {
       const t = (performance.now() - flashStart.current) / FLASH_MS
       if (t < 1) {
-        material.current.emissiveIntensity = base + 1.6 * (1 - t) * (1 - t)
+        setGlow(base + 1.6 * (1 - t) * (1 - t))
         invalidate()
         return
       }
       flashStart.current = null
-      material.current.emissiveIntensity = base
+      setGlow(base)
       invalidate()
       return
     }
     if (!processing) return
-    material.current.emissiveIntensity = base + 0.3 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
+    setGlow(base + 0.3 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4)))
     invalidate()
   })
 
@@ -114,23 +108,18 @@ export function WheelHotspot({
     onSelect?.(id)
   }
   const color = colors.status[status]
+  // La goma del model pren el color de l'estat (tint molt baix; més fort si està seleccionada).
+  useEffect(() => {
+    tireMaterials.forEach((m) => {
+      m.emissive = new Color(color)
+      m.emissiveIntensity = base
+    })
+    invalidate()
+  }, [color, base, tireMaterials, invalidate])
 
   return (
     <group position={position}>
       {/* Goma mat amb un tint del color de l'estat i llanta metàl·lica */}
-      <mesh geometry={geometry}>
-        <meshStandardMaterial
-          ref={material}
-          attach={`material-${tireGroup}`}
-          color={colors.tire}
-          emissive={color}
-          emissiveIntensity={base}
-          roughness={0.9}
-          metalness={0}
-        />
-        <meshStandardMaterial attach={`material-${rimGroup}`} color={colors.rim} metalness={1} roughness={0.18} envMapIntensity={1.6} />
-        <meshStandardMaterial attach={`material-${brakeGroup}`} color={colors.trim} metalness={0.8} roughness={0.45} />
-      </mesh>
 
       {/* El semàfor és un filet: la goma manté el seu material neutre. */}
       <mesh position={[side * WHEEL_OUTER_OFFSET, 0, 0]} rotation={[0, Math.PI / 2, 0]}>

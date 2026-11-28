@@ -132,6 +132,12 @@ Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la 
 
 `stable` és l'última versió verificada de `main`: build del frontend, `pytest` del backend i una inspecció sencera a través del proxy, sense errors. Només s'actualitza des de `main` (`git merge --ff-only main`) quan tot això passa. Per integrar algoritmes reals, crea la branca a partir de `stable` i mantén el contracte de [docs/api.md](docs/api.md).
 
+## Recursos de tercers
+
+- Model 3D del visor (`frontend/public/models/car.glb`): «Car Concept» de Khronos Group
+  (glTF-Sample-Assets), llicència CC-BY 4.0. Atribució i canvis a
+  `frontend/public/models/car.LICENSE.txt`. Es serveix des de l'app, sense cap servei extern.
+
 ## Restriccions importants
 
 - No s'ha de publicar ni reutilitzar fora de la HackEPS el material privat proporcionat per RODI.

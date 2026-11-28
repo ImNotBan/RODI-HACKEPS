@@ -1,9 +1,11 @@
-import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from '@react-three/drei'
+import { ContactShadows, Environment, Html, Lightformer, MeshReflectorMaterial, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Component, Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { CanvasTexture } from 'three'
 import type { VehicleViewerProps } from '../types'
 import { CarModel } from './CarModel'
 import { OVERVIEW_POSITION, OVERVIEW_TARGET } from './model'
+import { getSceneColors } from './colors'
 
 export type SceneFailure = 'load-error' | 'context-lost' | 'slow'
 
@@ -184,6 +186,57 @@ function Loading({ portal }: { portal: RefObject<HTMLElement> }) {
 }
 
 /**
+ * Terra d'estudi negre amb un reflex molt suau del cotxe; la boira l'esvaeix cap al fons.
+ * Resolució del reflex baixa al mòbil (256) per rendiment.
+ */
+function Floor() {
+  const colors = getSceneColors()
+  const fade = useMemo(() => {
+    const size = 256
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    const ctx = canvas.getContext('2d')!
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+    g.addColorStop(0, '#000')
+    g.addColorStop(0.2, '#000')
+    g.addColorStop(0.5, '#fff')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, size, size)
+    return new CanvasTexture(canvas)
+  }, [])
+  useEffect(() => () => fade.dispose(), [fade])
+  const small = typeof window !== 'undefined' && window.innerWidth < 768
+  return (
+    <>
+      {/* Fons i boira del mateix negre: el terra s'esvaeix sense línia d'horitzó */}
+      <color attach="background" args={[colors.bg]} />
+      <fog attach="fog" args={[colors.bg, 5, 11]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
+        <circleGeometry args={[10, 64]} />
+        <MeshReflectorMaterial
+          resolution={small ? 256 : 512}
+          blur={[400, 120]}
+          mixBlur={1}
+          mixStrength={small ? 2.2 : 3}
+          mirror={0}
+          roughness={0.9}
+          metalness={0.2}
+          depthScale={0.8}
+          minDepthThreshold={0.3}
+          maxDepthThreshold={1.2}
+          color={colors.floor}
+        />
+      </mesh>
+      {/* Vel radial: transparent sota el cotxe i opac cap a les vores (el reflex no aplica la boira) */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, 0]} renderOrder={1}>
+        <circleGeometry args={[10, 64]} />
+        <meshBasicMaterial color={colors.bg} alphaMap={fade} transparent depthWrite={false} fog={false} toneMapped={false} />
+      </mesh>
+    </>
+  )
+}
+
+/**
  * Escena 3D: Canvas amb frameloop="demand" (només dibuixa quan cal), sense ombres en temps
  * real (ContactShadows es calcula un sol cop) i sense HDR d'internet (llums locals).
  */
@@ -210,7 +263,11 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
         dpr={dpr}
         shadows={false}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        camera={{ position: OVERVIEW_POSITION, fov: 35, near: 0.1, far: 50 }}
+        camera={{ position: OVERVIEW_POSITION, fov: 32, near: 0.1, far: 50 }}
+        onCreated={({ gl }) => {
+          // ACES Filmic (per defecte a R3F) amb l'exposició ajustada a l'estudi fosc
+          gl.toneMappingExposure = 1.05
+        }}
         onPointerMissed={() => document.body.style.removeProperty('cursor')}
         aria-hidden
       >
@@ -247,6 +304,7 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
             <CarModel {...props} showLabels={ambient ? false : props.showLabels} reducedMotion={reducedMotion} portal={overlayRef} />
             {/* Després del model: es subscriu més tard i llegeix les etiquetes ja col·locades */}
             <LabelDeclutter portal={overlayRef} />
+            <Floor />
             <ContactShadows position={[0, 0.003, 0]} opacity={0.75} scale={5} blur={2.8} far={1.4} resolution={256} frames={1} color="#000000" />
             <ContactShadows position={[0, 0.004, 0]} opacity={0.9} scale={3.4} blur={0.9} far={0.22} resolution={256} frames={1} color="#000000" />
           </Suspense>
