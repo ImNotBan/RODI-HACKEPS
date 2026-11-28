@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import type { VisualStatus } from '../components/ui/status'
 import { CaptureGuide, type CaptureMode } from '../components/capture/CaptureGuide'
+import { ScanOverlay } from '../components/capture/ScanOverlay'
 import { TreadZones } from '../components/results/TreadZones'
 import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
@@ -94,6 +95,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
       ? analysisBadge(job, hasData, 'correcte', sidewallLabel)
       : analysisBadge(job, hasData, view.status)
   const error = job?.status === 'error' ? errorMessage(job.error) : null
+  const analyzing = job?.status === 'pending' || job?.status === 'processing'
 
   const treadCount = treadFiles.length
   const canAddTread = treadCount < TREAD_MAX_IMAGES
@@ -176,7 +178,18 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
           </div>
           <CaptureGuide mode={tab} className="max-h-[56dvh] lg:max-h-none">
             {photo.previewUrl && (
-              <img src={photo.previewUrl} alt={`Última foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}`} className="h-full w-full object-cover" />
+              // La línia d'escaneig (Edmon) es veu mentre la foto és a la cua o s'està analitzant.
+              <ScanOverlay
+                active={analyzing}
+                label={`Analitzant la foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}…`}
+                className="h-full w-full"
+              >
+                <img
+                  src={photo.previewUrl}
+                  alt={`Última foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}`}
+                  className="h-full w-full object-cover"
+                />
+              </ScanOverlay>
             )}
           </CaptureGuide>
           {photo.error && (
