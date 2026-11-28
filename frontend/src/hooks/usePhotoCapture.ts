@@ -26,10 +26,13 @@ import {
   type InputHTMLAttributes,
   type RefObject,
 } from 'react'
+import { IMAGE_MAX_BYTES, uploadSizeError } from '../services/upload-limits'
 
 export interface UsePhotoCaptureOptions {
   /** Es crida amb cada foto vàlida seleccionada. */
   onSelect?: (file: File) => void
+  /** Mida màxima acceptada; per defecte, la del backend (15 MB). */
+  maxBytes?: number
 }
 
 type HiddenFileInputProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -51,7 +54,7 @@ export interface PhotoCapture {
 
 const NOT_AN_IMAGE = 'El fitxer seleccionat no és una imatge.'
 
-export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): PhotoCapture {
+export function usePhotoCapture({ onSelect, maxBytes = IMAGE_MAX_BYTES }: UsePhotoCaptureOptions = {}): PhotoCapture {
   const cameraRef = useRef<HTMLInputElement | null>(null)
   const galleryRef = useRef<HTMLInputElement | null>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -60,9 +63,11 @@ export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): Phot
 
   // Es manté la darrera versió del callback sense haver de recrear onChange.
   const onSelectRef = useRef(onSelect)
+  const maxBytesRef = useRef(maxBytes)
   useEffect(() => {
     onSelectRef.current = onSelect
-  }, [onSelect])
+    maxBytesRef.current = maxBytes
+  }, [onSelect, maxBytes])
 
   useEffect(() => {
     if (!file) {
@@ -81,6 +86,12 @@ export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): Phot
     if (!selected) return // l'usuari ha cancel·lat: es conserva la foto anterior
     if (!selected.type.startsWith('image/')) {
       setError(NOT_AN_IMAGE)
+      return
+    }
+    // Abans d'enviar: el backend la rebutjaria igualment (413) després de pujar-la.
+    const tooLarge = uploadSizeError(selected, maxBytesRef.current, 'foto')
+    if (tooLarge) {
+      setError(tooLarge)
       return
     }
     setError(null)

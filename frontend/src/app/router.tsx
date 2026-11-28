@@ -1,6 +1,8 @@
 /**
- * PROVISIONAL · router mínim perquè el prototip visual sigui navegable.
- * Propietària definitiva: Laia (càrrega diferida, persistència del pas, etc.).
+ * Rutes de l'app (app/routes.ts). Les pàgines es carreguen totes d'entrada perquè són lleugeres;
+ * el que pesa (l'escena 3D) ja es carrega a part dins de VehicleViewer.
+ * El pas on és la inspecció no es desa a la ruta: es dedueix de l'estat (sessionStorage),
+ * i la roda en captura viatja com a ?roda= perquè sobrevisqui a un refresc.
  */
 import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'

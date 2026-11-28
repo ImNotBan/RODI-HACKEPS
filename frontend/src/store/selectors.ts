@@ -338,6 +338,21 @@ export function useDamagesView(): DamagesView {
 
 const percent = (value: number | null) => (value === null ? undefined : `${Math.round(value * 100)} %`)
 
+/**
+ * Confiança calibrada, o null. Amb un algoritme real (mock: false), `confidence: 0.0` vol dir
+ * «encara sense calibrar» (docs/api.md): no és una confiança del 0 % i no s'ha de mostrar com a tal.
+ */
+export function calibratedConfidence(value: number | null | undefined, mock: boolean): number | null {
+  if (value === null || value === undefined) return null
+  return !mock && value === 0 ? null : value
+}
+
+/** Text de confiança per a la fitxa del taller: percentatge, «Sense calibrar» o undefined. */
+export function confidenceText(value: number | null | undefined, mock: boolean): string | undefined {
+  if (value === null || value === undefined) return undefined
+  return calibratedConfidence(value, mock) === null ? 'Sense calibrar' : percent(value)
+}
+
 /** Origen conjunt de flanc i dibuix d'una roda. */
 function tireSource(tire: TireReport): DataSource | undefined {
   const sources = [tire.sidewall.source, tire.tread.source].filter((source) => source !== 'missing')
@@ -362,7 +377,8 @@ function reportTireData(tire: TireReport): ReportTireData | undefined {
     minimum_mm: tire.tread.minimum_mm ?? undefined,
     status: tire.tread.status ?? undefined,
     // La confiança només té sentit si tot el dibuix és de la IA.
-    confidence: tire.tread.source === 'ai' ? (tire.tread.aiConfidence ?? undefined) : undefined,
+    confidence:
+      tire.tread.source === 'ai' ? (calibratedConfidence(tire.tread.aiConfidence, tire.tread.mock) ?? undefined) : undefined,
   }
   const hasSidewall = Object.keys(sidewall).length > 0
   const hasTread = Object.values(tread).some((value) => value !== undefined)
@@ -488,7 +504,10 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
         { label: 'Exterior', value: formatMm(tire.tread.zones.outer_mm.value), manual: tire.tread.zones.outer_mm.source === 'manual' },
       ],
       sidewall: sidewallFieldsVisual(tire.sidewall, reference),
-      aiConfidence: percent(tire.tread.aiConfidence ?? tire.sidewall.aiConfidence),
+      aiConfidence:
+        tire.tread.aiConfidence !== null
+          ? confidenceText(tire.tread.aiConfidence, tire.tread.mock)
+          : confidenceText(tire.sidewall.aiConfidence, tire.sidewall.mock),
       mock: tire.tread.mock || tire.sidewall.mock,
     })),
     damagesAnalyzed: data.damages.analyzed,
@@ -503,7 +522,7 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
         type: described.typeLabel,
         severity: described.severityLabel,
         description: damage.description,
-        confidence: percent(damage.confidence) ?? '—',
+        confidence: confidenceText(damage.confidence, data.damages.mock) ?? '—',
         review: confirmed.has(damage.id) ? 'Confirmat' : 'Pendent de revisar',
         evidence: damage.evidence
           ? `Sí · fotograma ${damage.evidence.timestamp_seconds.toLocaleString('ca-ES')} s`

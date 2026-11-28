@@ -1,9 +1,11 @@
-import { ArrowRight, Camera, FileText, Plus, RotateCw } from 'lucide-react'
+import { ArrowRight, Camera, FileText, Plus, RotateCcw, RotateCw } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
+import { StateMessage } from '../components/ui/StateMessage'
 import { Vehicle2D } from '../components/vehicle/Vehicle2D'
+import { useBackendHealth } from '../hooks/useBackendHealth'
 import { useInspectionStore } from '../store/inspection.store'
 
 import type { VisualStatus } from '../components/ui/status'
@@ -24,6 +26,7 @@ export function StartPage() {
   const startInspection = useInspectionStore((state) => state.startInspection)
   // Hi ha una inspecció en curs a la sessió (sessionStorage): es pot continuar.
   const hasSavedInspection = useInspectionStore((state) => state.startedAt !== null)
+  const backend = useBackendHealth()
 
   /** Comença de zero: descarta les dades de l'anterior i buida la cua d'anàlisi. */
   const newInspection = () => {
@@ -71,6 +74,21 @@ export function StartPage() {
               </li>
             ))}
           </ol>
+
+          {backend.status === 'down' && (
+            <StateMessage
+              tone="error"
+              title="No hi ha connexió amb el servidor d'anàlisi"
+              className="max-w-md"
+              action={
+                <Button variant="secondary" icon={<RotateCcw className="size-4" aria-hidden />} onClick={backend.retry}>
+                  Tornar a comprovar
+                </Button>
+              }
+            >
+              Les fotos no es podran analitzar fins que torni. Pots començar igualment i introduir les dades a mà.
+            </StateMessage>
+          )}
 
           {hasSavedInspection && (
             <button
