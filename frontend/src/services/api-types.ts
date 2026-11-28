@@ -63,6 +63,13 @@ export interface TireResult {
   recommendation: string
 }
 
+/** contracts.py · DamageEvidence. JPEG inline retornat només per l'anàlisi real de vídeo. */
+export interface DamageEvidence {
+  timestamp_seconds: number
+  mime_type: 'image/jpeg'
+  image_base64: string
+}
+
 /** contracts.py · DamageResult. damage_type i location són text lliure al contracte. */
 export interface DamageResult {
   id: string
@@ -71,6 +78,8 @@ export interface DamageResult {
   severity: DamageSeverity
   description: string
   evidence_available: boolean
+  /** Pot faltar en dades antigues de sessionStorage; el backend actual retorna l'objecte o null. */
+  evidence?: DamageEvidence | null
   /** 0 ≤ confidence ≤ 1 */
   confidence: number
 }
@@ -111,9 +120,9 @@ export interface InspectionResult {
 
 // --- Respostes dels endpoints (docs/api.md · backend/app/main.py) -----------
 
-/** GET /api/health. main.py el tipa com dict[str, str | bool]; docs/api.md mostra aquests dos camps. */
+/** GET /api/health. */
 export interface HealthResponse {
-  status: string
+  status: 'ok'
   mock: boolean
 }
 
@@ -130,7 +139,7 @@ export interface SidewallAnalysisResponse {
 /** POST /api/analyze/tread. Vegeu la nota de filename a SidewallAnalysisResponse. */
 export interface TreadAnalysisResponse {
   mock: boolean
-  filenames: (string | null)[]
+  filenames: [string | null, string | null, string | null]
   result: TreadResult
 }
 
@@ -139,14 +148,13 @@ export interface DamagesAnalysisResponse {
   mock: boolean
   filename: string | null
   result: DamageResult[]
+  report: ReportResult
 }
 
 // --- Errors (docs/api.md · «Errors») ----------------------------------------
 
 /**
- * Codis d'error documentats a docs/api.md.
- * Els del flanc i la profunditat experimental vénen de la versió de docs/api.md de la branca
- * Wheel_Structure (Oriol), encara no fusionada a main.
+ * Codis d'error documentats a docs/api.md i emesos pel backend actual.
  */
 export type DocumentedApiErrorCode =
   | 'UNSUPPORTED_MEDIA_TYPE'
@@ -154,9 +162,12 @@ export type DocumentedApiErrorCode =
   | 'SIDEWALL_CORRECTION_REQUIRED' // 422: cal completar camps del flanc a mà
   | 'SIDEWALL_IMAGE_TOO_LARGE' // 413
   | 'SIDEWALL_ANALYSIS_UNAVAILABLE' // 503: Gemini no disponible; repetir o entrada manual
-  | 'TREAD_ANALYSIS_FAILED' // 422: no s'ha trobat la sonda
+  | 'TREAD_ANALYSIS_FAILED' // 422: no s'ha detectat bé la moneda d'1 €
   | 'INVALID_TREAD_IMAGE' // 422: imatge no descodificable
-  | 'TREAD_CLASSIFICATION_PENDING' // 409: mínim exactament a 4,0 mm (Q-06)
+  | 'TREAD_IMAGE_TOO_LARGE' // 413
+  | 'UNSUPPORTED_DAMAGE_VIDEO_TYPE' // 415: format de vídeo no admès per Gemini
+  | 'DAMAGE_VIDEO_TOO_LARGE' // 413
+  | 'DAMAGE_ANALYSIS_UNAVAILABLE' // 503: vídeo no analitzable o servei no disponible
 
 /** Cos d'error documentat: { "detail": { "code", "message" } }. */
 export interface ApiErrorBody {
@@ -167,7 +178,7 @@ export interface ApiErrorBody {
 }
 
 // --- Flanc manual (POST /api/analyze/sidewall/manual) ------------------------
-// Font: docs/api.md de la branca Wheel_Structure (pendent de fusionar a main).
+// Font: docs/api.md i backend/app/main.py.
 
 /** Camps que accepta el backend com a text. dot_date = 4 dígits SSAA (setmana i any). */
 export type SidewallManualField =

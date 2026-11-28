@@ -21,7 +21,7 @@ vi.hoisted(() => {
 import type { SidewallAnalysisResponse, SidewallResult, TreadResult } from '../services/api-types'
 import { ApiError } from '../services/http/client'
 import * as service from '../services/inspection.service'
-import { MAX_CONCURRENCY, useAnalysisQueue } from './analysis-queue.store'
+import { DAMAGES_TIMEOUT_MS, MAX_CONCURRENCY, useAnalysisQueue } from './analysis-queue.store'
 import { useInspectionStore } from './inspection.store'
 
 vi.mock('../services/inspection.service', () => ({
@@ -165,6 +165,15 @@ describe('analysis queue', () => {
     expect(queue().jobs['DD:sidewall']?.error?.code).toBe('UNSUPPORTED_MEDIA_TYPE')
   })
 
+  it('no torna a pujar automàticament un vídeo que supera el temps límit', async () => {
+    queue().enqueueDamages(new File(['v'], 'walk.mp4', { type: 'video/mp4' }))
+    damagesCalls[0].reject(new ApiError('TIMEOUT', 'slow'))
+    await flush()
+
+    expect(damagesCalls).toHaveLength(1)
+    expect(queue().jobs.damages).toMatchObject({ status: 'error', attempts: 1 })
+  })
+
   it('no reintenta SIDEWALL_CORRECTION_REQUIRED i en conserva el detail', async () => {
     queue().enqueueSidewall('DE', photo())
     const detail = {
@@ -181,7 +190,7 @@ describe('analysis queue', () => {
 
   it('una inspecció nova buida la cua i descarta resultats endarrerits', async () => {
     queue().enqueueDamages(new File(['v'], 'walk.mp4', { type: 'video/mp4' }))
-    expect(vi.mocked(service.analyzeDamages).mock.calls[0][1]).toMatchObject({ timeoutMs: 180_000 })
+    expect(vi.mocked(service.analyzeDamages).mock.calls[0][1]).toMatchObject({ timeoutMs: DAMAGES_TIMEOUT_MS })
 
     inspection().startInspection()
     expect(queue().jobs).toEqual({})

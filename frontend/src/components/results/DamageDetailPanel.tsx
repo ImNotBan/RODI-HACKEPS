@@ -11,12 +11,25 @@ interface DamageDetailPanelProps {
   zone?: string
   category?: string
   origin?: string
+  /** JPEG inline retornat pel backend; només es manté en memòria. */
+  evidenceUrl?: string
+  evidenceTimestampSeconds?: number
   /** Confirmar / descartar. TODO(Laia): acció sobre l'estat. */
   actions?: ReactNode
 }
 
 /** Detall d'un dany amb la foto d'evidència (FR-08). */
-export function DamageDetailPanel({ open, onClose, number, zone, category, origin, actions }: DamageDetailPanelProps) {
+export function DamageDetailPanel({
+  open,
+  onClose,
+  number,
+  zone,
+  category,
+  origin,
+  evidenceUrl,
+  evidenceTimestampSeconds,
+  actions,
+}: DamageDetailPanelProps) {
   const rows: [string, string | undefined][] = [
     ['Zona', zone],
     ['Tipus', category],
@@ -37,12 +50,18 @@ export function DamageDetailPanel({ open, onClose, number, zone, category, origi
       footer={actions}
     >
       <div className="flex flex-col gap-4">
-        <EvidencePlaceholder label="Foto d'evidència · sense foto" className="aspect-[4/3]" />
-        <div className="grid grid-cols-3 gap-2">
-          <EvidencePlaceholder label="—" className="min-h-14" />
-          <EvidencePlaceholder label="—" className="min-h-14" />
-          <EvidencePlaceholder label="—" className="min-h-14" />
-        </div>
+        {evidenceUrl ? (
+          <figure className="overflow-hidden rounded-xl border border-line bg-bg-2">
+            <img src={evidenceUrl} alt={`Foto d'evidència del dany ${number ?? '—'}`} className="aspect-[4/3] w-full object-cover" />
+            {evidenceTimestampSeconds !== undefined && (
+              <figcaption className="border-t border-line px-3 py-2 text-xs text-muted">
+                Fotograma del vídeo · {evidenceTimestampSeconds.toLocaleString('ca-ES')} s
+              </figcaption>
+            )}
+          </figure>
+        ) : (
+          <EvidencePlaceholder label="Foto d'evidència · sense foto" className="aspect-[4/3]" />
+        )}
         <dl className="divide-y divide-line rounded-xl border border-line bg-bg-2">
           {rows.map(([k, v]) => (
             <div key={k} className="flex items-center justify-between gap-4 px-3 py-2.5">

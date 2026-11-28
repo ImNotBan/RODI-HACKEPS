@@ -36,6 +36,13 @@ import { useInspectionStore, type DamageReview } from './inspection.store'
 export const formatMm = (value: number | null): string | undefined =>
   value === null ? undefined : formatTreadMm(value)
 
+/** URL efímera per mostrar el JPEG inline del backend; no es desa a sessionStorage. */
+export function damageEvidenceUrl(damage: DamageResult): string | undefined {
+  const evidence = damage.evidence
+  if (!evidence?.image_base64) return undefined
+  return `data:${evidence.mime_type};base64,${evidence.image_base64}`
+}
+
 /** Traducció d'estat de l'API a estat visual: la de l'Edmon (components/ui/status). */
 export const TREAD_TO_VISUAL: Readonly<Record<TreadStatus, VisualStatus>> = TREAD_STATUS_VISUAL
 
@@ -60,11 +67,17 @@ export function errorMessage(error: ApiError | null | undefined): string | null 
     case 'SIDEWALL_ANALYSIS_UNAVAILABLE':
       return "L'anàlisi del flanc no està disponible ara. Torna-ho a provar o introdueix les dades a mà."
     case 'TREAD_ANALYSIS_FAILED':
-      return "No es veu bé la sonda. Fes la foto més a prop, de cara i amb bona llum."
+      return "No es veu bé la moneda d'1 €. Col·loca-la vertical dins del solc i fes la foto de cara, amb bona llum."
     case 'INVALID_TREAD_IMAGE':
       return "Una de les fotos del dibuix no s'ha pogut obrir. Repeteix-la."
-    case 'TREAD_CLASSIFICATION_PENDING':
-      return 'El mínim és just 4,0 mm i aquest cas encara no té classificació. Introdueix les mesures a mà.'
+    case 'TREAD_IMAGE_TOO_LARGE':
+      return 'Una de les fotos del dibuix és massa gran. Fes-ne una altra o tria una imatge més petita.'
+    case 'UNSUPPORTED_DAMAGE_VIDEO_TYPE':
+      return 'El format del vídeo no és compatible. Grava o selecciona un vídeo MP4, MOV o WebM.'
+    case 'DAMAGE_VIDEO_TOO_LARGE':
+      return 'El vídeo és massa gran. Grava una volta més curta o amb menys resolució.'
+    case 'DAMAGE_ANALYSIS_UNAVAILABLE':
+      return "L'anàlisi de danys no està disponible ara. Torna-ho a provar o documenta'ls manualment."
     default:
       return "No s'ha pogut analitzar. Torna-ho a provar o introdueix les dades a mà."
   }
@@ -396,6 +409,7 @@ export function customerReportVisual(data: ReportData): {
       return {
         number: described.number,
         damage,
+        photoUrl: damageEvidenceUrl(damage),
         zoneLabel: described.zoneLabel,
         typeLabel: described.typeLabel,
         source: 'auto' as const,
@@ -491,8 +505,11 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
         description: damage.description,
         confidence: percent(damage.confidence) ?? '—',
         review: confirmed.has(damage.id) ? 'Confirmat' : 'Pendent de revisar',
-        // evidence_available indica que n'hi ha, però l'API no té cap endpoint per obtenir-la (Q-09).
-        evidence: damage.evidence_available ? 'Sí (encara no es pot mostrar)' : 'No',
+        evidence: damage.evidence
+          ? `Sí · fotograma ${damage.evidence.timestamp_seconds.toLocaleString('ca-ES')} s`
+          : damage.evidence_available
+            ? 'Indicada, però no rebuda'
+            : 'No',
       }
     }),
   }

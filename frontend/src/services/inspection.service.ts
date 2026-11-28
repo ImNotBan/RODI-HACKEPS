@@ -1,7 +1,8 @@
 /**
  * Servei d'inspecció: una funció per endpoint de docs/api.md.
  *
- * Les dades vénen sempre de l'API (ara simulada, amb mock: true). El frontend no té mocks propis.
+ * Les dades vénen sempre de l'API. Cada resposta indica amb `mock` si és sintètica o real;
+ * el frontend no té mocks propis.
  * Els noms dels camps multipart (file / files) són els de docs/api.md.
  */
 
@@ -27,8 +28,6 @@ const UPLOAD_TIMEOUT_MS = 60_000
 
 /**
  * docs/api.md · POST /api/analyze/tread: exactament tres imatges, en aquest ordre.
- * (A main encara diu «entre una i tres»; la versió de Wheel_Structure en demana tres ordenades.
- * Enviar-ne sempre tres funciona amb totes dues.)
  */
 export const TREAD_ZONE_ORDER = ['inner', 'center', 'outer'] as const
 export type TreadZoneKey = (typeof TREAD_ZONE_ORDER)[number]

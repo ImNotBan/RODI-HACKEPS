@@ -18,6 +18,7 @@ import { useReportData } from '../hooks/useReportData'
 import { useAnalysisQueueSummary } from '../store/analysis-queue.store'
 import { useInspectionStore } from '../store/inspection.store'
 import {
+  damageEvidenceUrl,
   sidewallFieldsVisual,
   treadZonesVisual,
   useDamagesView,
@@ -229,6 +230,8 @@ export function ReviewPage() {
         zone={currentDamage?.zoneLabel}
         category={currentDamage ? `${currentDamage.typeLabel} · ${currentDamage.severityLabel}` : undefined}
         origin={currentDamage?.origin}
+        evidenceUrl={currentDamage ? damageEvidenceUrl(currentDamage.damage) : undefined}
+        evidenceTimestampSeconds={currentDamage?.damage.evidence?.timestamp_seconds}
         actions={
           currentDamage && (
             <div className="flex gap-2 [&>*]:flex-1">

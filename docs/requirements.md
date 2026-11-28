@@ -110,6 +110,8 @@ Quan la classificació estigui confirmada, cal provar almenys:
 
 No s'ha d'assignar una expectativa definitiva a `4,00 mm` fins que RODI resolgui la contradicció.
 
+Per mantenir executable l'MVP mentre `Q-06` continua oberta, el contracte intern classifica `4,00 mm` com a `ok`, seguint el semàfor visual facilitat a l'equip. Aquesta decisió interna no converteix la frontera en un requisit oficial confirmat.
+
 ## Inferències de treball, no confirmades
 
 | ID | Inferència | Motiu | Com es confirmarà |

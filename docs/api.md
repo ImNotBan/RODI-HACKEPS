@@ -1,11 +1,14 @@
 # Contracte de l'API
 
-Aquest document és la font canònica del contracte HTTP entre el frontend React, el backend FastAPI i els algoritmes de visió. L'API actual ja és executable i retorna dades sintètiques; els algoritmes reals substituiran els mocks sense canviar les rutes ni la forma principal de les respostes.
+Aquest document és la font canònica del contracte HTTP entre el frontend React, el backend FastAPI i els algoritmes de visió. L'API combina dades sintètiques, validació manual del flanc i algoritmes experimentals, sense canviar les rutes ni la forma principal de les respostes.
 
 ## Estat del contracte
 
-- **Implementat per a l'MVP:** les cinc rutes de l'apartat [Resum d'endpoints](#resum-dendpoints).
-- **Simulat actualment:** valors de flanc, profunditat, danys, confiança i informe.
+- **Implementat per a l'MVP:** les rutes de l'apartat [Resum d'endpoints](#resum-dendpoints).
+- **Experimental:** la profunditat interior, central i exterior es calcula a partir de tres fotografies, cadascuna amb una moneda d'1 € inserida verticalment al solc.
+- **Flanc:** l'entrada manual valida les dades introduïdes; l'anàlisi de foto és simulada per defecte i es pot activar experimentalment amb Gemini.
+- **Danys:** simulats per defecte; l'anàlisi experimental de vídeo es pot activar amb Gemini i retorna evidència local.
+- **Informe:** la ruta de danys genera un resum prudent; l'informe complet de la inspecció continua sent sintètic.
 - **Desenvolupament:** `GET /api/mock/inspection` continuarà disponible per construir i provar el frontend.
 - **No definit:** no hi ha cap contracte HTTP per iniciar una inspecció, desar correccions manuals o generar un informe.
 - **Canvi coordinat:** qualsevol canvi incompatible requereix acord entre els responsables de frontend i backend.
@@ -38,8 +41,9 @@ http://127.0.0.1:8000
 | `GET` | `/api/health` | Comprovar que el backend està disponible. |
 | `GET` | `/api/mock/inspection` | Obtenir una inspecció sintètica completa per al frontend. |
 | `POST` | `/api/analyze/sidewall` | Analitzar una fotografia del flanc. |
-| `POST` | `/api/analyze/tread` | Analitzar entre una i tres fotografies del dibuix. |
-| `POST` | `/api/analyze/damages` | Analitzar una imatge o vídeo de la volta de 360°. |
+| `POST` | `/api/analyze/sidewall/manual` | Validar una transcripció o una correcció del flanc. |
+| `POST` | `/api/analyze/tread` | Mesurar les zones interior, central i exterior amb tres fotografies amb moneda d'1 €. |
+| `POST` | `/api/analyze/damages` | Analitzar el vídeo de la volta de 360° o obtenir el mock per defecte. |
 
 ## Salut del servei
 
@@ -133,6 +137,16 @@ Resposta:
 
 `filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer.
 
+Amb Gemini activat, una lectura completa retorna els mateixos camps amb `mock: false`. El valor `confidence: 0.0` indica que encara no hi ha una confiança calibrada.
+
+### `POST /api/analyze/sidewall/manual`
+
+Accepta un objecte JSON amb `filename` opcional, `transcript` opcional i `values` opcional. El mapa `values` conté textos per als camps `width_mm`, `aspect_ratio`, `construction`, `rim_inches`, `load_index`, `speed_index` i `dot_date`. Els valors introduïts tenen prioritat sobre els de la transcripció. Un resultat complet té el mateix format que l'anàlisi de foto amb `mock: false`.
+
+Quan qualsevol de les dues rutes necessita correccions, retorna `422` amb `detail.code: SIDEWALL_CORRECTION_REQUIRED`, `detail.message`, `detail.readable_values` i `detail.fields` (objectes amb `field` i `message`). Mostra els valors fiables al formulari i envia'ls amb els camps corregits a `/api/analyze/sidewall/manual`. El servidor valida tota la informació i recalcula els equivalents de càrrega i velocitat.
+
+La ruta de foto pot retornar `413` amb `SIDEWALL_IMAGE_TOO_LARGE` o `503` amb `SIDEWALL_ANALYSIS_UNAVAILABLE`. En cas de `503`, es pot repetir la captura o continuar amb l'entrada manual.
+
 ## Anàlisi de profunditat
 
 ### `POST /api/analyze/tread`
@@ -141,35 +155,56 @@ Entrada `multipart/form-data`:
 
 | Camp | Tipus | Restricció |
 | --- | --- | --- |
-| `files` | llista de fitxers | Entre una i tres imatges. Repetir el camp per cada imatge. |
+| `files` | llista de fitxers | Exactament tres imatges, de 15 MB com a màxim cadascuna, en ordre `inner`, `center`, `outer`; cada imatge mostra una moneda d'1 € vertical inserida al solc corresponent. Repetir el camp per cada imatge. |
 
 Exemple:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/analyze/tread \
-  -F "files=@inner.jpg" \
-  -F "files=@center.jpg" \
-  -F "files=@outer.jpg"
+  -F "files=@inner-coin.jpg" \
+  -F "files=@center-coin.jpg" \
+  -F "files=@outer-coin.jpg"
 ```
+
+Exemple des del frontend React/Vite:
+
+```typescript
+const formData = new FormData();
+formData.append("files", innerPhoto);
+formData.append("files", centerPhoto);
+formData.append("files", outerPhoto);
+
+const response = await fetch("/api/analyze/tread", {
+  method: "POST",
+  body: formData,
+});
+const payload = await response.json();
+
+if (!response.ok) {
+  throw new Error(payload.detail?.message ?? "Tread analysis failed");
+}
+```
+
+No s'ha d'establir manualment `Content-Type`: el navegador afegeix el `boundary` del `multipart/form-data`. El frontend usa sempre rutes relatives `/api/...`; en desenvolupament, Vite les redirigeix al backend i evita problemes de CORS, HTTPS o `127.0.0.1` des d'un mòbil.
 
 Resposta:
 
 ```json
 {
-  "mock": true,
-  "filenames": ["inner.jpg", "center.jpg", "outer.jpg"],
+  "mock": false,
+  "filenames": ["inner-coin.jpg", "center-coin.jpg", "outer-coin.jpg"],
   "result": {
-    "inner_mm": 4.7,
-    "center_mm": 4.8,
-    "outer_mm": 4.6,
-    "minimum_mm": 4.6,
-    "status": "ok",
-    "confidence": 0.91
+    "inner_mm": 4.25,
+    "center_mm": 3.75,
+    "outer_mm": 2.75,
+    "minimum_mm": 2.75,
+    "status": "replace",
+    "confidence": 0.82
   }
 }
 ```
 
-`filenames` té tipus `Array<string | null>`. Cada posició correspon al fitxer rebut en la mateixa posició.
+`filenames` té tipus `Array<string | null>`. Cada posició correspon al fitxer rebut en ordre interior, centre i exterior. `minimum_mm` és el mínim de les tres mesures; `confidence` és la menor confiança de les tres deteccions.
 
 Valors possibles de `status`:
 
@@ -177,7 +212,7 @@ Valors possibles de `status`:
 illegal | replace | plan | ok
 ```
 
-El comportament exacte a `4,0 mm` continua pendent de confirmació. Els mocks eviten aquest valor de frontera.
+El contracte intern de l'MVP aplica el semàfor a `minimum_mm`: menys de `1,6` és `illegal`, de `1,6` fins a menys de `3,0` és `replace`, de `3,0` fins a menys de `4,0` és `plan`, i `4,0` o més és `ok`. Aquesta decisió executable no resol la pregunta oficial `Q-06` de [requirements.md](requirements.md).
 
 ## Anàlisi de danys
 
@@ -187,7 +222,7 @@ Entrada `multipart/form-data`:
 
 | Camp | Tipus | Restricció |
 | --- | --- | --- |
-| `file` | fitxer | Una imatge o un vídeo. |
+| `file` | fitxer | En mode mock, una imatge o vídeo. Amb Gemini activat, un vídeo admès de 250 MB com a màxim. |
 
 Exemple:
 
@@ -196,7 +231,7 @@ curl -X POST http://127.0.0.1:8000/api/analyze/damages \
   -F "file=@walkaround.mp4"
 ```
 
-Resposta:
+Resposta per defecte (`DAMAGE_GEMINI_ENABLED` absent o diferent d'`1`):
 
 ```json
 {
@@ -209,14 +244,25 @@ Resposta:
       "location": "front_bumper",
       "severity": "low",
       "description": "Ratllada superficial al para-xocs davanter.",
-      "evidence_available": true,
+      "evidence_available": false,
+      "evidence": null,
       "confidence": 0.87
     }
-  ]
+  ],
+  "report": {
+    "overall_status": "attention",
+    "summary": "Els pneumàtics posteriors necessiten substitució i s'han detectat dos danys visibles.",
+    "recommendations": [
+      "Substituir els dos pneumàtics de l'eix posterior.",
+      "Documentar els danys abans d'iniciar els treballs del taller."
+    ]
+  }
 }
 ```
 
-`filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer.
+Amb `DAMAGE_GEMINI_ENABLED=1`, `GEMINI_API_KEY` i `GEMINI_VIDEO_MODEL` configurats, una anàlisi completada retorna `mock: false`. Cada dany inclou `evidence` amb `timestamp_seconds`, `mime_type: "image/jpeg"` i `image_base64`; el fotograma es deriva localment del vídeo al timestamp proposat per Gemini. El frontend el mostra des de la resposta en memòria i l'exclou de `sessionStorage`. `confidence` és `0.0` fins que l'equip calibra el detector amb vídeos anotats. El resum utilitza llenguatge de possibilitat i exigeix revisió humana; no afirma avaries mecàniques, causes, reparacions ni costos.
+
+`filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer. L'anàlisi real admet `video/mp4`, `video/mpeg`, `video/quicktime`, `video/webm`, `video/3gpp`, `video/avi`, `video/x-msvideo` i `video/x-ms-wmv`.
 
 ## Errors
 
@@ -231,16 +277,64 @@ Tipus de fitxer no admès (`415`):
 }
 ```
 
-Nombre incorrecte d'imatges del dibuix (`422`):
+Moneda o superfície del dibuix no detectada (`422`):
+
+```json
+{
+  "detail": {
+    "code": "TREAD_ANALYSIS_FAILED",
+    "message": "center: No one-euro coin circle detected; crop closer and avoid glare."
+  }
+}
+```
+
+Fitxer declarat com a imatge però no descodificable (`422`):
+
+```json
+{
+  "detail": {
+    "code": "INVALID_TREAD_IMAGE",
+    "message": "center: image_bytes are not a supported image"
+  }
+}
+```
+
+Nombre incorrecte de fotografies del dibuix (`422`):
 
 ```json
 {
   "detail": {
     "code": "INVALID_IMAGE_COUNT",
-    "message": "Upload between one and three tread images."
+    "message": "Upload exactly three tread images in inner, center, outer order."
   }
 }
 ```
+
+Fotografia del dibuix de més de 15 MB (`413`):
+
+```json
+{
+  "detail": {
+    "code": "TREAD_IMAGE_TOO_LARGE",
+    "message": "inner: Upload a tread photo no larger than 15 MB."
+  }
+}
+```
+
+Vídeo no admès amb Gemini activat (`415`):
+
+```json
+{
+  "detail": {
+    "code": "UNSUPPORTED_DAMAGE_VIDEO_TYPE",
+    "message": "Upload a supported 360-degree vehicle video."
+  }
+}
+```
+
+Vídeo de més de 250 MB (`413`): `DAMAGE_VIDEO_TOO_LARGE`.
+
+Configuració absent, error de pujada/processament, resposta invàlida, timestamp invàlid o eliminació remota fallida (`503`): `DAMAGE_ANALYSIS_UNAVAILABLE`. El client ha de permetre reintentar o documentar els danys manualment.
 
 ## Integració dels algoritmes
 
@@ -248,8 +342,8 @@ Els responsables dels algoritmes han de conservar les respostes documentades i s
 
 ```python
 analyze_sidewall(image) -> SidewallResult
-measure_tread(images) -> TreadResult
-detect_damages(image_or_video) -> list[DamageResult]
+measure_tread(images_by_zone) -> TreadResult
+analyze_damage_video(video_path, mime_type) -> DamageAnalysis
 ```
 
 Regles d'integració:

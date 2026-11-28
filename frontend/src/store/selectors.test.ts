@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { buildReportData, buildSidewallReport, buildTreadReport } from '../lib/report-data'
 import type { SidewallResult, TreadResult } from '../services/api-types'
+import { ApiError } from '../services/http/client'
 import {
   customerReportVisual,
+  damageEvidenceUrl,
+  errorMessage,
   formatMm,
   formatTireAge,
   nextUncapturedWheel,
@@ -35,6 +38,27 @@ describe('formats', () => {
     expect(formatTireAge(10, 2026, reference)).toBe('< 1 any')
     expect(formatTireAge(null, 2023, reference)).toBeUndefined()
     expect(formatTireAge(10, 2030, reference)).toBeUndefined() // DOT futur: no es mostra
+  })
+
+  it('construeix una URL local per al JPEG d\'evidència retornat pel backend', () => {
+    expect(
+      damageEvidenceUrl({
+        id: 'd1',
+        damage_type: 'scratch',
+        location: 'front_bumper',
+        severity: 'low',
+        description: 'Ratllada',
+        evidence_available: true,
+        evidence: { timestamp_seconds: 1.25, mime_type: 'image/jpeg', image_base64: '/9j/' },
+        confidence: 0,
+      }),
+    ).toBe('data:image/jpeg;base64,/9j/')
+  })
+
+  it('tradueix els errors actuals de profunditat i vídeo', () => {
+    expect(errorMessage(new ApiError('TREAD_IMAGE_TOO_LARGE', 'too large', 413))).toContain('massa gran')
+    expect(errorMessage(new ApiError('UNSUPPORTED_DAMAGE_VIDEO_TYPE', 'bad video', 415))).toContain('vídeo')
+    expect(errorMessage(new ApiError('DAMAGE_ANALYSIS_UNAVAILABLE', 'offline', 503))).toContain('danys')
   })
 })
 

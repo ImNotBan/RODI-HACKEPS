@@ -11,8 +11,8 @@
  *   conserva fins que n'arriba un de nou: si el reenviament falla, no es perd.
  *   La UI sap que se n'està calculant un de nou perquè la feina és pending/processing.
  * - Com a màxim MAX_CONCURRENCY peticions alhora; la resta esperen en ordre d'arribada.
- * - Errors transitoris (xarxa, temps límit, 5xx): un reintent automàtic. La resta, error
- *   directe i retry() manual.
+ * - Errors transitoris (xarxa, temps límit, 5xx): un reintent automàtic, excepte el vídeo
+ *   de danys per evitar tornar a pujar-lo a Gemini. La resta, error directe i retry() manual.
  * - Les fotos i vídeos (File) només són en memòria: aquest store no es persisteix,
  *   i s'alliberen en acabar bé.
  * - Començar o esborrar la inspecció buida la cua.
@@ -70,7 +70,7 @@ export const MAX_CONCURRENCY = 2
 /** Intents totals per a errors transitoris (1 = sense reintent). */
 export const MAX_ATTEMPTS = 2
 /** El vídeo de 360° pot pesar desenes de MB. */
-const DAMAGES_TIMEOUT_MS = 180_000
+export const DAMAGES_TIMEOUT_MS = 360_000
 
 export function jobKey(target: AnalysisTarget): JobKey {
   return target.kind === 'damages' ? 'damages' : `${target.wheel}:${target.kind}`
@@ -83,6 +83,11 @@ export function isTransientError(error: ApiError): boolean {
     error.code === 'TIMEOUT' ||
     (error.status !== null && error.status >= 500)
   )
+}
+
+/** Els vídeos són grans i poden activar un servei extern: només es repeteixen per acció humana. */
+export function shouldAutoRetry(job: AnalysisJob, error: ApiError): boolean {
+  return job.target.kind !== 'damages' && isTransientError(error)
 }
 
 // --- Store ------------------------------------------------------------------
@@ -128,6 +133,7 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
       case 'damages':
         return analyzeDamages(files[0], { signal, timeoutMs: DAMAGES_TIMEOUT_MS }).then((response) => {
           if (stillSameInspection()) {
+            // El report d'aquest endpoint és només de danys; l'informe global es compon al frontend.
             inspection.setDamagesResult({ result: response.result, mock: response.mock })
           }
         })
@@ -149,7 +155,7 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
         if (!isCurrent(job)) return
         const error = toApiError(caught)
         if (error.code === 'ABORTED') return
-        if (isTransientError(error) && attempts < MAX_ATTEMPTS) {
+        if (shouldAutoRetry(job, error) && attempts < MAX_ATTEMPTS) {
           patchJob(job.key, job.token, { status: 'pending', error })
         } else {
           patchJob(job.key, job.token, { status: 'error', error })

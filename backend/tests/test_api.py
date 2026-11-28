@@ -1,9 +1,26 @@
+import cv2
+import numpy as np
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 
-
 client = TestClient(app)
+
+
+def synthetic_coin_bytes(*, depth_mm: float) -> bytes:
+    image = np.full((500, 500, 3), 25, dtype=np.uint8)
+    center = (250, 210)
+    radius = 120
+    cv2.circle(image, center, radius, (30, 180, 220), -1)
+    cv2.circle(image, center, 65, (190, 190, 190), -1)
+    surface_y = round(center[1] + radius - depth_mm * (2 * radius) / 23.25)
+    image[surface_y:, :] = 25
+    cv2.line(image, (0, surface_y), (499, surface_y), (90, 90, 90), 3)
+
+    encoded, buffer = cv2.imencode(".png", image)
+    assert encoded
+    return buffer.tobytes()
 
 
 def test_health_reports_mock_mode() -> None:
@@ -23,8 +40,36 @@ def test_mock_inspection_contains_complete_visual_contract() -> None:
     assert payload["vehicle"]["mileage_km"] == 84210
     assert payload["inspection"]["id"] == "demo-rodi-001"
     assert len(payload["tires"]) == 4
+    assert payload["tires"][0]["tread"] == {
+        "inner_mm": 4.6,
+        "center_mm": 4.8,
+        "outer_mm": 4.7,
+        "minimum_mm": 4.6,
+        "status": "ok",
+        "confidence": 0.91,
+    }
     assert len(payload["damages"]) == 2
+    assert payload["damages"][0]["evidence_available"] is False
+    assert payload["damages"][0]["evidence"] is None
     assert payload["report"]["overall_status"] == "attention"
+
+
+def test_openapi_publishes_frontend_response_contracts() -> None:
+    schema = client.get("/openapi.json").json()
+    expected = {
+        ("/api/health", "get"): "HealthResponse",
+        ("/api/mock/inspection", "get"): "InspectionResult",
+        ("/api/analyze/sidewall", "post"): "SidewallAnalysisResponse",
+        ("/api/analyze/sidewall/manual", "post"): "SidewallAnalysisResponse",
+        ("/api/analyze/tread", "post"): "TreadAnalysisResponse",
+        ("/api/analyze/damages", "post"): "DamagesAnalysisResponse",
+    }
+
+    for (path, method), model in expected.items():
+        response_schema = schema["paths"][path][method]["responses"]["200"][
+            "content"
+        ]["application/json"]["schema"]
+        assert response_schema == {"$ref": f"#/components/schemas/{model}"}
 
 
 def test_sidewall_accepts_an_image() -> None:
@@ -48,31 +93,126 @@ def test_sidewall_rejects_non_image_files() -> None:
     assert response.json()["detail"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
 
 
-def test_tread_accepts_up_to_three_images() -> None:
+def test_tread_analyzes_inner_center_outer_coin_images() -> None:
     response = client.post(
         "/api/analyze/tread",
         files=[
-            ("files", ("inner.jpg", b"one", "image/jpeg")),
-            ("files", ("center.jpg", b"two", "image/jpeg")),
-            ("files", ("outer.jpg", b"three", "image/jpeg")),
+            (
+                "files",
+                ("inner.png", synthetic_coin_bytes(depth_mm=4.5), "image/png"),
+            ),
+            (
+                "files",
+                ("center.png", synthetic_coin_bytes(depth_mm=3.5), "image/png"),
+            ),
+            (
+                "files",
+                ("outer.png", synthetic_coin_bytes(depth_mm=2.5), "image/png"),
+            ),
         ],
     )
 
     assert response.status_code == 200
-    assert response.json()["result"]["minimum_mm"] == 4.6
+    payload = response.json()
+    assert payload["mock"] is False
+    assert payload["filenames"] == ["inner.png", "center.png", "outer.png"]
+    assert payload["result"]["inner_mm"] == pytest.approx(4.5, abs=0.6)
+    assert payload["result"]["center_mm"] == pytest.approx(3.5, abs=0.6)
+    assert payload["result"]["outer_mm"] == pytest.approx(2.5, abs=0.6)
+    assert payload["result"]["minimum_mm"] == pytest.approx(2.5, abs=0.6)
+    assert payload["result"]["status"] == "replace"
 
 
-def test_tread_rejects_more_than_three_images() -> None:
+@pytest.mark.parametrize("image_count", [0, 1, 4])
+def test_tread_requires_exactly_three_images(image_count: int) -> None:
     response = client.post(
         "/api/analyze/tread",
         files=[
-            ("files", (f"{index}.jpg", b"image", "image/jpeg"))
-            for index in range(4)
+            (
+                "files",
+                (
+                    f"tread-{index}.png",
+                    synthetic_coin_bytes(depth_mm=4.5),
+                    "image/png",
+                ),
+            )
+            for index in range(image_count)
         ],
     )
 
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "INVALID_IMAGE_COUNT"
+
+
+def test_tread_rejects_an_oversized_zone_image(monkeypatch) -> None:
+    monkeypatch.setattr("app.main._TREAD_IMAGE_LIMIT", 4)
+
+    response = client.post(
+        "/api/analyze/tread",
+        files=[
+            ("files", ("inner.png", b"12345", "image/png")),
+            (
+                "files",
+                ("center.png", synthetic_coin_bytes(depth_mm=3.5), "image/png"),
+            ),
+            (
+                "files",
+                ("outer.png", synthetic_coin_bytes(depth_mm=2.5), "image/png"),
+            ),
+        ],
+    )
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == {
+        "code": "TREAD_IMAGE_TOO_LARGE",
+        "message": "inner: Upload a tread photo no larger than 15 MB.",
+    }
+
+
+def test_tread_rejects_invalid_image_bytes() -> None:
+    response = client.post(
+        "/api/analyze/tread",
+        files=[
+            (
+                "files",
+                ("inner.png", synthetic_coin_bytes(depth_mm=4.5), "image/png"),
+            ),
+            ("files", ("center.jpg", b"not-an-image", "image/jpeg")),
+            (
+                "files",
+                ("outer.png", synthetic_coin_bytes(depth_mm=2.5), "image/png"),
+            ),
+        ],
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "INVALID_TREAD_IMAGE"
+    assert "center" in response.json()["detail"]["message"]
+
+
+def test_tread_reports_when_coin_is_not_detected() -> None:
+    blank_image = np.zeros((256, 80, 3), dtype=np.uint8)
+    encoded, buffer = cv2.imencode(".png", blank_image)
+    assert encoded
+
+    response = client.post(
+        "/api/analyze/tread",
+        files=[
+            (
+                "files",
+                ("inner.png", synthetic_coin_bytes(depth_mm=4.5), "image/png"),
+            ),
+            ("files", ("center.png", buffer.tobytes(), "image/png")),
+            (
+                "files",
+                ("outer.png", synthetic_coin_bytes(depth_mm=2.5), "image/png"),
+            ),
+        ],
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "TREAD_ANALYSIS_FAILED"
+    assert "center" in response.json()["detail"]["message"]
 
 
 def test_damage_analysis_accepts_video() -> None:

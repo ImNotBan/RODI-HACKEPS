@@ -4,6 +4,7 @@
  * Persistència:
  * - Només dades serialitzables. Les fotos i vídeos (File, Blob, object URL) no entren mai a l'store;
  *   viuen a l'estat local dels hooks de captura.
+ * - Els JPEG base64 d'evidència només viuen en memòria i s'exclouen de sessionStorage.
  * - S'usa sessionStorage: la inspecció sobreviu a un refresc, però s'esborra en tancar la pestanya.
  *   La matrícula és una dada privada (AGENTS.md), i així no queda guardada al dispositiu.
  */
@@ -122,6 +123,24 @@ const initialData = (): InspectionData => ({
   damageReview: {},
 })
 
+/**
+ * Còpia segura per a sessionStorage. L'evidència continua disponible a l'estat en memòria,
+ * però un refresc no conserva cap fotograma privat ni el seu indicador.
+ */
+export function toPersistedInspectionData(data: InspectionData): InspectionData {
+  const damages = data.damages
+    ? {
+        ...data.damages,
+        result: data.damages.result.map((damage) => ({
+          ...damage,
+          evidence_available: false,
+          evidence: null,
+        })),
+      }
+    : null
+  return { ...data, damages }
+}
+
 // --- Store ------------------------------------------------------------------
 
 export const useInspectionStore = create<InspectionState>()(
@@ -165,16 +184,17 @@ export const useInspectionStore = create<InspectionState>()(
     },
     {
       name: 'rodi-inspection',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => sessionStorage),
+      // La versió 2 elimina també evidències que hagués pogut desar la versió anterior.
+      migrate: (persistedState) =>
+        toPersistedInspectionData({
+          ...initialData(),
+          ...(persistedState as Partial<InspectionData>),
+        }),
       // Només dades; les accions no es persisteixen.
-      partialize: ({ startedAt, vehicle, wheels, damages, damageReview }): InspectionData => ({
-        startedAt,
-        vehicle,
-        wheels,
-        damages,
-        damageReview,
-      }),
+      partialize: ({ startedAt, vehicle, wheels, damages, damageReview }): InspectionData =>
+        toPersistedInspectionData({ startedAt, vehicle, wheels, damages, damageReview }),
     },
   ),
 )
