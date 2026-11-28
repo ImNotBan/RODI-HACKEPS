@@ -8,6 +8,8 @@ import { WHEEL_POSITIONS, type WheelId } from '../../../lib/wheel-positions'
 import type { SceneColors } from './colors'
 import { WHEEL_OUTER_OFFSET, WHEEL_RADIUS } from './model'
 
+const FLASH_MS = 300
+
 interface WheelHotspotProps {
   id: WheelId
   geometry: BufferGeometry
@@ -43,6 +45,18 @@ export function WheelHotspot({
   const side = Math.sign(position.x) || 1
   const processing = status === 'processant' && !reducedMotion
 
+  // Flaix: quan la roda passa de «processant» al seu estat final, s'il·lumina 300 ms amb el seu color.
+  const prevStatus = useRef(status)
+  const flashStart = useRef<number | null>(null)
+  useEffect(() => {
+    const prev = prevStatus.current
+    prevStatus.current = status
+    if (prev === 'processant' && status !== 'processant' && status !== 'pendent' && !reducedMotion) {
+      flashStart.current = performance.now()
+      invalidate()
+    }
+  }, [status, reducedMotion, invalidate])
+
   // Pulsació suau mentre es processa: només aleshores es redibuixa contínuament.
   useEffect(() => {
     if (processing) invalidate()
@@ -61,7 +75,20 @@ export function WheelHotspot({
       const facing = Math.sign(dx) === side || Math.abs(dx) < 0.4
       label.current.style.opacity = facing ? '1' : '0.3'
     }
-    if (!processing || !material.current) return
+    if (!material.current) return
+    if (flashStart.current !== null) {
+      const t = (performance.now() - flashStart.current) / FLASH_MS
+      if (t < 1) {
+        material.current.emissiveIntensity = 0.12 + 1.6 * (1 - t) * (1 - t)
+        invalidate()
+        return
+      }
+      flashStart.current = null
+      material.current.emissiveIntensity = 0.12
+      invalidate()
+      return
+    }
+    if (!processing) return
     material.current.emissiveIntensity = 0.1 + 0.35 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
     invalidate()
   })

@@ -49,6 +49,18 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0.45; }
   }
+
+  /* Moments «wow»: curts i sense bloquejar res. Amb reduced-motion es desactiven. */
+  --animate-reveal: reveal 220ms ease-out both;
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  --animate-scan: scan 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  @keyframes scan {
+    from { top: 0%; }
+    to { top: 100%; }
+  }
 }
 
 @layer base {

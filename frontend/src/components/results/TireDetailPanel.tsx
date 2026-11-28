@@ -54,7 +54,7 @@ export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall,
         <section>
           <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Dades del flanc</p>
           <dl className="grid grid-cols-2 gap-2">
-            {sidewall.map((f) => (
+            {sidewall.map((f, i) => (
               <div
                 key={f.label}
                 className={`min-w-0 rounded-xl border bg-bg-2 px-3 py-2 ${
@@ -63,7 +63,14 @@ export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall,
               >
                 <dt className="truncate text-[11px] text-muted">{f.label}</dt>
                 <dd className="flex items-center gap-1.5 font-mono text-sm">
-                  {f.value ?? '—'}
+                  {/* Quan arriba el valor, apareix un a un (la key reinicia l'animació). */}
+                  <span
+                    key={f.value == null ? 'buit' : 'valor'}
+                    className={f.value == null ? '' : 'animate-reveal motion-reduce:animate-none'}
+                    style={f.value == null ? undefined : { animationDelay: `${i * 60}ms` }}
+                  >
+                    {f.value ?? '—'}
+                  </span>
                   {f.manual && <Pencil className="size-3 text-fg-2" aria-label="Introduït a mà" />}
                 </dd>
               </div>
