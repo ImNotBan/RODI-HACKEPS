@@ -23,7 +23,7 @@ export function Select({ label, options, placeholder = '—', error, className =
           aria-invalid={error ? true : undefined}
           defaultValue=""
           className={`min-h-12 w-full appearance-none rounded-[var(--radius-control)] border bg-bg-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)] pr-10 pl-3.5 text-base text-fg focus:ring-2 focus:outline-none disabled:text-muted ${
-            error ? 'border-crit' : 'border-line-2 focus:border-fg-2 focus:ring-fg-2/20'
+            error ? 'border-crit' : 'border-line-2 focus:border-rodi/70 focus:ring-rodi/20'
           }`}
           {...rest}
         >

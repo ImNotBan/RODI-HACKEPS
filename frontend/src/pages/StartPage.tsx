@@ -89,7 +89,7 @@ export function StartPage() {
         </div>
 
         {/* Il·lustració estàtica: no cal carregar el 3D a la portada */}
-        <div className="stage order-1 h-52 rounded-[20px] p-2 sm:h-72 lg:order-2 lg:h-[460px]" aria-hidden>
+        <div className="stage order-1 h-52 rounded-[var(--radius-stage)] p-2 sm:h-72 lg:order-2 lg:h-[460px]" aria-hidden>
           <Vehicle2D wheels={ILLUSTRATION} showLabels={false} />
         </div>
       </div>

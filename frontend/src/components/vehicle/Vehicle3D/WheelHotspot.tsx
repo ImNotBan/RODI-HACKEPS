@@ -76,6 +76,8 @@ export function WheelHotspot({
       label.current.style.opacity = facing ? '1' : '0.45'
       // A l'altra banda només es veu l'ID: les etiquetes no s'encavalquen sobre el cotxe.
       label.current.dataset.far = String(!facing && !selected)
+      // Distància a la càmera: LabelDeclutter (Scene.tsx) deixa quieta la més propera i aparta les altres.
+      label.current.dataset.dist = String(camera.position.distanceTo(position))
     }
     if (!material.current) return
     if (flashStart.current !== null) {
@@ -143,10 +145,12 @@ export function WheelHotspot({
           <button
             ref={label}
             type="button"
+            data-wheel-label
             onClick={() => onSelect?.(id)}
             aria-label={`${WHEEL_POSITIONS[id].label}: ${STATUS_LABEL[status]}`}
             aria-pressed={selected}
-            className={`group pointer-events-auto flex items-center gap-1.5 rounded-full border py-0.5 pr-0.5 pl-2 data-[far=true]:px-2 data-[far=true]:py-1 shadow-card backdrop-blur-sm transition-opacity duration-200 select-none ${
+            /* before: zona de toc de 44 px com a mínim, sense canviar la mida visible */
+            className={`group pointer-events-auto relative flex items-center gap-1.5 rounded-full border py-0.5 pr-0.5 pl-2 shadow-card backdrop-blur-sm transition-opacity duration-200 select-none before:absolute before:-inset-x-1.5 before:-inset-y-[5px] before:content-[''] data-[far=true]:px-2 data-[far=true]:py-1 ${
               selected ? 'border-rodi/60 bg-bg/85' : 'border-line-2/80 bg-bg/70'
             }`}
           >

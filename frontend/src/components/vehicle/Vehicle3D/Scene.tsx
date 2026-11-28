@@ -105,6 +105,74 @@ function ContextLossWatcher({ onLost }: { onLost: () => void }) {
   return null
 }
 
+/**
+ * Evita que les etiquetes de les rodes s'encavalquin (p. ex. DE i PE a la vista general,
+ * que queden a la mateixa banda). Després de cada fotograma, l'etiqueta més propera a la
+ * càmera es queda al seu lloc i les que la toquen pugen just per sobre. Els marcadors de
+ * danys no es mouen: l'etiqueta que en toca un s'aparta pel costat més curt (amunt o de
+ * costat). Cap etiqueta surt del visor. Només mou etiquetes DOM (translate): el 3D no canvia.
+ */
+type Box = { left: number; right: number; top: number; bottom: number; fixed?: boolean }
+
+function LabelDeclutter({ portal }: { portal: RefObject<HTMLElement> }) {
+  useFrame(() => {
+    const root = portal.current
+    if (!root) return
+    const GAP = 4
+    const bounds = root.getBoundingClientRect()
+    const placed: Box[] = [...root.querySelectorAll<HTMLElement>('[data-damage-marker]')].map((el) => {
+      const r = el.getBoundingClientRect()
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, fixed: true }
+    })
+    const items = [...root.querySelectorAll<HTMLElement>('[data-wheel-label]')]
+      .map((el) => {
+        const sx = Number(el.dataset.sx ?? 0)
+        const sy = Number(el.dataset.sy ?? 0)
+        const r = el.getBoundingClientRect()
+        // Posició sense el desplaçament que ja té aplicat
+        return { el, dist: Number(el.dataset.dist ?? 0), left: r.left - sx, right: r.right - sx, top: r.top - sy, bottom: r.bottom - sy }
+      })
+      .sort((a, b) => a.dist - b.dist)
+
+    for (const it of items) {
+      const box: Box = { left: it.left, right: it.right, top: it.top, bottom: it.bottom }
+      // Dins del visor: l'escena talla el que en surt
+      const inset = 6
+      const clampX =
+        box.right > bounds.right - inset ? bounds.right - inset - box.right : box.left < bounds.left + inset ? bounds.left + inset - box.left : 0
+      box.left += clampX
+      box.right += clampX
+      for (let pass = 0; pass <= placed.length; pass++) {
+        const hit = placed.find(
+          (p) => box.left < p.right + GAP && box.right > p.left - GAP && box.top < p.bottom + GAP && box.bottom > p.top - GAP,
+        )
+        if (!hit) break
+        const moves: [number, number][] = [[0, hit.top - GAP - box.bottom]]
+        if (hit.fixed) {
+          const toRight = hit.right + GAP - box.left
+          const toLeft = hit.left - GAP - box.right
+          if (box.right + toRight <= bounds.right - inset) moves.push([toRight, 0])
+          if (box.left + toLeft >= bounds.left + inset) moves.push([toLeft, 0])
+        }
+        const [dx, dy] = moves.reduce((a, b) => (Math.abs(b[0]) + Math.abs(b[1]) < Math.abs(a[0]) + Math.abs(a[1]) ? b : a))
+        box.left += dx
+        box.right += dx
+        box.top += dy
+        box.bottom += dy
+      }
+      placed.push(box)
+      const sx = Math.round(box.left - it.left)
+      const sy = Math.round(box.top - it.top)
+      if (Number(it.el.dataset.sx ?? 0) !== sx || Number(it.el.dataset.sy ?? 0) !== sy) {
+        it.el.dataset.sx = String(sx)
+        it.el.dataset.sy = String(sy)
+        it.el.style.transform = sx || sy ? `translate(${sx}px, ${sy}px)` : ''
+      }
+    }
+  })
+  return null
+}
+
 function Loading({ portal }: { portal: RefObject<HTMLElement> }) {
   return (
     <Html center portal={portal}>
@@ -160,6 +228,8 @@ export default function Scene({ className = '', onFailure, ...props }: SceneProp
         <InCanvasBoundary onError={() => onFailure('load-error')}>
           <Suspense fallback={<Loading portal={overlayRef} />}>
             <CarModel {...props} reducedMotion={reducedMotion} portal={overlayRef} />
+            {/* Després del model: es subscriu més tard i llegeix les etiquetes ja col·locades */}
+            <LabelDeclutter portal={overlayRef} />
             <ContactShadows position={[0, 0.003, 0]} opacity={0.8} scale={5} blur={2.6} far={1.4} resolution={512} frames={1} color="#000000" />
           </Suspense>
         </InCanvasBoundary>

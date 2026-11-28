@@ -21,10 +21,11 @@ export function DamageMarker({ id, number, position, selected, onSelect, portal 
     <Html position={position} center zIndexRange={[16, 0]} portal={portal}>
       <button
         type="button"
+        data-damage-marker
         onClick={() => onSelect?.(id)}
         aria-label={`Dany ${number}`}
         aria-pressed={selected}
-        className={`pointer-events-auto grid size-8 place-items-center rounded-full border-2 border-bg bg-fg text-sm font-bold text-bg shadow-lg select-none ${
+        className={`pointer-events-auto relative grid size-8 place-items-center rounded-full border-2 border-bg bg-fg text-sm font-bold text-bg shadow-lg select-none before:absolute before:-inset-2 before:rounded-full before:content-[''] ${
           selected ? 'outline-2 outline-offset-2 outline-rodi' : ''
         }`}
       >

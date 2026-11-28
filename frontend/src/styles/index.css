@@ -38,7 +38,7 @@
   --color-line-2: #2c333d;
   --color-fg: #f1f3f6;
   --color-fg-2: #b4bac4;
-  --color-muted: #78808c;
+  --color-muted: #858d99; /* ≥ 4,5:1 sobre totes les superfícies (AA) */
 
   /* Semàfor de l'estat del pneumàtic (FR-05) */
   --color-ok: #22c55e;      /* correcte */
@@ -46,7 +46,7 @@
   --color-change: #ff8a1f;  /* canviar */
   --color-crit: #ff3b3b;    /* crític · il·legal */
   /* Estats sense mesura: neutres, mai groc Rodi */
-  --color-pending: #7e8692; /* pendent */
+  --color-pending: #8a929e; /* pendent · ≥ 4,5:1 sobre les targetes */
   --color-proc: #9fb3c8;    /* processant (amb pulsació, vegeu .animate-soft-pulse) */
 
   /* Visor 3D: carrosseria grafit, vidres més foscos que la carrosseria, fars freds */
@@ -72,8 +72,9 @@
   --tracking-label: 0.14em;
   --tracking-display: 0.01em;
 
-  --radius-card: 16px;
-  --radius-control: 12px;
+  --radius-stage: 20px; /* escenari del visor */
+  --radius-card: 16px; /* targetes, files de llista i missatges */
+  --radius-control: 12px; /* botons i camps */
 
   /* Ombres: vora de llum a dalt (inset) + caiguda suau. Sobre negre, la profunditat ve de la llum. */
   --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px -16px rgb(0 0 0 / 0.7);

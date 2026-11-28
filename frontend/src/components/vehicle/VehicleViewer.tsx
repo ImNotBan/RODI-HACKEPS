@@ -5,8 +5,46 @@ import type { VehicleViewerProps, ViewerMode } from './types'
 
 export type { VehicleViewerProps, DamageMarkerVisual, ViewerMode } from './types'
 
-// El 3D (three + R3F + Drei + model) es carrega a part: el 2D no l'espera.
-const Scene3D = lazy(() => import('./Vehicle3D/Scene'))
+// El 3D (three + R3F + Drei + model, ~1,1 MB) és un bloc a part: l'inici no l'espera.
+const loadScene = () => import('./Vehicle3D/Scene')
+const Scene3D = lazy(loadScene)
+
+/**
+ * Precàrrega en segon pla: quan la pàgina ja ha carregat i el navegador està lliure, es baixa
+ * el bloc del 3D (i el model, que Scene precarrega). Quan s'arriba a Pneumàtics ja hi és.
+ * No es fa amb «estalvi de dades» ni sense WebGL (aleshores es mostra el 2D).
+ */
+function prefetchScene() {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  if (connection?.saveData || !hasWebGL()) return
+  loadScene().catch(() => {
+    /* Si falla, el lazy() ho tornarà a provar en muntar el visor (i SceneBoundary passa al 2D). */
+  })
+}
+if (typeof window !== 'undefined') {
+  const whenIdle = () =>
+    'requestIdleCallback' in window ? window.requestIdleCallback(prefetchScene, { timeout: 4000 }) : setTimeout(prefetchScene, 1500)
+  if (document.readyState === 'complete') whenIdle()
+  else window.addEventListener('load', whenIdle, { once: true })
+}
+
+/** Esquelet amb la silueta del cotxe mentre arriba el bloc del 3D. */
+function ViewerSkeleton() {
+  return (
+    <div role="status" className="absolute inset-0 grid place-items-center">
+      <div className="flex w-[min(68%,300px)] flex-col items-center gap-5">
+        <div aria-hidden className="relative aspect-[2.6/1] w-full">
+          <span className="absolute inset-x-[-12%] bottom-[-16%] h-[34%] rounded-[50%] border border-line-2/70" />
+          <span className="skeleton absolute inset-x-[22%] top-0 h-[42%] !rounded-t-[28px] !rounded-b-none opacity-70" />
+          <span className="skeleton absolute inset-x-0 top-[36%] h-[40%] !rounded-[14px]" />
+          <span className="skeleton absolute bottom-0 left-[13%] aspect-square h-[36%] !rounded-full ring-4 ring-bg" />
+          <span className="skeleton absolute right-[13%] bottom-0 aspect-square h-[36%] !rounded-full ring-4 ring-bg" />
+        </div>
+        <span className="text-xs text-muted">Carregant el visor 3D…</span>
+      </div>
+    </div>
+  )
+}
 
 let webglSupport: boolean | null = null
 function hasWebGL(): boolean {
@@ -74,7 +112,7 @@ export function VehicleViewer({ viewMode, onViewModeChange, onToggleViewMode, ..
     <div className="relative h-full w-full overflow-hidden">
       {show3d ? (
         <SceneBoundary fallback={view2d} onError={fallBack}>
-          <Suspense fallback={view2d}>
+          <Suspense fallback={<ViewerSkeleton />}>
             <Scene3D {...props} onFailure={fallBack} />
           </Suspense>
         </SceneBoundary>
@@ -87,7 +125,7 @@ export function VehicleViewer({ viewMode, onViewModeChange, onToggleViewMode, ..
           type="button"
           onClick={toggle}
           aria-label={show3d ? 'Canviar a la vista simple 2D' : 'Canviar a la vista 3D'}
-          className="absolute right-1 bottom-1 z-10 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line-2 bg-surface/90 px-3 text-xs font-semibold text-fg-2 backdrop-blur hover:text-fg"
+          className="absolute right-1 bottom-1 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line-2 bg-surface/90 px-3.5 text-xs font-semibold text-fg-2 backdrop-blur transition-colors duration-150 hover:text-fg"
         >
           {show3d ? <Square className="size-3.5" aria-hidden /> : <Box className="size-3.5" aria-hidden />}
           {show3d ? '2D' : '3D'}

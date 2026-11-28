@@ -298,7 +298,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
           </div>
           <div>
             <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Data</dt>
-            <dd className="font-mono font-medium tabular-nums">{formatDate(inspection?.created_at)}</dd>
+            <dd className="font-mono font-medium whitespace-nowrap tabular-nums">{formatDate(inspection?.created_at)}</dd>
           </div>
         </dl>
       </header>

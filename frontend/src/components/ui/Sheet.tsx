@@ -106,7 +106,7 @@ export function Sheet({ open, onClose, title, aside, children, footer }: SheetPr
             type="button"
             onClick={onClose}
             aria-label="Tancar"
-            className="grid size-10 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-surface-2"
+            className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-fg-2 transition-colors duration-150 hover:bg-surface-2 hover:text-fg"
           >
             <X className="size-5" aria-hidden />
           </button>

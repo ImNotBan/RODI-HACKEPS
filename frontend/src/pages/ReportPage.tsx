@@ -56,11 +56,11 @@ export function ReportPage() {
       primary={
         doc === 'client' ? (
           <Button variant="primary" size="lg" icon={<ClipboardList className="size-5" aria-hidden />} onClick={() => setDoc('taller')}>
-            Fitxa del taller
+            Veure fitxa del taller
           </Button>
         ) : (
           <Button variant="primary" size="lg" icon={<FileText className="size-5" aria-hidden />} onClick={() => setDoc('client')}>
-            Informe del client
+            Veure informe del client
           </Button>
         )
       }

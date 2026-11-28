@@ -172,10 +172,20 @@ export function Vehicle2D({
                   onSelectDamage?.(d.id)
                 }
               }}
-              className="cursor-pointer outline-none"
+              className="cursor-pointer outline-none [&:focus-visible>.ring]:opacity-100"
             >
               <circle cx={cx} cy={cy} r={14} fill="transparent" />
-              {selected && <circle cx={cx} cy={cy} r={11} fill="none" stroke="var(--color-rodi)" strokeWidth={1.8} />}
+              {/* Anell groc: seleccionat, o focus de teclat */}
+              <circle
+                className="ring"
+                cx={cx}
+                cy={cy}
+                r={11}
+                fill="none"
+                stroke="var(--color-rodi)"
+                strokeWidth={1.8}
+                opacity={selected ? 1 : 0}
+              />
               <circle cx={cx} cy={cy} r={8} fill="var(--color-fg)" stroke="var(--color-bg)" strokeWidth={1.5} />
               <text x={cx} y={cy + 3.4} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--color-bg)" fontFamily="var(--font-sans)">
                 {d.number}

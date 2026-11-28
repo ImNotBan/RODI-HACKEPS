@@ -81,7 +81,7 @@ export function ReviewPage() {
           onClick={() => navigate(ROUTES.report)}
           disabled={!canGenerate}
         >
-          Generar informe
+          {queue.busy ? 'Esperant les anàlisis…' : 'Generar informe'}
         </Button>
       }
       secondary={
@@ -92,8 +92,8 @@ export function ReviewPage() {
         ) : undefined
       }
     >
-      <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-        <div className="stage h-[320px] rounded-[20px] p-1.5 sm:h-[400px] lg:h-[540px]">
+      <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+        <div className="stage h-[320px] rounded-[var(--radius-stage)] p-1.5 sm:h-[400px] lg:h-[540px]">
           <VehicleViewer
             wheels={wheels}
             damages={damages.markers}
@@ -173,7 +173,7 @@ export function ReviewPage() {
                 <button
                   type="button"
                   onClick={() => selectWheel(id)}
-                  className={`panel flex min-h-13 w-full items-center gap-3 rounded-[14px] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
+                  className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
                     wheel === id ? '!border-rodi/70' : ''
                   }`}
                 >

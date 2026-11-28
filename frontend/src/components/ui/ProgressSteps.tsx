@@ -55,7 +55,7 @@ export function ProgressSteps({ steps, current, orientation = 'horizontal' }: Pr
               }`}
             />
             <span
-              className={`mt-1.5 block truncate text-[11px] font-medium ${
+              className={`mt-1.5 block truncate text-center text-[11px] font-medium ${
                 on ? 'text-fg' : done ? 'text-fg-2' : 'text-muted'
               }`}
             >

@@ -2,7 +2,8 @@
 
 const MM = new Intl.NumberFormat('ca', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const PCT = new Intl.NumberFormat('ca', { style: 'percent', maximumFractionDigits: 0 })
-const DATE = new Intl.DateTimeFormat('ca', { day: 'numeric', month: 'long', year: 'numeric' })
+// Data numèrica («28/11/2026»): cap en una línia a la capçalera de l'informe a 390 px.
+const DATE = new Intl.DateTimeFormat('ca', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 export const DASH = '—'
 

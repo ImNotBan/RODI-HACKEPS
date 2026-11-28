@@ -55,7 +55,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
     <div className="flex min-h-dvh w-full lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       {/* Rail lateral (ordinador) */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-gradient-to-b from-bg-2 to-bg p-5 lg:flex">
-        <Link to="/" className="block">
+        <Link to="/" className="flex min-h-11 items-center rounded-lg" aria-label="Rodi Vision · inici">
           <Brand />
         </Link>
         {def.step >= 0 && <ProgressSteps steps={STEPS} current={def.step} orientation="vertical" />}

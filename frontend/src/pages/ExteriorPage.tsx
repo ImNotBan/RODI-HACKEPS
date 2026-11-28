@@ -54,20 +54,31 @@ export function ExteriorPage() {
   const job = damages.job
   const error = job?.status === 'error' ? errorMessage(job.error) : null
 
-  const primary = video.recording ? (
-    <Button variant="primary" size="lg" icon={<Square className="size-4 fill-current" aria-hidden />} onClick={video.stopRecording}>
-      Aturar · {formatClock(video.elapsedMs)}
-    </Button>
-  ) : (
-    <Button
-      variant="primary"
-      size="lg"
-      icon={<Circle className="size-4 fill-current" aria-hidden />}
-      onClick={() => (video.canRecordInApp ? void video.startRecording() : video.openNativeRecorder())}
-    >
-      {damages.analyzed || job ? 'Repetir volta' : 'Gravar volta'}
-    </Button>
-  )
+  // Amb el vídeo ja enviat, el pas següent és la revisió: passa a ser l'acció principal.
+  const hasVideo = damages.analyzed || Boolean(job)
+  const record = () => (video.canRecordInApp ? void video.startRecording() : video.openNativeRecorder())
+  const recordIcon = <Circle className="size-4 fill-current" aria-hidden />
+
+  let primary
+  if (video.recording) {
+    primary = (
+      <Button variant="primary" size="lg" icon={<Square className="size-4 fill-current" aria-hidden />} onClick={video.stopRecording}>
+        Aturar gravació · {formatClock(video.elapsedMs)}
+      </Button>
+    )
+  } else if (hasVideo) {
+    primary = (
+      <Button variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />} onClick={() => navigate(ROUTES.review)}>
+        Continuar a la revisió
+      </Button>
+    )
+  } else {
+    primary = (
+      <Button variant="primary" size="lg" icon={recordIcon} onClick={record}>
+        Gravar volta
+      </Button>
+    )
+  }
 
   const review = (id: string, status: 'confirmed' | 'discarded') => {
     setDamageReview(id, status)
@@ -80,7 +91,7 @@ export function ExteriorPage() {
     damageList = (
       <ul className="flex flex-col gap-2" aria-hidden>
         {[0, 1].map((i) => (
-          <li key={i} className="panel flex min-h-14 items-center gap-3 rounded-[14px] px-3">
+          <li key={i} className="panel flex min-h-14 items-center gap-3 rounded-[var(--radius-card)] px-3">
             <span className="skeleton size-7 shrink-0 !rounded-full" />
             <span className="flex flex-1 flex-col gap-1.5">
               <span className="skeleton h-3 w-2/3" />
@@ -112,7 +123,7 @@ export function ExteriorPage() {
             <button
               type="button"
               onClick={() => selectDamage(item.damage.id)}
-              className={`panel flex min-h-14 w-full items-center gap-3 rounded-[14px] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
+              className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
                 selected === item.damage.id ? '!border-rodi/70' : ''
               }`}
             >
@@ -140,26 +151,34 @@ export function ExteriorPage() {
       primary={primary}
       secondary={
         <>
+          {hasVideo && !video.recording && (
+            <Button variant="secondary" icon={recordIcon} onClick={record} className="whitespace-nowrap">
+              Repetir volta
+            </Button>
+          )}
           <Button
             variant="secondary"
             icon={<Upload className="size-4" aria-hidden />}
             onClick={video.openGallery}
             disabled={video.recording}
+            className="whitespace-nowrap"
           >
             Carregar vídeo
           </Button>
-          <Button variant="ghost" icon={<ArrowRight className="size-4" aria-hidden />} onClick={() => navigate(ROUTES.review)}>
-            Revisió
-          </Button>
+          {!hasVideo && !video.recording && (
+            <Button variant="ghost" onClick={() => navigate(ROUTES.review)} className="whitespace-nowrap">
+              Ometre la volta
+            </Button>
+          )}
         </>
       }
     >
       <input {...video.nativeInputProps} />
       <input {...video.galleryInputProps} />
 
-      <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+      <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
         <div className="flex flex-col gap-3">
-          <div className="stage relative h-[320px] overflow-hidden rounded-[20px] p-1.5 sm:h-[400px] lg:h-[520px]">
+          <div className="stage relative h-[320px] overflow-hidden rounded-[var(--radius-stage)] p-1.5 sm:h-[400px] lg:h-[520px]">
             {video.recording ? (
               <video
                 ref={video.liveVideoRef}
