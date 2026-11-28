@@ -14,7 +14,7 @@ export function Select({ label, options, placeholder = '—', error, className =
   const selectId = id ?? autoId
   return (
     <div className={className}>
-      <label htmlFor={selectId} className="mb-1.5 block text-xs font-semibold text-fg-2">
+      <label htmlFor={selectId} className="label-caps mb-1.5 block !text-fg-2">
         {label}
       </label>
       <div className="relative">
@@ -22,7 +22,7 @@ export function Select({ label, options, placeholder = '—', error, className =
           id={selectId}
           aria-invalid={error ? true : undefined}
           defaultValue=""
-          className={`min-h-12 w-full appearance-none rounded-xl border bg-bg-2 pr-10 pl-3.5 text-base text-fg focus:ring-2 focus:outline-none disabled:text-muted ${
+          className={`min-h-12 w-full appearance-none rounded-[var(--radius-control)] border bg-bg-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)] pr-10 pl-3.5 text-base text-fg focus:ring-2 focus:outline-none disabled:text-muted ${
             error ? 'border-crit' : 'border-line-2 focus:border-fg-2 focus:ring-fg-2/20'
           }`}
           {...rest}

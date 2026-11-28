@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
-import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import { MathUtils, PerspectiveCamera, Spherical, Vector3 } from 'three'
 import { OVERVIEW_POSITION, OVERVIEW_TARGET } from './model'
 
 /** El que necessitem dels OrbitControls de Drei (makeDefault). */
@@ -18,7 +18,13 @@ interface CameraRigProps {
 }
 
 /** Radi d'una esfera que conté el cotxe i la plataforma, amb marge. */
-const FRAME_RADIUS = 1.9
+const FRAME_RADIUS = 1.75
+
+/** Durada de la transició de càmera (per sota dels 300 ms de les animacions de la interfície). */
+const DURATION_MS = 280
+
+/** Accelera i frena: el moviment comença i acaba suau. */
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
 /** Distància perquè l'esfera càpiga sencera, sigui el visor ample o alt. */
 function fitDistance(camera: PerspectiveCamera, aspect: number) {
@@ -27,16 +33,27 @@ function fitDistance(camera: PerspectiveCamera, aspect: number) {
   return FRAME_RADIUS / Math.sin(Math.min(vfov, hfov) / 2)
 }
 
+interface Tween {
+  pos: Vector3
+  target: Vector3
+  /** Punt de partida (s'omple al primer fotograma de la transició). */
+  from: { target: Vector3; offset: Spherical } | null
+  to: Spherical
+  start: number
+}
+
 /**
  * Enquadra el cotxe segons la proporció del visor, enfoca la roda seleccionada i torna a la
- * vista general quan es desselecciona. Si l'usuari gira el cotxe, l'animació s'atura.
+ * vista general quan es desselecciona. La càmera fa un arc al voltant del cotxe (coordenades
+ * esfèriques) en 280 ms; amb prefers-reduced-motion salta directament. Si l'usuari gira el
+ * cotxe, la transició s'atura.
  */
 export function CameraRig({ focus, reducedMotion }: CameraRigProps) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const controls = useThree((s) => s.controls) as unknown as OrbitLike | null
   const invalidate = useThree((s) => s.invalidate)
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height))
-  const goal = useRef<{ pos: Vector3; target: Vector3 } | null>(null)
+  const tween = useRef<Tween | null>(null)
   const snap = useRef(true) // la primera vegada, sense animació
 
   const fx = focus?.x
@@ -44,45 +61,72 @@ export function CameraRig({ focus, reducedMotion }: CameraRigProps) {
   const fz = focus?.z
 
   useEffect(() => {
-    const target = new Vector3(...OVERVIEW_TARGET)
-    const dir = new Vector3(...OVERVIEW_POSITION).sub(target).normalize()
-    const dist = fitDistance(camera, aspect)
+    let pos: Vector3
+    let target: Vector3
     if (fx === undefined || fy === undefined || fz === undefined) {
-      goal.current = { pos: target.clone().addScaledVector(dir, dist), target }
+      target = new Vector3(...OVERVIEW_TARGET)
+      const dir = new Vector3(...OVERVIEW_POSITION).sub(target).normalize()
+      pos = target.clone().addScaledVector(dir, fitDistance(camera, aspect))
     } else {
       const side = Math.sign(fx) || 1
       const front = Math.sign(fz) || 1
       const wheelDir = new Vector3(side * 1.4, 0.75, front * 1).normalize()
-      goal.current = {
-        pos: new Vector3(fx, fy, fz).addScaledVector(wheelDir, Math.max(2.6, dist * 0.5)),
-        target: new Vector3(fx * 0.5, 0.35, fz * 0.7),
-      }
+      pos = new Vector3(fx, fy, fz).addScaledVector(wheelDir, Math.max(2.6, fitDistance(camera, aspect) * 0.5))
+      target = new Vector3(fx * 0.5, 0.35, fz * 0.7)
     }
+    tween.current = { pos, target, from: null, to: new Spherical().setFromVector3(pos.clone().sub(target)), start: 0 }
     invalidate()
   }, [fx, fy, fz, aspect, camera, invalidate])
 
   useEffect(() => {
     if (!controls) return
     const stop = () => {
-      goal.current = null
+      tween.current = null
     }
     controls.addEventListener('start', stop)
     return () => controls.removeEventListener('start', stop)
   }, [controls])
 
-  useFrame((_, delta) => {
-    const g = goal.current
-    if (!g || !controls) return
-    const k = reducedMotion || snap.current ? 1 : 1 - Math.exp(-delta * 5)
-    snap.current = false
-    camera.position.lerp(g.pos, k)
-    controls.target.lerp(g.target, k)
-    controls.update()
-    if (camera.position.distanceTo(g.pos) < 0.005 && controls.target.distanceTo(g.target) < 0.005) {
-      goal.current = null
-    } else {
+  useFrame(() => {
+    const tw = tween.current
+    if (!tw || !controls) return
+
+    if (reducedMotion || snap.current) {
+      snap.current = false
+      camera.position.copy(tw.pos)
+      controls.target.copy(tw.target)
+      controls.update()
+      tween.current = null
       invalidate()
+      return
     }
+
+    const now = performance.now()
+    if (!tw.from) {
+      tw.from = {
+        target: controls.target.clone(),
+        offset: new Spherical().setFromVector3(camera.position.clone().sub(controls.target)),
+      }
+      tw.start = now
+      // Gir pel camí curt
+      const dTheta = tw.to.theta - tw.from.offset.theta
+      tw.to.theta -= Math.round(dTheta / (2 * Math.PI)) * 2 * Math.PI
+    }
+
+    const t = Math.min(1, (now - tw.start) / DURATION_MS)
+    const k = easeInOutCubic(t)
+    const { target: ft, offset: fo } = tw.from
+    controls.target.lerpVectors(ft, tw.target, k)
+    const s = new Spherical(
+      MathUtils.lerp(fo.radius, tw.to.radius, k),
+      MathUtils.lerp(fo.phi, tw.to.phi, k),
+      MathUtils.lerp(fo.theta, tw.to.theta, k),
+    )
+    camera.position.setFromSpherical(s).add(controls.target)
+    controls.update()
+
+    if (t >= 1) tween.current = null
+    invalidate()
   })
 
   return null

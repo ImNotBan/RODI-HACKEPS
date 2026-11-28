@@ -52,12 +52,12 @@ export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall,
         <TreadZones zones={zones} />
 
         <section>
-          <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Dades del flanc</p>
+          <p className="label-caps mb-2">Dades del flanc</p>
           <dl className="grid grid-cols-2 gap-2">
             {sidewall.map((f, i) => (
               <div
                 key={f.label}
-                className={`min-w-0 rounded-xl border bg-bg-2 px-3 py-2 ${
+                className={`min-w-0 rounded-xl border bg-bg-2 px-3 py-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)] ${
                   f.lowConfidence ? 'border-change' : 'border-line'
                 }`}
               >
@@ -79,7 +79,7 @@ export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall,
         </section>
 
         <section>
-          <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Evidència</p>
+          <p className="label-caps mb-2">Evidència</p>
           <div className="grid grid-cols-2 gap-2">
             <EvidencePlaceholder label="Flanc · sense foto" />
             <EvidencePlaceholder label="Dibuix · sense foto" />

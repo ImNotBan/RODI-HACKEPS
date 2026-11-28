@@ -6,7 +6,7 @@ import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { StatusBadge } from '../components/ui/StatusBadge'
-import { STATUS_LABEL, type VisualStatus } from '../components/ui/status'
+import { STATUS_COLOR, STATUS_LABEL, type VisualStatus } from '../components/ui/status'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { TireDetailPanel } from '../components/results/TireDetailPanel'
 import { DamageDetailPanel } from '../components/results/DamageDetailPanel'
@@ -93,7 +93,7 @@ export function ReviewPage() {
       }
     >
       <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-        <div className="h-[320px] rounded-2xl border border-line bg-bg-2 p-3 sm:h-[400px] lg:h-[540px]">
+        <div className="stage h-[320px] rounded-[20px] p-1.5 sm:h-[400px] lg:h-[540px]">
           <VehicleViewer
             wheels={wheels}
             damages={damages.markers}
@@ -110,9 +110,12 @@ export function ReviewPage() {
         <div className="flex flex-col gap-3">
           {missing.length > 0 && (
             <Card heading="Abans de l'informe">
-              <ul className="list-inside list-disc space-y-1 text-sm text-fg-2">
+              <ul className="flex flex-col gap-1.5 text-sm text-fg-2">
                 {missing.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item} className="flex items-start gap-2.5">
+                    <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-muted" aria-hidden />
+                    {item}
+                  </li>
                 ))}
               </ul>
             </Card>
@@ -120,11 +123,23 @@ export function ReviewPage() {
           <Card heading="Pneumàtics">
             <dl className="grid grid-cols-2 gap-2">
               {SEMAPHORE.map((s) => (
-                <div key={s} className="flex items-center justify-between gap-2 rounded-lg bg-bg-2 px-2.5 py-2">
-                  <dt>
+                <div
+                  key={s}
+                  className="relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border border-line bg-bg-2 py-2 pr-3 pl-2.5 shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)]"
+                >
+                  {/* Filet del color de l'estat, encès només si alguna roda hi és */}
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-2 left-0 w-[2px] rounded-full"
+                    style={{ background: counts[s] > 0 ? STATUS_COLOR[s] : 'var(--color-line-2)' }}
+                  />
+                  <dt className="min-w-0">
                     <StatusBadge status={s} size="sm" />
                   </dt>
-                  <dd className="font-display text-xl font-semibold" aria-label={`${STATUS_LABEL[s]}: ${counts[s]}`}>
+                  <dd
+                    className={`num text-[22px] leading-7 font-medium ${counts[s] > 0 ? 'text-fg' : 'text-muted'}`}
+                    aria-label={`${STATUS_LABEL[s]}: ${counts[s]}`}
+                  >
                     {counts[s]}
                   </dd>
                 </div>
@@ -132,8 +147,10 @@ export function ReviewPage() {
             </dl>
           </Card>
           <Card heading="Danys">
-            <p className="font-display text-3xl font-semibold">{damages.analyzed ? damages.items.length : '—'}</p>
-            <p className="text-xs text-muted">
+            <p className={`num text-[28px] leading-8 font-medium ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
+              {damages.analyzed ? damages.items.length : '—'}
+            </p>
+            <p className="mt-1 text-xs text-muted">
               {damages.analyzed
                 ? `Detectats · ${workshop.damages.confirmedIds.length} confirmats${
                     workshop.damages.discardedCount ? ` · ${workshop.damages.discardedCount} descartats` : ''
@@ -156,12 +173,18 @@ export function ReviewPage() {
                 <button
                   type="button"
                   onClick={() => selectWheel(id)}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl border bg-surface px-3 text-left hover:bg-surface-2 ${
-                    wheel === id ? 'border-rodi' : 'border-line'
+                  className={`panel flex min-h-13 w-full items-center gap-3 rounded-[14px] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
+                    wheel === id ? '!border-rodi/70' : ''
                   }`}
                 >
-                  <span className="w-7 font-mono text-sm font-bold">{id}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm">{WHEEL_POSITIONS[id].label}</span>
+                  <span
+                    className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold ${
+                      wheel === id ? 'border-rodi/50 bg-rodi-dim text-rodi' : 'border-line-2 bg-bg-2 text-fg'
+                    }`}
+                  >
+                    {id}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{WHEEL_POSITIONS[id].label}</span>
                   {views[id].tire.tread.source === 'manual' || views[id].tire.sidewall.source === 'manual' ? (
                     <Pencil className="size-3.5 text-fg-2" aria-label="Amb dades introduïdes a mà" />
                   ) : null}

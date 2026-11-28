@@ -15,10 +15,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT: Record<Variant, string> = {
-  // Groc Rodi: només per a l'acció principal de cada pantalla.
-  primary: 'bg-rodi text-rodi-ink hover:brightness-105 active:brightness-95',
-  secondary: 'bg-surface-2 text-fg border border-line-2 hover:bg-surface-3',
-  ghost: 'bg-transparent text-fg-2 hover:text-fg hover:bg-surface-2',
+  // Groc Rodi: només per a l'acció principal de cada pantalla. Deshabilitat: neutre, mai groc apagat.
+  primary:
+    'bg-rodi text-rodi-ink shadow-primary hover:brightness-105 active:brightness-95 disabled:bg-surface-3 disabled:text-muted disabled:shadow-none',
+  secondary:
+    'panel text-fg hover:border-line-2 hover:brightness-110 disabled:opacity-40',
+  ghost: 'bg-transparent text-fg-2 hover:text-fg hover:bg-surface-2 disabled:opacity-40',
 }
 
 const PENDING = 'cursor-not-allowed border border-dashed border-line-2 bg-transparent text-muted'
@@ -41,15 +43,15 @@ export function Button({
       type={type}
       disabled={pending || disabled}
       title={pending ? (title ?? 'Pendent de connectar') : title}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition select-none ${
-        pending ? PENDING : `disabled:cursor-not-allowed disabled:opacity-40 ${VARIANT[variant]}`
-      } ${size === 'lg' ? 'min-h-14 px-5 text-base' : 'min-h-11 px-4 text-sm'} ${block ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold tracking-[-0.005em] transition-[transform,filter,background-color,border-color,color] duration-150 ease-out select-none enabled:active:scale-[0.98] ${
+        pending ? PENDING : `disabled:cursor-not-allowed ${VARIANT[variant]}`
+      } ${size === 'lg' ? 'min-h-14 px-5 text-[15px]' : 'min-h-11 px-4 text-sm'} ${block ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {icon}
       {children}
       {pending && (
-        <span className="rounded-full border border-line-2 px-1.5 py-px text-[10px] font-semibold tracking-wide uppercase">
+        <span className="rounded-full border border-line-2 px-1.5 py-px text-2xs font-semibold tracking-wide uppercase">
           Pendent
         </span>
       )}

@@ -26,11 +26,17 @@ function Brand({ size = 'md' }: { size?: 'md' | 'lg' }) {
 }
 
 /** Etiqueta visible: aquest prototip no mostra dades reals. */
-function PrototypeTag() {
+function PrototypeTag({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-line-2 px-2 py-0.5 text-[10px] font-medium text-muted">
+    <span className="inline-flex items-center gap-1 rounded-full border border-line-2 bg-surface/60 px-2 py-0.5 text-2xs font-medium whitespace-nowrap text-muted">
       <FlaskConical className="size-3" aria-hidden />
-      Prototip · sense dades
+      {compact ? (
+        <>
+          Prototip<span className="sr-only"> · sense dades</span>
+        </>
+      ) : (
+        'Prototip · sense dades'
+      )}
     </span>
   )
 }
@@ -48,7 +54,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
   return (
     <div className="flex min-h-dvh w-full lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       {/* Rail lateral (ordinador) */}
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-bg-2 p-5 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-gradient-to-b from-bg-2 to-bg p-5 lg:flex">
         <Link to="/" className="block">
           <Brand />
         </Link>
@@ -60,7 +66,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         {/* Capçalera */}
-        <header className="sticky top-0 z-20 border-b border-line bg-bg/90 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:static lg:border-b-0 lg:bg-transparent lg:px-8 lg:pt-6">
+        <header className="glass sticky top-0 z-20 border-b border-line/80 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:static lg:border-b-0 lg:bg-transparent lg:px-8 lg:pt-6">
           <div className="flex min-h-11 items-center gap-2">
             {back ? (
               <Link
@@ -76,14 +82,15 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
               </span>
             )}
             {route !== 'start' && (
-              <h1 className="min-w-0 flex-1 truncate font-display text-xl font-semibold tracking-wide lg:text-3xl">
+              <h1 className="min-w-0 flex-1 truncate font-display text-[24px] leading-7 font-semibold lg:text-[34px] lg:leading-10">
                 {heading}
               </h1>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {headerAside}
               <span className="lg:hidden">
-                <PrototypeTag />
+                {/* A les pantalles interiors el títol té prioritat: l'etiqueta queda curta */}
+                <PrototypeTag compact={route !== 'start'} />
               </span>
             </div>
           </div>
@@ -94,11 +101,12 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
           )}
         </header>
 
-        <main className="flex-1 px-4 py-4 lg:px-8 lg:py-2">{children}</main>
+        {/* Cada pantalla munta el seu AppShell: l'entrada (240 ms) fa de transició entre pantalles */}
+        <main className="min-w-0 flex-1 animate-page-in px-4 py-4 lg:px-8 lg:py-2">{children}</main>
 
         {/* Zona del botó principal */}
         {hasActions && (
-          <footer className="no-print sticky bottom-0 z-20 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:px-8 lg:pb-5">
+          <footer className="glass no-print sticky bottom-0 z-20 border-t border-line/80 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:px-8 lg:pb-5">
             {/* Mòbil: el botó principal queda a baix de tot, a l'abast del polze */}
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-end">
               {secondary && (

@@ -73,7 +73,9 @@ export function WheelHotspot({
     if (label.current) {
       const dx = camera.position.x - position.x
       const facing = Math.sign(dx) === side || Math.abs(dx) < 0.4
-      label.current.style.opacity = facing ? '1' : '0.3'
+      label.current.style.opacity = facing ? '1' : '0.45'
+      // A l'altra banda només es veu l'ID: les etiquetes no s'encavalquen sobre el cotxe.
+      label.current.dataset.far = String(!facing && !selected)
     }
     if (!material.current) return
     if (flashStart.current !== null) {
@@ -144,10 +146,14 @@ export function WheelHotspot({
             onClick={() => onSelect?.(id)}
             aria-label={`${WHEEL_POSITIONS[id].label}: ${STATUS_LABEL[status]}`}
             aria-pressed={selected}
-            className={`pointer-events-auto flex flex-col items-center gap-1 rounded-lg p-1 transition-opacity select-none ${selected ? 'bg-rodi-dim' : 'bg-bg/60'}`}
+            className={`group pointer-events-auto flex items-center gap-1.5 rounded-full border py-0.5 pr-0.5 pl-2 data-[far=true]:px-2 data-[far=true]:py-1 shadow-card backdrop-blur-sm transition-opacity duration-200 select-none ${
+              selected ? 'border-rodi/60 bg-bg/85' : 'border-line-2/80 bg-bg/70'
+            }`}
           >
-            <span className={`font-mono text-xs font-bold ${selected ? 'text-rodi' : 'text-fg'}`}>{id}</span>
-            <StatusBadge status={status} size="sm" />
+            <span className={`font-mono text-[11px] font-bold ${selected ? 'text-rodi' : 'text-fg'}`}>{id}</span>
+            <span className="group-data-[far=true]:hidden">
+              <StatusBadge status={status} size="sm" />
+            </span>
           </button>
         </Html>
       )}

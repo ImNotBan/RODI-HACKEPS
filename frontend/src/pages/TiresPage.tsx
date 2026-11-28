@@ -45,7 +45,11 @@ export function TiresPage() {
   return (
     <AppShell
       route="tires"
-      headerAside={<span className="font-mono text-sm text-fg-2">{done}/4</span>}
+      headerAside={
+        <span className="num text-sm text-fg-2">
+          <span className="text-fg">{done}</span>/4
+        </span>
+      }
       primary={
         next ? (
           <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={() => goCapture(next)}>
@@ -60,7 +64,7 @@ export function TiresPage() {
     >
       <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         <div className="flex flex-col gap-3">
-          <div className="h-[300px] rounded-2xl border border-line bg-bg-2 p-3 sm:h-[380px] lg:h-[520px]">
+          <div className="stage h-[320px] rounded-[20px] p-1.5 sm:h-[400px] lg:h-[520px]">
             <VehicleViewer
               wheels={wheels}
               selectedWheel={selected}
@@ -71,12 +75,19 @@ export function TiresPage() {
             />
           </div>
           <div>
-            <div className="mb-1 flex justify-between text-xs text-fg-2">
-              <span>Rodes capturades</span>
-              <span className="font-mono">{done}/4</span>
+            <div className="mb-1.5 flex items-baseline justify-between">
+              <span className="label-caps">Rodes capturades</span>
+              <span className="num text-xs text-fg-2">
+                <span className="text-fg">{done}</span>/4
+              </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-line-2">
-              <div className="h-full rounded-full bg-fg-2" style={{ width: `${(done / 4) * 100}%` }} />
+            <div className="grid grid-cols-4 gap-1" aria-hidden>
+              {[0, 1, 2, 3].map((i) => (
+                <span
+                  key={i}
+                  className={`h-[3px] rounded-full transition-colors duration-200 ${i < done ? 'bg-fg-2' : 'bg-line-2'}`}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -85,13 +96,13 @@ export function TiresPage() {
           <Card heading="Següent" highlight>
             {next ? (
               <>
-                <p className="font-display text-2xl font-semibold">{WHEEL_POSITIONS[next].label}</p>
-                <p className="text-sm text-fg-2">Flanc i banda de rodament</p>
+                <p className="font-display text-[30px] leading-8 font-semibold">{WHEEL_POSITIONS[next].label}</p>
+                <p className="mt-1 text-sm text-fg-2">Flanc i banda de rodament</p>
               </>
             ) : (
               <>
-                <p className="font-display text-2xl font-semibold">Carrosseria 360°</p>
-                <p className="text-sm text-fg-2">Les quatre rodes estan capturades</p>
+                <p className="font-display text-[30px] leading-8 font-semibold">Carrosseria 360°</p>
+                <p className="mt-1 text-sm text-fg-2">Les quatre rodes estan capturades</p>
               </>
             )}
           </Card>
@@ -104,17 +115,23 @@ export function TiresPage() {
                   <button
                     type="button"
                     onClick={() => selectWheel(id)}
-                    className={`flex min-h-14 w-full items-center gap-3 rounded-xl border bg-surface px-3 text-left hover:bg-surface-2 ${
-                      selected === id ? 'border-rodi' : error ? 'border-crit' : 'border-line'
+                    className={`panel flex min-h-14 w-full items-center gap-3 rounded-[14px] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
+                      selected === id ? '!border-rodi/70' : error ? '!border-crit/70' : ''
                     }`}
                   >
-                    <span className="w-7 font-mono text-sm font-bold">{id}</span>
+                    <span
+                      className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold ${
+                        selected === id ? 'border-rodi/50 bg-rodi-dim text-rodi' : 'border-line-2 bg-bg-2 text-fg'
+                      }`}
+                    >
+                      {id}
+                    </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm">{WHEEL_POSITIONS[id].label}</span>
+                      <span className="block truncate text-sm font-medium">{WHEEL_POSITIONS[id].label}</span>
                       {error && <span className="block truncate text-xs text-crit">Error d'anàlisi</span>}
                     </span>
                     <StatusBadge status={wheels[id]} size="sm" />
-                    <ChevronRight className="size-4 text-muted" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </button>
                 </li>
               )
@@ -148,7 +165,7 @@ export function TiresPage() {
               Introduir a mà
             </Button>
             <Button variant="primary" icon={<Camera className="size-4" aria-hidden />} onClick={() => selected && goCapture(selected)}>
-              Capturar aquesta roda
+              Capturar
             </Button>
           </div>
         }

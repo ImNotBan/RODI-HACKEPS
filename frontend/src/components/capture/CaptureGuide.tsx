@@ -64,15 +64,15 @@ export function CaptureGuide({ mode, hint, children, className = '' }: CaptureGu
           </g>
         ) : (
           <g>
-            <rect x={45} y={70} width={210} height={260} rx={10} fill="white" fillOpacity={0.06} stroke="white" strokeWidth={2} strokeDasharray="7 5" />
-            <line x1={115} y1={70} x2={115} y2={330} stroke="white" strokeOpacity={0.55} strokeDasharray="4 5" />
-            <line x1={185} y1={70} x2={185} y2={330} stroke="white" strokeOpacity={0.55} strokeDasharray="4 5" />
+            <rect x={45} y={56} width={210} height={236} rx={10} fill="white" fillOpacity={0.06} stroke="white" strokeWidth={2} strokeDasharray="7 5" />
+            <line x1={115} y1={56} x2={115} y2={292} stroke="white" strokeOpacity={0.55} strokeDasharray="4 5" />
+            <line x1={185} y1={56} x2={185} y2={292} stroke="white" strokeOpacity={0.55} strokeDasharray="4 5" />
             {[
               ['Interior', 80],
               ['Centre', 150],
               ['Exterior', 220],
             ].map(([t, x]) => (
-              <text key={t} x={x} y={352} textAnchor="middle" fill="white" fontSize={12} fontWeight={600}>
+              <text key={t} x={x} y={312} textAnchor="middle" fill="white" fontSize={12} fontWeight={600}>
                 {t}
               </text>
             ))}

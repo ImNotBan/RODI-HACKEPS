@@ -49,9 +49,13 @@ export function ProgressSteps({ steps, current, orientation = 'horizontal' }: Pr
         const on = i === current
         return (
           <li key={s} aria-current={on ? 'step' : undefined} className="min-w-0">
-            <span className={`block h-1 rounded-full ${on ? 'bg-rodi' : done ? 'bg-fg-2' : 'bg-line-2'}`} />
             <span
-              className={`mt-1 block truncate text-[10px] font-medium ${
+              className={`block h-[3px] rounded-full transition-colors duration-200 ${
+                on ? 'bg-rodi shadow-[0_0_10px_rgb(255_204_0/0.45)]' : done ? 'bg-fg-2/70' : 'bg-line-2'
+              }`}
+            />
+            <span
+              className={`mt-1.5 block truncate text-[11px] font-medium ${
                 on ? 'text-fg' : done ? 'text-fg-2' : 'text-muted'
               }`}
             >

@@ -1,13 +1,13 @@
 import { Edges, Line, useGLTF } from '@react-three/drei'
-import { useMemo, type RefObject } from 'react'
-import { Mesh, Raycaster, Vector3 } from 'three'
+import { useEffect, useMemo, type RefObject } from 'react'
+import { BufferGeometry, Mesh, Raycaster, Vector3 } from 'three'
 import { WHEEL_IDS, type WheelId } from '../../../lib/wheel-positions'
 import type { VehicleViewerProps } from '../types'
 import { CameraRig } from './CameraRig'
 import { DamageMarker } from './DamageMarker'
 import { WheelHotspot } from './WheelHotspot'
 import { getSceneColors } from './colors'
-import { BODY_NODE, CAR_URL, WHEEL_NODES } from './model'
+import { ATLAS_GLASS_U, ATLAS_HEADLIGHT_U, ATLAS_TAILLIGHT, BODY_NODE, CAR_URL, WHEEL_NODES } from './model'
 
 type CarModelProps = Omit<VehicleViewerProps, 'className' | 'viewMode' | 'onViewModeChange' | 'onToggleViewMode'> & {
   reducedMotion: boolean
@@ -18,6 +18,47 @@ type CarModelProps = Omit<VehicleViewerProps, 'className' | 'viewMode' | 'onView
 function asMesh(node: unknown, name: string): Mesh {
   if (!(node instanceof Mesh)) throw new Error(`car.glb: falta la malla «${name}»`)
   return node
+}
+
+/** Grups de material de la carrosseria: 0 pintura, 1 vidre (i pilots fumats), 2 fars. */
+const PAINT = 0
+const GLASS = 1
+const LAMP = 2
+
+/**
+ * Còpia de la geometria del cos amb els triangles agrupats per material, segons la columna
+ * de l'atles de color que fa servir cada triangle. La geometria del GLB no es toca.
+ */
+function splitBody(source: BufferGeometry): BufferGeometry {
+  const g = source.clone()
+  const uv = g.getAttribute('uv')
+  const index = g.getIndex()
+  if (!uv || !index) return g
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.02
+  const buckets: number[][] = [[], [], []]
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i)
+    const b = index.getX(i + 1)
+    const c = index.getX(i + 2)
+    const u = (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3
+    const v = (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3
+    const kind = near(u, ATLAS_GLASS_U)
+      ? GLASS
+      : near(u, ATLAS_TAILLIGHT.u) && v > ATLAS_TAILLIGHT.vMin
+        ? GLASS
+        : near(u, ATLAS_HEADLIGHT_U)
+          ? LAMP
+          : PAINT
+    buckets[kind].push(a, b, c)
+  }
+  g.setIndex(buckets.flat())
+  g.clearGroups()
+  let start = 0
+  buckets.forEach((tris, materialIndex) => {
+    g.addGroup(start, tris.length, materialIndex)
+    start += tris.length
+  })
+  return g
 }
 
 /**
@@ -45,6 +86,9 @@ export function CarModel({
     () => Object.fromEntries(WHEEL_IDS.map((id) => [id, asMesh(nodes[WHEEL_NODES[id]], WHEEL_NODES[id])])) as Record<WheelId, Mesh>,
     [nodes],
   )
+
+  const bodyGeometry = useMemo(() => splitBody(body.geometry), [body])
+  useEffect(() => () => bodyGeometry.dispose(), [bodyGeometry])
 
   const bodyBox = useMemo(() => {
     body.geometry.computeBoundingBox()
@@ -92,9 +136,32 @@ export function CarModel({
     // (JSX). Les geometries del GLB arriben com a prop `geometry` i R3F no les toca: la cau
     // de useGLTF continua vàlida per al pròxim muntatge.
     <group>
-      <mesh geometry={body.geometry} position={body.position}>
-        <meshStandardMaterial color={colors.body} roughness={0.92} metalness={0.05} />
-        <Edges threshold={28} color={colors.edge} />
+      {/* Carrosseria grafit satinada, vidres gairebé negres i brillants, fars freds i suaus */}
+      <mesh geometry={bodyGeometry} position={body.position}>
+        <meshPhysicalMaterial
+          attach="material-0"
+          color={colors.body}
+          roughness={0.42}
+          metalness={0.45}
+          clearcoat={0.8}
+          clearcoatRoughness={0.3}
+        />
+        <meshPhysicalMaterial
+          attach="material-1"
+          color={colors.glass}
+          roughness={0.04}
+          metalness={0.3}
+          clearcoat={1}
+          clearcoatRoughness={0.02}
+        />
+        <meshStandardMaterial
+          attach="material-2"
+          color={colors.lamp}
+          emissive={colors.lamp}
+          emissiveIntensity={0.2}
+          roughness={0.2}
+        />
+        <Edges threshold={28} color={colors.edge} transparent opacity={0.28} />
       </mesh>
 
       {WHEEL_IDS.map((id) => (
@@ -125,10 +192,14 @@ export function CarModel({
         />
       ))}
 
-      {/* Plataforma de diagnosi */}
+      {/* Plataforma de diagnosi: disc fosc i anell fi */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
+        <circleGeometry args={[1.78, 96]} />
+        <meshBasicMaterial color={colors.floor} transparent opacity={0.14} depthWrite={false} />
+      </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
-        <ringGeometry args={[2.05, 2.08, 96]} />
-        <meshBasicMaterial color={colors.floor} transparent opacity={0.8} />
+        <ringGeometry args={[1.76, 1.78, 128]} />
+        <meshBasicMaterial color={colors.edge} transparent opacity={0.45} depthWrite={false} />
       </mesh>
 
       {/* Guia de la volta de 360°: comença al davant dret (DD), on acaba l'última roda */}

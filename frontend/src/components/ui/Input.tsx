@@ -14,14 +14,14 @@ export function Input({ label, error, hint, mono, className = '', id, ...rest }:
   const msgId = `${inputId}-msg`
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold text-fg-2">
+      <label htmlFor={inputId} className="label-caps mb-1.5 block !text-fg-2">
         {label}
       </label>
       <input
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? msgId : undefined}
-        className={`min-h-12 w-full rounded-xl border bg-bg-2 px-3.5 text-base text-fg placeholder:text-muted focus:ring-2 focus:outline-none ${
+        className={`min-h-12 w-full rounded-[var(--radius-control)] border bg-bg-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)] transition-colors duration-150 px-3.5 text-base text-fg placeholder:text-muted focus:ring-2 focus:outline-none ${
           error ? 'border-crit focus:ring-crit/40' : 'border-line-2 focus:border-fg-2 focus:ring-fg-2/20'
         } ${mono ? 'font-mono tracking-[0.2em] uppercase' : ''}`}
         {...rest}

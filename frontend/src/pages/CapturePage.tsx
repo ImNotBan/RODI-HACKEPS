@@ -8,6 +8,8 @@ import { Card } from '../components/ui/Card'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import type { VisualStatus } from '../components/ui/status'
 import { CaptureGuide, type CaptureMode } from '../components/capture/CaptureGuide'
+import { ScanOverlay } from '../components/capture/ScanOverlay'
+import { StateMessage } from '../components/ui/StateMessage'
 import { TreadZones } from '../components/results/TreadZones'
 import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
@@ -94,6 +96,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
       ? analysisBadge(job, hasData, 'correcte', sidewallLabel)
       : analysisBadge(job, hasData, view.status)
   const error = job?.status === 'error' ? errorMessage(job.error) : null
+  const analysing = job?.status === 'pending' || job?.status === 'processing'
 
   const treadCount = treadFiles.length
   const canAddTread = treadCount < TREAD_MAX_IMAGES
@@ -132,8 +135,9 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
               icon={<Plus className="size-4" aria-hidden />}
               onClick={treadPhoto.openCamera}
               disabled={!canAddTread}
+              className="whitespace-nowrap"
             >
-              {treadCount === 0 ? 'Repetir dibuix' : `Afegir foto (${treadCount}/${TREAD_MAX_IMAGES})`}
+              {treadCount === 0 ? 'Repetir' : `Afegir ${treadCount}/${TREAD_MAX_IMAGES}`}
             </Button>
           )}
           <Button
@@ -144,8 +148,8 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
           >
             Galeria
           </Button>
-          <Button variant="ghost" icon={<Pencil className="size-4" aria-hidden />} onClick={() => setCorrecting(true)}>
-            Introduir a mà
+          <Button variant="ghost" icon={<Pencil className="size-4" aria-hidden />} onClick={() => setCorrecting(true)} className="whitespace-nowrap" aria-label="Introduir a mà">
+            A mà
           </Button>
         </>
       }
@@ -158,7 +162,11 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
 
       <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
         <div className="flex flex-col gap-3">
-          <div role="tablist" aria-label="Tipus de foto" className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-bg-2 p-1">
+          <div
+            role="tablist"
+            aria-label="Tipus de foto"
+            className="grid grid-cols-2 gap-1 rounded-[14px] border border-line bg-bg-2 p-1 shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)]"
+          >
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -166,47 +174,59 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                 type="button"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={`min-h-10 rounded-lg text-sm font-semibold transition ${
-                  tab === t.id ? 'bg-surface-3 text-fg' : 'text-muted hover:text-fg-2'
+                className={`min-h-11 rounded-[10px] text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 ease-out ${
+                  tab === t.id
+                    ? 'bg-gradient-to-b from-surface-3 to-surface-2 text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_1px_3px_rgb(0_0_0/0.5)]'
+                    : 'text-muted hover:text-fg-2'
                 }`}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <CaptureGuide mode={tab} className="max-h-[56dvh] lg:max-h-none">
-            {photo.previewUrl && (
-              <img src={photo.previewUrl} alt={`Última foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}`} className="h-full w-full object-cover" />
-            )}
-          </CaptureGuide>
+          <ScanOverlay active={analysing} className="rounded-2xl border border-line shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)]">
+            <CaptureGuide mode={tab} className="max-h-[52dvh] lg:max-h-none">
+              {photo.previewUrl && (
+                <img src={photo.previewUrl} alt={`Última foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}`} className="h-full w-full object-cover" />
+              )}
+            </CaptureGuide>
+          </ScanOverlay>
           {photo.error && (
-            <p role="alert" className="text-sm text-crit">
+            <StateMessage tone="error" title="No s'ha pogut obrir la foto">
               {photo.error}
-            </p>
+            </StateMessage>
           )}
         </div>
 
         <div className="flex flex-col gap-3">
           <Card>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Anàlisi</p>
+              <p className="label-caps">Anàlisi · {tab === 'flanc' ? 'flanc' : 'dibuix'}</p>
               <StatusBadge status={badge.status} label={badge.label} size="sm" />
             </div>
             {error ? (
-              <div className="mt-2 flex flex-col gap-2">
-                <p role="alert" className="text-xs text-crit">
-                  {error}
-                </p>
-                <Button
-                  variant="secondary"
-                  icon={<RotateCcw className="size-4" aria-hidden />}
-                  onClick={() => job && retry(job.key)}
-                >
-                  Tornar a provar
-                </Button>
-              </div>
+              <StateMessage
+                tone="error"
+                title="L'anàlisi no s'ha completat"
+                className="mt-3"
+                action={
+                  <Button
+                    variant="secondary"
+                    icon={<RotateCcw className="size-4" aria-hidden />}
+                    onClick={() => job && retry(job.key)}
+                  >
+                    Tornar a provar
+                  </Button>
+                }
+              >
+                {error}
+              </StateMessage>
             ) : (
-              <p className="mt-1 text-xs text-muted">Cada foto s'analitza en segon pla mentre passes a la següent.</p>
+              <p className="mt-2 text-xs leading-[18px] text-muted">
+                {analysing
+                  ? 'Analitzant la foto. Pots passar a la roda següent sense esperar.'
+                  : "Cada foto s'analitza en segon pla mentre passes a la següent."}
+              </p>
             )}
             {(tab === 'flanc' ? view.tire.sidewall.mock : view.tire.tread.mock) && (
               <p className="mt-1 text-xs text-muted">Resultat simulat: encara no prové de l'algoritme real.</p>
@@ -227,7 +247,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                 {sidewallFieldsVisual(view.tire.sidewall).map((f) => (
                   <div key={f.label} className="flex min-w-0 items-baseline justify-between gap-2 border-b border-line pb-1.5">
                     <dt className="truncate text-xs text-muted">{f.label}</dt>
-                    <dd className="flex items-center gap-1 font-mono text-sm">
+                    <dd className={`flex items-center gap-1 font-mono text-sm ${f.value ? 'text-fg' : 'text-muted'}`}>
                       {f.value ?? '—'}
                       {f.manual && <Pencil className="size-3 text-fg-2" aria-label="Introduït a mà" />}
                     </dd>

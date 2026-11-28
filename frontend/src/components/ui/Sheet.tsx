@@ -84,7 +84,7 @@ export function Sheet({ open, onClose, title, aside, children, footer }: SheetPr
     <div className={`fixed inset-0 z-40 ${open ? '' : 'pointer-events-none'}`} inert={!open}>
       <div
         onClick={onClose}
-        className={`absolute inset-0 bg-black/60 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 bg-black/65 backdrop-blur-[2px] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
       />
       <section
         ref={panelRef}
@@ -92,13 +92,13 @@ export function Sheet({ open, onClose, title, aside, children, footer }: SheetPr
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-3xl border-t border-line-2 bg-surface shadow-2xl transition-transform duration-300 ease-out outline-none lg:inset-y-0 lg:right-0 lg:left-auto lg:max-h-none lg:w-[420px] lg:rounded-none lg:border-t-0 lg:border-l ${
+        className={`absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-[22px] border-t border-line-2 bg-surface shadow-raised transition-transform duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] outline-none lg:inset-y-0 lg:right-0 lg:left-auto lg:max-h-none lg:w-[420px] lg:rounded-none lg:border-t-0 lg:border-l ${
           open ? 'translate-y-0 lg:translate-x-0' : 'translate-y-full lg:translate-x-full lg:translate-y-0'
         }`}
       >
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line-2 lg:hidden" />
         <header className="flex items-center gap-3 px-5 pt-3 pb-3 lg:pt-5">
-          <h2 id={titleId} className="min-w-0 flex-1 font-display text-xl font-semibold tracking-wide">
+          <h2 id={titleId} className="min-w-0 flex-1 font-display text-[22px] leading-7 font-semibold">
             {title}
           </h2>
           {aside}

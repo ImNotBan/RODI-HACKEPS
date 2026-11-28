@@ -53,6 +53,13 @@ export function VehiclePage() {
       }
     >
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 lg:pt-6">
+        <div className="flex flex-col gap-1.5">
+          <p className="label-caps">Pas 1 · Identificació</p>
+          <p className="text-[15px] leading-[22px] text-fg-2">
+            La matrícula identifica la inspecció a l'informe. Marca i model són opcionals.
+          </p>
+        </div>
+
         <Card>
           <VehicleIdForm
             id={FORM_ID}
@@ -64,8 +71,8 @@ export function VehiclePage() {
         </Card>
 
         {/* TODO(Laia): només si backend ofereix lectura de matrícula (no hi ha endpoint a docs/api.md) */}
-        <Button variant="secondary" icon={<ScanLine className="size-4" aria-hidden />} pending>
-          Llegir amb la càmera · opcional
+        <Button variant="secondary" icon={<ScanLine className="size-4" aria-hidden />} pending className="min-h-12">
+          Llegir amb la càmera
         </Button>
       </div>
     </AppShell>

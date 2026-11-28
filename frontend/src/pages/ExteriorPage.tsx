@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Circle, Plus, RotateCcw, Square, Trash2, Upload } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Circle, Plus, RotateCcw, Square, Trash2, Upload, Video } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
@@ -6,6 +6,7 @@ import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { StatusBadge } from '../components/ui/StatusBadge'
+import { StateMessage } from '../components/ui/StateMessage'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { DamageDetailPanel } from '../components/results/DamageDetailPanel'
 import { useClosePanelOnLeave } from '../hooks/useClosePanelOnLeave'
@@ -14,6 +15,12 @@ import { useAnalysisQueue } from '../store/analysis-queue.store'
 import { useInspectionStore } from '../store/inspection.store'
 import { errorMessage, useDamagesView, useWheelViews, wheelStatuses } from '../store/selectors'
 import { useUiStore } from '../store/ui.store'
+
+const HOW_TO = [
+  "Comença al davant dret, on has acabat l'última roda.",
+  'Camina a poc a poc al voltant del vehicle.',
+  'Mantén tot el cotxe dins de la pantalla.',
+]
 
 const formatClock = (ms: number) => {
   const seconds = Math.floor(ms / 1000)
@@ -67,6 +74,66 @@ export function ExteriorPage() {
     closePanel()
   }
 
+  let damageList
+  if (damages.busy && damages.items.length === 0) {
+    // Càrrega: esquelet amb la forma de la llista
+    damageList = (
+      <ul className="flex flex-col gap-2" aria-hidden>
+        {[0, 1].map((i) => (
+          <li key={i} className="panel flex min-h-14 items-center gap-3 rounded-[14px] px-3">
+            <span className="skeleton size-7 shrink-0 !rounded-full" />
+            <span className="flex flex-1 flex-col gap-1.5">
+              <span className="skeleton h-3 w-2/3" />
+              <span className="skeleton h-2.5 w-1/3" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    )
+  } else if (damages.items.length === 0) {
+    if (damages.analyzed) {
+      damageList = (
+        <StateMessage tone="empty" icon={Check} title="Cap dany detectat">
+          L'anàlisi de la volta no ha trobat danys a la carrosseria.
+        </StateMessage>
+      )
+    } else if (!error) {
+      damageList = (
+        <StateMessage tone="empty" icon={Video} title="Encara no hi ha vídeo">
+          Grava la volta o carrega un vídeo per veure els danys aquí.
+        </StateMessage>
+      )
+    }
+  } else {
+    damageList = (
+      <ul className="flex flex-col gap-2">
+        {damages.items.map((item) => (
+          <li key={item.damage.id}>
+            <button
+              type="button"
+              onClick={() => selectDamage(item.damage.id)}
+              className={`panel flex min-h-14 w-full items-center gap-3 rounded-[14px] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
+                selected === item.damage.id ? '!border-rodi/70' : ''
+              }`}
+            >
+              <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-fg text-sm font-bold text-bg">
+                {item.number}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{item.zoneLabel}</span>
+                <span className="block truncate text-xs text-muted">
+                  {item.typeLabel} · {item.severityLabel}
+                  {item.review === 'confirmed' && ' · Confirmat'}
+                </span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
   return (
     <AppShell
       route="exterior"
@@ -92,7 +159,7 @@ export function ExteriorPage() {
 
       <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <div className="flex flex-col gap-3">
-          <div className="relative h-[320px] overflow-hidden rounded-2xl border border-line bg-bg-2 p-3 sm:h-[400px] lg:h-[520px]">
+          <div className="stage relative h-[320px] overflow-hidden rounded-[20px] p-1.5 sm:h-[400px] lg:h-[520px]">
             {video.recording ? (
               <video
                 ref={video.liveVideoRef}
@@ -115,29 +182,40 @@ export function ExteriorPage() {
                 onToggleViewMode={toggleViewMode}
               />
             )}
-            <span className="absolute top-3 left-3 rounded-md bg-surface/80 px-2 py-1 font-mono text-sm">
+            <span
+              className={`glass absolute top-3 left-3 z-10 inline-flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-xs ${
+                video.recording ? 'border-crit/50 text-fg' : 'border-line-2 text-fg-2'
+              }`}
+            >
+              <span aria-hidden className={`size-1.5 rounded-full ${video.recording ? 'animate-soft-pulse bg-crit' : 'bg-muted'}`} />
+              {video.recording && <span className="sr-only">Gravant</span>}
               {formatClock(video.elapsedMs)}
             </span>
           </div>
           {video.error && (
-            <p role="alert" className="text-sm text-crit">
+            <StateMessage tone="error" title="No s'ha pogut gravar">
               {video.error}
-            </p>
+            </StateMessage>
           )}
           <Card heading="Com fer la volta">
-            <ol className="list-inside list-decimal space-y-1 text-sm text-fg-2">
-              <li>Comença al davant dret, on has acabat l'última roda.</li>
-              <li>Camina a poc a poc al voltant del vehicle.</li>
-              <li>Mantén tot el cotxe dins de la pantalla.</li>
+            <ol className="flex flex-col gap-2 text-sm text-fg-2">
+              {HOW_TO.map((step, i) => (
+                <li key={step} className="flex items-start gap-3">
+                  <span className="num mt-px w-5 shrink-0 text-xs text-muted">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="min-w-0 flex-1">{step}</span>
+                </li>
+              ))}
             </ol>
-            <p className="mt-2 text-xs text-muted">Distància i durada: pendent del protocol de l'equip de visió.</p>
+            <p className="mt-3 border-t border-line pt-2.5 text-xs text-muted">
+              Distància i durada: pendent del protocol de l'equip de visió.
+            </p>
           </Card>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           <Card>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Anàlisi de danys</p>
+              <p className="label-caps">Anàlisi de danys</p>
               <StatusBadge
                 size="sm"
                 {...(damages.busy
@@ -149,52 +227,39 @@ export function ExteriorPage() {
                       : { status: 'pendent', label: 'Sense vídeo' })}
               />
             </div>
-            {error && (
-              <div className="mt-2 flex flex-col gap-2">
-                <p role="alert" className="text-xs text-crit">
-                  {error}
-                </p>
-                <Button variant="secondary" icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => retry('damages')}>
-                  Tornar a provar
-                </Button>
-              </div>
+            {error ? (
+              <StateMessage
+                tone="error"
+                title="L'anàlisi no s'ha completat"
+                className="mt-3"
+                action={
+                  <Button variant="secondary" icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => retry('damages')}>
+                    Tornar a provar
+                  </Button>
+                }
+              >
+                {error}
+              </StateMessage>
+            ) : (
+              <p className="mt-2 text-xs leading-[18px] text-muted">
+                {damages.busy
+                  ? 'Analitzant el vídeo. Pots passar a la revisió sense esperar.'
+                  : "El vídeo s'analitza en segon pla en acabar la volta."}
+              </p>
             )}
             {damages.items[0]?.origin === 'IA · simulat' && (
               <p className="mt-1 text-xs text-muted">Resultat simulat: encara no prové de l'algoritme real.</p>
             )}
           </Card>
 
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Danys</p>
+          <div className="-mb-1 flex items-center justify-between">
+            <p className="label-caps">Danys</p>
             {/* Afegir un dany a mà necessita un formulari i una taxonomia de zones (Q-09): pendent. */}
             <Button variant="ghost" icon={<Plus className="size-4" aria-hidden />} className="min-h-9 px-2" pending>
               Afegir dany
             </Button>
           </div>
-          <ul className="flex flex-col gap-2">
-            {damages.items.map((item) => (
-              <li key={item.damage.id}>
-                <button
-                  type="button"
-                  onClick={() => selectDamage(item.damage.id)}
-                  className={`flex min-h-14 w-full items-center gap-3 rounded-xl border bg-surface px-3 text-left hover:bg-surface-2 ${
-                    selected === item.damage.id ? 'border-rodi' : 'border-line'
-                  }`}
-                >
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-fg text-sm font-bold text-bg">
-                    {item.number}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{item.zoneLabel}</span>
-                    <span className="block truncate text-xs text-muted">
-                      {item.typeLabel} · {item.severityLabel}
-                      {item.review === 'confirmed' && ' · Confirmat'}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {damageList}
         </div>
       </div>
 

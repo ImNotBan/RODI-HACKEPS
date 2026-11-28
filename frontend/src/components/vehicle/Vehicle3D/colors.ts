@@ -8,6 +8,9 @@ export interface SceneColors {
   status: Record<VisualStatus, string>
   rodi: string
   body: string
+  /** Vidres: més foscos que la carrosseria. */
+  glass: string
+  lamp: string
   edge: string
   floor: string
 }
@@ -31,8 +34,10 @@ export function getSceneColors(): SceneColors {
       (Object.keys(STATUS_COLOR) as VisualStatus[]).map((s) => [s, resolve(STATUS_COLOR[s])]),
     ) as Record<VisualStatus, string>,
     rodi: resolve('var(--color-rodi)'),
-    // Carrosseria: un sol material fosc i mat (estil diagnosi). Mai els colors de Kenney.
-    body: resolve('var(--color-surface-3)'),
+    // Carrosseria grafit i vidres gairebé negres (estil diagnosi). Mai els colors de Kenney.
+    body: resolve('var(--color-car-paint)'),
+    glass: resolve('var(--color-car-glass)'),
+    lamp: resolve('var(--color-car-lamp)'),
     edge: resolve('var(--color-muted)'),
     floor: resolve('var(--color-line-2)'),
   }

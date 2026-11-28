@@ -9,13 +9,13 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export function Card({ highlight, heading, className = '', children, ...rest }: CardProps) {
   return (
     <div
-      className={`rounded-[var(--radius-card)] border bg-surface p-4 ${
-        highlight ? 'border-rodi' : 'border-line'
+      className={`panel rounded-[var(--radius-card)] p-4 ${
+        highlight ? '!border-rodi/70 shadow-[inset_0_1px_0_rgb(255_204_0/0.12),0_0_0_1px_rgb(255_204_0/0.08),0_12px_32px_-16px_rgb(0_0_0/0.7)]' : ''
       } ${className}`}
       {...rest}
     >
       {heading && (
-        <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">{heading}</p>
+        <p className="label-caps mb-2.5">{heading}</p>
       )}
       {children}
     </div>

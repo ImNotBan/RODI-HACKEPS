@@ -86,7 +86,7 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
       {(!hideTitle || overall) && (
         <div className="mb-1 flex items-center justify-between gap-2">
           {!hideTitle && (
-            <p className="text-[11px] font-semibold tracking-wider uppercase" style={{ color: t.muted }}>
+            <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase" style={{ color: t.muted }}>
               Profunditat del dibuix
             </p>
           )}
@@ -108,7 +108,7 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
         {ticks.map((mm) => (
           <g key={mm}>
             <line x1={X0} x2={X1} y1={y(mm)} y2={y(mm)} style={{ stroke: t.grid }} strokeWidth={1} />
-            <text x={X0 - 6} y={y(mm) + 3.5} textAnchor="end" fontSize={10} style={{ fill: t.muted }}>
+            <text x={X0 - 6} y={y(mm) + 3.5} textAnchor="end" fontSize={9.5} style={{ fill: t.muted, fontFamily: 'var(--font-mono)' }}>
               {mm}
             </text>
           </g>
@@ -185,9 +185,9 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
                 x={cx}
                 y={Math.max(top - 7, 13)}
                 textAnchor="middle"
-                fontSize={15}
+                fontSize={14}
                 fontWeight={700}
-                style={{ fill: t.text }}
+                style={{ fill: t.text, fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}
               >
                 {formatMm(z.mm)}
                 <tspan fontSize={9} fontWeight={400} style={{ fill: t.muted }}>
@@ -213,9 +213,9 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
           x={X0 - 6}
           y={yLegal + 3.5}
           textAnchor="end"
-          fontSize={10}
+          fontSize={9.5}
           fontWeight={700}
-          style={{ fill: 'var(--color-crit)' }}
+          style={{ fill: 'var(--color-crit)', fontFamily: 'var(--font-mono)' }}
         >
           {formatMm(LEGAL_MIN_MM)}
         </text>
@@ -232,7 +232,7 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
       >
         {TREAD_ZONES.map(({ id, label }) => (
           <div key={id} className="flex min-w-0 flex-col items-center gap-1 text-center">
-            <span className="text-[11px] font-medium" style={{ color: t.muted }}>
+            <span className="text-[10.5px] font-semibold tracking-[0.08em] uppercase" style={{ color: t.muted }}>
               {label}
             </span>
             {!compact && <StatusBadge status={zones[id].status} size="sm" tone={tone} wrap />}

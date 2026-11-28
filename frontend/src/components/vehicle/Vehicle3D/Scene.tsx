@@ -1,4 +1,4 @@
-import { ContactShadows, Html, OrbitControls } from '@react-three/drei'
+import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { VehicleViewerProps } from '../types'
@@ -144,14 +144,23 @@ export default function Scene({ className = '', onFailure, ...props }: SceneProp
         onPointerMissed={() => document.body.style.removeProperty('cursor')}
         aria-hidden
       >
-        <hemisphereLight args={['#c9d1dc', '#0b0c0f', 0.9]} />
-        <directionalLight position={[4, 6, 5]} intensity={1.6} />
-        <directionalLight position={[-5, 3, -4]} intensity={0.7} />
+        {/* Llum d'estudi local (sense HDR d'internet): clau, contra freda i un farciment baix */}
+        <hemisphereLight args={['#c9d1dc', '#050608', 0.35]} />
+        <directionalLight position={[3, 6, 4]} intensity={1.5} />
+        <directionalLight position={[-4, 2.5, -5]} intensity={1.2} color="#a9bfd6" />
+        <directionalLight position={[0, 1, 6]} intensity={0.25} />
+        {/* Reflexos: caixes de llum renderitzades un sol cop a un cubemap */}
+        <Environment resolution={128} frames={1}>
+          <Lightformer form="rect" intensity={1.1} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[5, 2.5, 1]} />
+          <Lightformer form="rect" intensity={1.6} position={[-5, 1.4, 0]} rotation-y={Math.PI / 2} scale={[9, 0.5, 1]} />
+          <Lightformer form="rect" intensity={1.6} position={[5, 1.4, 0]} rotation-y={-Math.PI / 2} scale={[9, 0.5, 1]} />
+          <Lightformer form="ring" intensity={0.8} position={[0, 2, 6]} scale={2} color="#d6dee8" />
+        </Environment>
 
         <InCanvasBoundary onError={() => onFailure('load-error')}>
           <Suspense fallback={<Loading portal={overlayRef} />}>
             <CarModel {...props} reducedMotion={reducedMotion} portal={overlayRef} />
-            <ContactShadows position={[0, 0, 0]} opacity={0.55} scale={6} blur={2.4} far={1.6} resolution={512} frames={1} />
+            <ContactShadows position={[0, 0.003, 0]} opacity={0.8} scale={5} blur={2.6} far={1.4} resolution={512} frames={1} color="#000000" />
           </Suspense>
         </InCanvasBoundary>
 

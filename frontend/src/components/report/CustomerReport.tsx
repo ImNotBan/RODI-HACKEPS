@@ -133,7 +133,10 @@ function OriginTags({ source, mock, confidence }: { source?: DataSource; mock?: 
 function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="text-xs font-bold tracking-wider text-[#6b7079] uppercase">{children}</h2>
+      <h2 className="flex flex-1 items-center gap-3 text-[10.5px] font-semibold tracking-[0.16em] text-[#6b7079] uppercase">
+        {children}
+        <span aria-hidden className="h-px flex-1 bg-[#e3e5e9]" />
+      </h2>
       {aside}
     </div>
   )
@@ -144,18 +147,18 @@ function Recommendation({ report, mock }: { report?: ReportResult; mock?: boolea
   const color = STATUS_COLOR[status]
   return (
     <section
-      className="mt-5 overflow-hidden rounded-xl bg-[#111] text-white print:border-2 print:border-[#111]"
+      className="mt-5 overflow-hidden rounded-[14px] bg-gradient-to-b from-[#171a1f] to-[#0b0c0e] text-white shadow-[0_10px_30px_-14px_rgb(0_0_0/0.55)] print:border-2 print:border-[#111]"
       style={{ borderLeft: `6px solid ${color}` }}
     >
       <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold tracking-wider text-[#b9bfc8] uppercase">Què cal fer</p>
+          <p className="text-[10.5px] font-semibold tracking-[0.16em] text-[#9aa1ab] uppercase">Què cal fer</p>
           <span className="flex items-center gap-2">
             {mock && <OriginTags mock />}
             <StatusBadge status={status} label={report ? OVERALL_STATUS_LABEL[report.overall_status] : undefined} size="sm" />
           </span>
         </div>
-        <p className="mt-2 font-display text-2xl leading-tight font-semibold sm:text-3xl">{report?.summary || DASH}</p>
+        <p className="mt-2 font-display text-[26px] leading-[1.1] font-semibold sm:text-[32px]">{report?.summary || DASH}</p>
         {report && report.recommendations.length > 0 && (
           <ul className="mt-3 flex flex-col gap-1.5">
             {report.recommendations.map((r, i) => (
@@ -184,10 +187,10 @@ function TireCard({ id, data }: { id: WheelId; data: ReportTire }) {
   const sw = tire?.sidewall
 
   return (
-    <div className="flex break-inside-avoid flex-col gap-3 rounded-xl border border-[#d9dce1] p-3 sm:p-4">
+    <div className="flex break-inside-avoid flex-col gap-3 rounded-[14px] border border-[#e1e4e8] bg-gradient-to-b from-white to-[#fafbfc] p-3 shadow-[0_1px_2px_rgb(16_24_40/0.05)] sm:p-4 print:shadow-none">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 font-semibold leading-tight">
-          <span className="mr-1.5 font-mono text-xs text-[#6b7079]">{id}</span>
+          <span className="mr-2 rounded border border-[#d9dce1] px-1 py-px font-mono text-[11px] font-bold text-[#4b5059]">{id}</span>
           {WHEEL_POSITIONS[id].label}
         </p>
         <StatusBadge status={status} size="sm" tone="light" />
@@ -196,15 +199,15 @@ function TireCard({ id, data }: { id: WheelId; data: ReportTire }) {
       <TreadZones zones={zones} compact tone="light" hideTitle />
 
       <dl className="grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-lg bg-[#f2f3f5] px-2.5 py-1.5">
-          <dt className="text-[10px] text-[#6b7079]">Dibuix mínim</dt>
-          <dd className="font-display text-lg leading-tight font-semibold">
+        <div className="rounded-[10px] bg-[#f3f4f6] px-2.5 py-2">
+          <dt className="text-[10px] font-semibold tracking-[0.08em] text-[#6b7079] uppercase">Dibuix mínim</dt>
+          <dd className="font-mono text-lg leading-tight font-medium tabular-nums">
             {formatMm(tire?.tread?.minimum_mm)}
             <span className="ml-0.5 font-sans text-[10px] font-normal text-[#6b7079]">mm</span>
           </dd>
         </div>
-        <div className="rounded-lg bg-[#f2f3f5] px-2.5 py-1.5">
-          <dt className="text-[10px] text-[#6b7079]">Mida · DOT</dt>
+        <div className="rounded-[10px] bg-[#f3f4f6] px-2.5 py-2">
+          <dt className="text-[10px] font-semibold tracking-[0.08em] text-[#6b7079] uppercase">Mida · DOT</dt>
           <dd className="font-mono text-[13px] leading-tight">
             {tireSize(sw)}
             <br />
@@ -272,30 +275,30 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
   const vehicleName = [vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || DASH
 
   return (
-    <article className="print-area mx-auto w-full max-w-3xl rounded-2xl bg-white p-4 text-[#111] shadow-xl sm:p-8 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
+    <article className="print-area mx-auto w-full max-w-3xl rounded-[20px] bg-white p-5 text-[#111] shadow-raised ring-1 ring-white/10 sm:p-8 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-[#111] pb-4">
         <div>
-          <p className="font-display text-sm font-bold tracking-[0.2em]">
+          <p className="font-display text-[13px] font-bold tracking-[0.24em]">
             RODI <span className="text-[#8a8f98]">VISION</span>
           </p>
-          <h1 className="font-display text-3xl leading-none font-semibold sm:text-4xl">Estat del vehicle</h1>
+          <h1 className="mt-1 font-display text-[38px] leading-[0.95] font-semibold sm:text-[44px]">Estat del vehicle</h1>
         </div>
-        <dl className="grid grid-cols-2 gap-x-5 gap-y-1 text-sm sm:flex">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm sm:flex">
           <div>
-            <dt className="text-xs text-[#6b7079]">Vehicle</dt>
+            <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Vehicle</dt>
             <dd className="font-semibold">{vehicleName}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#6b7079]">Matrícula</dt>
+            <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Matrícula</dt>
             <dd className="font-mono font-semibold tracking-wider">{vehicle?.plate || DASH}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#6b7079]">Quilòmetres</dt>
-            <dd className="font-semibold">{vehicle?.mileage_km != null ? vehicle.mileage_km.toLocaleString('ca') : DASH}</dd>
+            <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Quilòmetres</dt>
+            <dd className="font-mono font-medium tabular-nums">{vehicle?.mileage_km != null ? vehicle.mileage_km.toLocaleString('ca') : DASH}</dd>
           </div>
           <div>
-            <dt className="text-xs text-[#6b7079]">Data</dt>
-            <dd className="font-semibold">{formatDate(inspection?.created_at)}</dd>
+            <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Data</dt>
+            <dd className="font-mono font-medium tabular-nums">{formatDate(inspection?.created_at)}</dd>
           </div>
         </dl>
       </header>

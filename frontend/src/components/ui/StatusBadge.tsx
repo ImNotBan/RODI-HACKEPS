@@ -39,7 +39,7 @@ export function StatusBadge({ status, label, size = 'md', tone = 'dark', wrap = 
       : { color, borderColor: color, background: `color-mix(in srgb, ${color} 12%, transparent)` }
   return (
     <span
-      className={`inline-flex items-center border font-semibold ${
+      className={`inline-flex items-center border font-semibold tracking-[0.01em] ${
         wrap
           ? 'max-w-full min-w-0 flex-wrap gap-x-1 gap-y-0.5 rounded-lg leading-tight'
           : 'shrink-0 gap-1.5 rounded-full whitespace-nowrap'
