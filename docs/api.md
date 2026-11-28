@@ -1,12 +1,13 @@
 # Contracte de l'API
 
-Aquest document és la font canònica del contracte HTTP entre el frontend React, el backend FastAPI i els algoritmes de visió. L'API combina dades sintètiques amb una baseline experimental de profunditat, sense canviar les rutes ni la forma principal de les respostes.
+Aquest document és la font canònica del contracte HTTP entre el frontend React, el backend FastAPI i els algoritmes de visió. L'API combina dades sintètiques, validació manual del flanc i algoritmes experimentals, sense canviar les rutes ni la forma principal de les respostes.
 
 ## Estat del contracte
 
-- **Implementat per a l'MVP:** les cinc rutes de l'apartat [Resum d'endpoints](#resum-dendpoints).
+- **Implementat per a l'MVP:** les rutes de l'apartat [Resum d'endpoints](#resum-dendpoints).
 - **Experimental:** la profunditat es calcula amb la sonda de colors a partir de tres fotografies ordenades.
-- **Simulat actualment:** valors de flanc, danys i informe.
+- **Flanc:** l'entrada manual valida les dades introduïdes; l'anàlisi de foto és simulada per defecte i es pot activar experimentalment amb Gemini.
+- **Simulat actualment:** danys i informe.
 - **Desenvolupament:** `GET /api/mock/inspection` continuarà disponible per construir i provar el frontend.
 - **No definit:** no hi ha cap contracte HTTP per iniciar una inspecció, desar correccions manuals o generar un informe.
 - **Canvi coordinat:** qualsevol canvi incompatible requereix acord entre els responsables de frontend i backend.
@@ -39,7 +40,8 @@ http://127.0.0.1:8000
 | `GET` | `/api/health` | Comprovar que el backend està disponible. |
 | `GET` | `/api/mock/inspection` | Obtenir una inspecció sintètica completa per al frontend. |
 | `POST` | `/api/analyze/sidewall` | Analitzar una fotografia del flanc. |
-| `POST` | `/api/analyze/tread` | Analitzar entre una i tres fotografies del dibuix. |
+| `POST` | `/api/analyze/sidewall/manual` | Validar una transcripció o una correcció del flanc. |
+| `POST` | `/api/analyze/tread` | Analitzar tres fotografies ordenades del dibuix. |
 | `POST` | `/api/analyze/damages` | Analitzar una imatge o vídeo de la volta de 360°. |
 
 ## Salut del servei
@@ -133,6 +135,16 @@ Resposta:
 ```
 
 `filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer.
+
+Amb Gemini activat, una lectura completa retorna els mateixos camps amb `mock: false`. El valor `confidence: 0.0` indica que encara no hi ha una confiança calibrada.
+
+### `POST /api/analyze/sidewall/manual`
+
+Accepta un objecte JSON amb `filename` opcional, `transcript` opcional i `values` opcional. El mapa `values` conté textos per als camps `width_mm`, `aspect_ratio`, `construction`, `rim_inches`, `load_index`, `speed_index` i `dot_date`. Els valors introduïts tenen prioritat sobre els de la transcripció. Un resultat complet té el mateix format que l'anàlisi de foto amb `mock: false`.
+
+Quan qualsevol de les dues rutes necessita correccions, retorna `422` amb `detail.code: SIDEWALL_CORRECTION_REQUIRED`, `detail.message`, `detail.readable_values` i `detail.fields` (objectes amb `field` i `message`). Mostra els valors fiables al formulari i envia'ls amb els camps corregits a `/api/analyze/sidewall/manual`. El servidor valida tota la informació i recalcula els equivalents de càrrega i velocitat.
+
+La ruta de foto pot retornar `413` amb `SIDEWALL_IMAGE_TOO_LARGE` o `503` amb `SIDEWALL_ANALYSIS_UNAVAILABLE`. En cas de `503`, es pot repetir la captura o continuar amb l'entrada manual.
 
 ## Anàlisi de profunditat
 
