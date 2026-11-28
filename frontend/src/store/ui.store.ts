@@ -10,7 +10,9 @@
  *  toggleViewMode()    canvia entre 3D i 2D (botó de l'usuari)
  * ────────────────────────────────────────────────────────────────────────────
  *
- * Persistència: només viewMode (preferència 2D de l'usuari, no és una dada privada).
+ *  setTheme(theme)     'dark' | 'light' per a tota la interfície; toggleTheme() alterna
+ *
+ * Persistència: només viewMode i theme (preferències de l'usuari, no són dades privades).
  * La selecció i el panell obert no es guarden.
  */
 
@@ -19,6 +21,8 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import type { WheelId } from '../lib/wheel-positions'
 
 export type ViewMode = '3d' | '2d'
+/** Tema de tota la interfície. El fosc és el de disseny i el de per defecte. */
+export type Theme = 'dark' | 'light'
 export type PanelId = 'wheel' | 'damage'
 
 interface UiData {
@@ -27,6 +31,7 @@ interface UiData {
   selectedDamageId: string | null
   openPanel: PanelId | null
   viewMode: ViewMode
+  theme: Theme
 }
 
 interface UiActions {
@@ -35,6 +40,8 @@ interface UiActions {
   closePanel: () => void
   setViewMode: (mode: ViewMode) => void
   toggleViewMode: () => void
+  setTheme: (theme: Theme) => void
+  toggleTheme: () => void
 }
 
 export type UiState = UiData & UiActions
@@ -46,18 +53,21 @@ export const useUiStore = create<UiState>()(
       selectedDamageId: null,
       openPanel: null,
       viewMode: '3d',
+      theme: 'dark',
 
       selectWheel: (id) => set({ selectedWheelId: id, selectedDamageId: null, openPanel: 'wheel' }),
       selectDamage: (id) => set({ selectedDamageId: id, selectedWheelId: null, openPanel: 'damage' }),
       closePanel: () => set({ openPanel: null, selectedWheelId: null, selectedDamageId: null }),
       setViewMode: (mode) => set({ viewMode: mode }),
       toggleViewMode: () => set((state) => ({ viewMode: state.viewMode === '3d' ? '2d' : '3d' })),
+      setTheme: (theme) => set({ theme }),
+      toggleTheme: () => set((state) => ({ theme: state.theme === 'dark' ? 'light' : 'dark' })),
     }),
     {
       name: 'rodi-ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ viewMode }) => ({ viewMode }),
+      partialize: ({ viewMode, theme }) => ({ viewMode, theme }),
     },
   ),
 )

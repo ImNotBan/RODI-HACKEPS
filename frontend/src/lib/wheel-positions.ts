@@ -4,8 +4,8 @@
  * Identificadors de roda del frontend i la seva correspondència amb el contracte
  * (TirePosition a docs/api.md · backend/app/contracts.py).
  *
- * TODO(Edmon): acordar l'ordre de captura (el flux de la pantalla de rodes).
- * WHEEL_IDS només fixa un ordre estable per iterar, no l'ordre de captura.
+ * WHEEL_IDS només fixa un ordre estable per iterar; l'ordre de captura és
+ * components/vehicle/capture-order.ts (DE → PE → PD → DD).
  */
 
 import type { TirePosition } from '../services/api-types'

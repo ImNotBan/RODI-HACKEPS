@@ -80,14 +80,22 @@ def request_gemini_readings(
         raise SidewallGeminiError("Configure GEMINI_API_KEY and GEMINI_MODEL on the server.")
 
     payload = {
-        "contents": [{"parts": [
-            {"text": _PROMPT},
-            {"inlineData": {"mimeType": mime_type, "data": base64.b64encode(image).decode("ascii")}},
-        ]}],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "responseJsonSchema": _RESPONSE_SCHEMA,
+        "model": model,
+        "input": [
+            {"type": "text", "text": _PROMPT},
+            {
+                "type": "image",
+                "data": base64.b64encode(image).decode("ascii"),
+                "mime_type": mime_type,
+            },
+        ],
+        "response_format": {
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": _RESPONSE_SCHEMA,
         },
+        # A sidewall read is independent and must not be retained as conversation state.
+        "store": False,
     }
     body = json.dumps(payload).encode("utf-8")
     if len(body) > 20_000_000:
@@ -97,20 +105,26 @@ def request_gemini_readings(
     try:
         connection.request(
             "POST",
-            f"/v1beta/models/{model}:generateContent",
+            "/v1beta/interactions",
             body=body,
             headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
         )
         response = connection.getresponse()
         if response.status != 200:
             raise SidewallGeminiError(f"Gemini request failed (HTTP {response.status}).")
-        candidate = json.loads(response.read())["candidates"][0]
-        if candidate.get("finishReason") != "STOP":
+        interaction = json.loads(response.read())
+        if interaction.get("status") != "completed":
             raise SidewallGeminiError("Gemini did not finish reading the image.")
-        return "".join(
-            part["text"] for part in candidate["content"]["parts"]
-            if not part.get("thought", False)
-        )
+        text_parts = [
+            content["text"]
+            for step in interaction["steps"]
+            if step.get("type") == "model_output"
+            for content in step.get("content", [])
+            if content.get("type") == "text"
+        ]
+        if not text_parts:
+            raise SidewallGeminiError("Gemini returned no marking JSON.")
+        return "".join(text_parts)
     except (OSError, HTTPException, ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise SidewallGeminiError("Could not read a complete Gemini response.") from None
     finally:

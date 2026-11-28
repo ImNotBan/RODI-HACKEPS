@@ -326,3 +326,95 @@ def test_tread_cli_returns_measurement_and_status(tmp_path, monkeypatch, capsys)
     assert result["outer_mm"] == pytest.approx(2.2, abs=0.6)
     assert result["minimum_mm"] == pytest.approx(2.2, abs=0.6)
     assert result["status"] == "replace"
+
+
+ONE_EURO_MM = 23.25
+# Synthetic scene: background behind the tread, the coin, and the darker rubber that
+# hides the bottom of the coin. The surface is a clean step with no stroke drawn over
+# the coin, so the expected depth matches the image geometry exactly.
+BACKGROUND = (70, 70, 70)
+RUBBER = (20, 20, 20)
+OUTER_RING = (30, 180, 220)
+INNER_DISC = (190, 190, 190)
+
+
+def synthetic_clean_coin(
+    *, depth_mm: float, roll_deg: float = 0.0, axis_ratio: float = 1.0
+) -> np.ndarray:
+    """Coin in a groove, optionally with phone roll and with the coin leaning.
+
+    - roll_deg rotates the tread surface line, as when the phone is not level.
+    - axis_ratio < 1 squashes the coin perpendicular to the tread, as when it leans
+      inside the groove; the axis along the tread keeps the true 23.25 mm diameter.
+
+    The depth is the distance from the coin's lowest point to the surface line,
+    measured perpendicular to that line, as a depth gauge would read it. The scene is
+    rendered analytically with 4x4 supersampling, so edges sit exactly where the
+    geometry puts them (OpenCV's anti-aliased fills shift them by about a pixel).
+    """
+    size = 600
+    center = np.array([300.0, 250.0])
+    semi_major = 120.0
+    semi_minor = semi_major * axis_ratio
+    theta = np.deg2rad(roll_deg)
+    direction = np.array([np.cos(theta), np.sin(theta)])
+    normal = np.array([-np.sin(theta), np.cos(theta)])
+    hidden_px = depth_mm * (2 * semi_major) / ONE_EURO_MM
+    # The minor axis lies along the normal, so the lowest point is semi_minor away.
+    surface_point = center + (semi_minor - hidden_px) * normal
+
+    samples = 4
+    offsets = (np.arange(samples) + 0.5) / samples - 0.5
+    coords = (np.arange(size, dtype=np.float64)[:, None] + offsets[None, :]).reshape(-1)
+    grid_y, grid_x = np.meshgrid(coords, coords, indexing="ij")
+    dx, dy = grid_x - center[0], grid_y - center[1]
+    along = dx * direction[0] + dy * direction[1]
+    across = dx * normal[0] + dy * normal[1]
+
+    def inside(major: float, minor: float) -> np.ndarray:
+        return (along / major) ** 2 + (across / minor) ** 2 <= 1
+
+    below = (
+        (grid_x - surface_point[0]) * normal[0] + (grid_y - surface_point[1]) * normal[1]
+    ) > 0
+    scene = np.empty(grid_x.shape + (3,), dtype=np.float64)
+    scene[:] = BACKGROUND
+    scene[inside(semi_major, semi_minor)] = OUTER_RING
+    scene[inside(65.0, 65.0 * axis_ratio)] = INNER_DISC
+    scene[below] = RUBBER
+    image = scene.reshape(size, samples, size, samples, 3).mean(axis=(1, 3))
+    return np.round(image).astype(np.uint8)
+
+
+@pytest.mark.parametrize("depth_mm", [1.6, 3.0, 4.0, 8.0])
+def test_measures_face_on_coin_within_a_quarter_millimetre(depth_mm: float) -> None:
+    estimate = estimate_coin_depth(synthetic_clean_coin(depth_mm=depth_mm))
+
+    assert estimate.depth_mm == pytest.approx(depth_mm, abs=0.1)
+
+
+@pytest.mark.parametrize("roll_deg", [-8.0, -4.0, 4.0, 8.0])
+@pytest.mark.parametrize("depth_mm", [2.0, 5.0])
+def test_measures_depth_when_the_phone_is_rolled(roll_deg: float, depth_mm: float) -> None:
+    estimate = estimate_coin_depth(synthetic_clean_coin(depth_mm=depth_mm, roll_deg=roll_deg))
+
+    assert estimate.depth_mm == pytest.approx(depth_mm, abs=0.1)
+    assert estimate.surface_slope == pytest.approx(np.tan(np.deg2rad(roll_deg)), abs=0.02)
+
+
+@pytest.mark.parametrize("depth_mm", [2.0, 5.0])
+def test_uses_horizontal_axis_as_scale_for_a_leaning_coin(depth_mm: float) -> None:
+    estimate = estimate_coin_depth(synthetic_clean_coin(depth_mm=depth_mm, axis_ratio=0.9))
+
+    assert estimate.depth_mm == pytest.approx(depth_mm, abs=0.1)
+    assert estimate.axis_ratio == pytest.approx(0.9, abs=0.03)
+
+
+def test_rejects_a_coin_that_is_strongly_tilted() -> None:
+    with pytest.raises(CoinNotDetectedError, match="tilted"):
+        estimate_coin_depth(synthetic_clean_coin(depth_mm=4.0, axis_ratio=0.7))
+
+
+def test_rejects_rolls_beyond_the_supported_range() -> None:
+    with pytest.raises(CoinNotDetectedError):
+        estimate_coin_depth(synthetic_clean_coin(depth_mm=4.0, roll_deg=25.0))

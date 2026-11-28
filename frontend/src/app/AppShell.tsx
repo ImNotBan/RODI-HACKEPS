@@ -2,6 +2,7 @@ import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { FLOW, prevRoute, routeDef, type RouteKey } from './routes'
+import { ThemeToggle } from './ThemeToggle'
 
 interface AppShellProps {
   route: RouteKey
@@ -99,6 +100,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
                 {String(FLOW.length).padStart(2, '0')}
               </span>
             )}
+            <ThemeToggle />
           </div>
         </div>
         <div className="mx-auto w-full max-w-6xl pb-2.5">{index > 0 ? <FlowLine index={index} /> : <div className="h-[2px]" />}</div>

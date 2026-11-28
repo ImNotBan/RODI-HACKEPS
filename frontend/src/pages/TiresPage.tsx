@@ -21,9 +21,11 @@ import {
   wheelStatuses,
 } from '../store/selectors'
 import { useUiStore } from '../store/ui.store'
+import { useTheme } from '../hooks/useTheme'
 
 /** 3 · Pneumàtics. Visor amb les quatre rodes i la roda següent. */
 export function TiresPage() {
+  const { theme } = useTheme()
   const navigate = useNavigate()
   useClosePanelOnLeave()
 
@@ -62,6 +64,7 @@ export function TiresPage() {
       <div className="scene-bg absolute inset-0" />
       <div className="absolute inset-x-0 top-0 bottom-[34%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
         <VehicleViewer
+          key={theme} // en canviar de tema, el 3D torna a llegir els colors (styles/theme-light.css)
           wheels={wheels}
           selectedWheel={selected}
           onSelectWheel={selectWheel}

@@ -21,6 +21,8 @@ export interface SceneColors {
 }
 
 let cache: SceneColors | null = null
+/** Tema amb què s'ha omplert la memòria: en canviar de tema, els tokens canvien (styles/theme-light.css). */
+let cacheTheme: string | undefined
 
 function resolve(value: string): string {
   const probe = document.createElement('span')
@@ -33,7 +35,9 @@ function resolve(value: string): string {
 }
 
 export function getSceneColors(): SceneColors {
-  if (cache) return cache
+  const theme = document.documentElement.dataset.theme
+  if (cache && cacheTheme === theme) return cache
+  cacheTheme = theme
   cache = {
     status: Object.fromEntries(
       (Object.keys(STATUS_COLOR) as VisualStatus[]).map((s) => [s, resolve(STATUS_COLOR[s])]),

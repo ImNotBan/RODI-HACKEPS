@@ -15,6 +15,7 @@ import { useReportData } from '../hooks/useReportData'
 import type { ReportData, SidewallReport, TireReport, TreadReport, TreadZone } from '../lib/report-data'
 import type { DataSource, ReportDamage, ReportTire, ReportTireData } from '../components/report/CustomerReport'
 import { buildReportResult } from '../lib/report-text'
+import { damageTypeLabel, damageZoneLabel, resolveDamageZone } from '../lib/damage-zones'
 import { formatTreadMm, tryClassifyTread } from '../lib/tread-status'
 import { WHEEL_IDS, type WheelId } from '../lib/wheel-positions'
 import type {
@@ -240,43 +241,13 @@ export function nextUncapturedWheel(
 
 // --- Danys --------------------------------------------------------------------
 
-/**
- * PROVISIONAL fins a lib/vehicle-zones.ts de l'Edmon (taxonomia pendent, Q-09).
- * `location` és text lliure al contracte; aquí només hi ha les zones evidents.
- * Posició a la vista superior en fraccions 0–1 (x: esquerra→dreta del vehicle, y: davant→darrere).
- * Una zona desconeguda no té marcador (només surt a la llista), per no situar-la on no és.
- */
-const LOCATIONS: Record<string, { label: string; x: number; y: number }> = {
-  front_bumper: { label: 'Para-xocs davanter', x: 0.5, y: 0.04 },
-  hood: { label: 'Capó', x: 0.5, y: 0.2 },
-  front_left_fender: { label: 'Aleta davantera esquerra', x: 0.12, y: 0.22 },
-  front_right_fender: { label: 'Aleta davantera dreta', x: 0.88, y: 0.22 },
-  front_left_door: { label: 'Porta davantera esquerra', x: 0.1, y: 0.42 },
-  front_right_door: { label: 'Porta davantera dreta', x: 0.9, y: 0.42 },
-  roof: { label: 'Sostre', x: 0.5, y: 0.5 },
-  rear_left_door: { label: 'Porta posterior esquerra', x: 0.1, y: 0.6 },
-  rear_right_door: { label: 'Porta posterior dreta', x: 0.9, y: 0.6 },
-  rear_left_fender: { label: 'Aleta posterior esquerra', x: 0.12, y: 0.8 },
-  rear_right_fender: { label: 'Aleta posterior dreta', x: 0.88, y: 0.8 },
-  trunk: { label: 'Maleter', x: 0.5, y: 0.86 },
-  rear_bumper: { label: 'Para-xocs posterior', x: 0.5, y: 0.96 },
-}
-
-/** PROVISIONAL (Q-09): traducció dels tipus que coneixem; la resta es mostren tal com arriben. */
-const DAMAGE_TYPES: Record<string, string> = {
-  scratch: 'Ratllada',
-  dent: 'Cop',
-  crack: 'Esquerda',
-  broken: 'Trencat',
-}
+// Zona i tipus: lib/damage-zones.ts (claus del mock i text lliure de l'anàlisi real).
 
 const SEVERITY_LABELS: Record<DamageResult['severity'], string> = {
   low: 'Lleu',
   medium: 'Moderat',
   high: 'Greu',
 }
-
-const humanize = (text: string) => text.replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase())
 
 export interface DamageView {
   damage: DamageResult
@@ -295,13 +266,13 @@ export function describeDamage(
   damage: DamageResult,
   number: number,
 ): Pick<DamageView, 'damage' | 'number' | 'marker' | 'zoneLabel' | 'typeLabel' | 'severityLabel'> {
-  const location = LOCATIONS[damage.location]
+  const zone = resolveDamageZone(damage.location)
   return {
     damage,
     number,
-    marker: location ? { id: damage.id, number, x: location.x, y: location.y } : null,
-    zoneLabel: location?.label ?? humanize(damage.location),
-    typeLabel: DAMAGE_TYPES[damage.damage_type] ?? humanize(damage.damage_type),
+    marker: zone ? { id: damage.id, number, x: zone.x, y: zone.y } : null,
+    zoneLabel: damageZoneLabel(damage.location),
+    typeLabel: damageTypeLabel(damage.damage_type),
     severityLabel: SEVERITY_LABELS[damage.severity],
   }
 }
@@ -338,6 +309,21 @@ export function useDamagesView(): DamagesView {
 
 const percent = (value: number | null) => (value === null ? undefined : `${Math.round(value * 100)} %`)
 
+/**
+ * Confiança calibrada, o null. Amb un algoritme real (mock: false), `confidence: 0.0` vol dir
+ * «encara sense calibrar» (docs/api.md): no és una confiança del 0 % i no s'ha de mostrar com a tal.
+ */
+export function calibratedConfidence(value: number | null | undefined, mock: boolean): number | null {
+  if (value === null || value === undefined) return null
+  return !mock && value === 0 ? null : value
+}
+
+/** Text de confiança per a la fitxa del taller: percentatge, «Sense calibrar» o undefined. */
+export function confidenceText(value: number | null | undefined, mock: boolean): string | undefined {
+  if (value === null || value === undefined) return undefined
+  return calibratedConfidence(value, mock) === null ? 'Sense calibrar' : percent(value)
+}
+
 /** Origen conjunt de flanc i dibuix d'una roda. */
 function tireSource(tire: TireReport): DataSource | undefined {
   const sources = [tire.sidewall.source, tire.tread.source].filter((source) => source !== 'missing')
@@ -362,7 +348,8 @@ function reportTireData(tire: TireReport): ReportTireData | undefined {
     minimum_mm: tire.tread.minimum_mm ?? undefined,
     status: tire.tread.status ?? undefined,
     // La confiança només té sentit si tot el dibuix és de la IA.
-    confidence: tire.tread.source === 'ai' ? (tire.tread.aiConfidence ?? undefined) : undefined,
+    confidence:
+      tire.tread.source === 'ai' ? (calibratedConfidence(tire.tread.aiConfidence, tire.tread.mock) ?? undefined) : undefined,
   }
   const hasSidewall = Object.keys(sidewall).length > 0
   const hasTread = Object.values(tread).some((value) => value !== undefined)
@@ -488,7 +475,10 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
         { label: 'Exterior', value: formatMm(tire.tread.zones.outer_mm.value), manual: tire.tread.zones.outer_mm.source === 'manual' },
       ],
       sidewall: sidewallFieldsVisual(tire.sidewall, reference),
-      aiConfidence: percent(tire.tread.aiConfidence ?? tire.sidewall.aiConfidence),
+      aiConfidence:
+        tire.tread.aiConfidence !== null
+          ? confidenceText(tire.tread.aiConfidence, tire.tread.mock)
+          : confidenceText(tire.sidewall.aiConfidence, tire.sidewall.mock),
       mock: tire.tread.mock || tire.sidewall.mock,
     })),
     damagesAnalyzed: data.damages.analyzed,
@@ -503,7 +493,7 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
         type: described.typeLabel,
         severity: described.severityLabel,
         description: damage.description,
-        confidence: percent(damage.confidence) ?? '—',
+        confidence: confidenceText(damage.confidence, data.damages.mock) ?? '—',
         review: confirmed.has(damage.id) ? 'Confirmat' : 'Pendent de revisar',
         evidence: damage.evidence
           ? `Sí · fotograma ${damage.evidence.timestamp_seconds.toLocaleString('ca-ES')} s`

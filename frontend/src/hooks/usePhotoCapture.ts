@@ -1,9 +1,10 @@
 /**
- * Captura d'una foto amb l'input natiu del navegador.
+ * Estat d'una foto i inputs natius del navegador.
  *
- * - Camí principal: <input type="file" accept="image/*" capture="environment">, que obre la càmera
- *   posterior del mòbil. Necessita HTTPS al mòbil (pendent a vite.config.ts).
- * - Alternativa: el mateix input sense `capture`, que obre la galeria o el selector de fitxers
+ * - Càmera nativa: <input type="file" accept="image/*" capture="environment">, que obre l'app de
+ *   càmera del mòbil. Funciona també per HTTP. Amb HTTPS, CapturePage fa servir abans el visor
+ *   amb guia (components/capture/CameraViewfinder) i en passa la foto amb selectFile().
+ * - Galeria: el mateix input sense `capture`, que obre la galeria o el selector de fitxers
  *   (també és el camí a l'ordinador).
  *
  * La foto només viu en aquest estat local: no es persisteix ni es copia a cap store.
@@ -14,6 +15,7 @@
  *   <input {...photo.galleryInputProps} />
  *   <button onClick={photo.openCamera}>Fer foto</button>
  *   <button onClick={photo.openGallery}>Triar de la galeria</button>
+ *   photo.selectFile(file)   // foto feta amb el visor de l'app
  *   {photo.previewUrl && <img src={photo.previewUrl} alt="" />}
  */
 
@@ -26,10 +28,13 @@ import {
   type InputHTMLAttributes,
   type RefObject,
 } from 'react'
+import { IMAGE_MAX_BYTES, uploadSizeError } from '../services/upload-limits'
 
 export interface UsePhotoCaptureOptions {
   /** Es crida amb cada foto vàlida seleccionada. */
   onSelect?: (file: File) => void
+  /** Mida màxima acceptada; per defecte, la del backend (15 MB). */
+  maxBytes?: number
 }
 
 type HiddenFileInputProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -44,6 +49,8 @@ export interface PhotoCapture {
   error: string | null
   openCamera: () => void
   openGallery: () => void
+  /** Accepta una foto obtinguda d'una altra manera (p. ex. el visor amb guia). */
+  selectFile: (file: File) => void
   clear: () => void
   cameraInputProps: HiddenFileInputProps
   galleryInputProps: HiddenFileInputProps
@@ -51,7 +58,7 @@ export interface PhotoCapture {
 
 const NOT_AN_IMAGE = 'El fitxer seleccionat no és una imatge.'
 
-export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): PhotoCapture {
+export function usePhotoCapture({ onSelect, maxBytes = IMAGE_MAX_BYTES }: UsePhotoCaptureOptions = {}): PhotoCapture {
   const cameraRef = useRef<HTMLInputElement | null>(null)
   const galleryRef = useRef<HTMLInputElement | null>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -60,9 +67,11 @@ export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): Phot
 
   // Es manté la darrera versió del callback sense haver de recrear onChange.
   const onSelectRef = useRef(onSelect)
+  const maxBytesRef = useRef(maxBytes)
   useEffect(() => {
     onSelectRef.current = onSelect
-  }, [onSelect])
+    maxBytesRef.current = maxBytes
+  }, [onSelect, maxBytes])
 
   useEffect(() => {
     if (!file) {
@@ -74,19 +83,32 @@ export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): Phot
     return () => URL.revokeObjectURL(url)
   }, [file])
 
-  const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const selected = event.target.files?.[0] ?? null
-    // Es buida el valor perquè tornar a triar la mateixa foto també dispari onChange.
-    event.target.value = ''
-    if (!selected) return // l'usuari ha cancel·lat: es conserva la foto anterior
+  const selectFile = useCallback((selected: File) => {
     if (!selected.type.startsWith('image/')) {
       setError(NOT_AN_IMAGE)
+      return
+    }
+    // Abans d'enviar: el backend la rebutjaria igualment (413) després de pujar-la.
+    const tooLarge = uploadSizeError(selected, maxBytesRef.current, 'foto')
+    if (tooLarge) {
+      setError(tooLarge)
       return
     }
     setError(null)
     setFile(selected)
     onSelectRef.current?.(selected)
   }, [])
+
+  const handleChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const selected = event.target.files?.[0] ?? null
+      // Es buida el valor perquè tornar a triar la mateixa foto també dispari onChange.
+      event.target.value = ''
+      if (!selected) return // l'usuari ha cancel·lat: es conserva la foto anterior
+      selectFile(selected)
+    },
+    [selectFile],
+  )
 
   const openCamera = useCallback(() => cameraRef.current?.click(), [])
   const openGallery = useCallback(() => galleryRef.current?.click(), [])
@@ -101,6 +123,7 @@ export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): Phot
     error,
     openCamera,
     openGallery,
+    selectFile,
     clear,
     cameraInputProps: {
       ref: cameraRef,

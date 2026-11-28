@@ -83,8 +83,8 @@ class SceneBoundary extends Component<{ fallback: ReactNode; onError: () => void
  * - es perd el context WebGL o el rendiment cau de manera sostinguda;
  * - l'usuari tria la vista 2D.
  *
- * Mode controlat: si es passa `viewMode`, mana ui.store (setViewMode / toggleViewMode,
- * TODO(Laia)). Si no, el visor guarda la vista ell mateix (prototip).
+ * Mode controlat: si es passa `viewMode`, mana ui.store (setViewMode / toggleViewMode), com fan
+ * les pàgines. Si no, el visor guarda la vista ell mateix.
  */
 export function VehicleViewer({ viewMode, onViewModeChange, onToggleViewMode, ...props }: VehicleViewerProps) {
   const [localMode, setLocalMode] = useState<ViewerMode>('3d')

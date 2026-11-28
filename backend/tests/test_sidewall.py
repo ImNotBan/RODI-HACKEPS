@@ -22,10 +22,13 @@ def test_photo_analysis_and_manual_correction(monkeypatch):
     response = Mock(status=200)
 
     def gemini_response():
-        return json.dumps({"candidates": [{
-            "finishReason": "STOP",
-            "content": {"parts": [{"text": json.dumps(readings)}]},
-        }]}).encode()
+        return json.dumps({
+            "status": "completed",
+            "steps": [{
+                "type": "model_output",
+                "content": [{"type": "text", "text": json.dumps(readings)}],
+            }],
+        }).encode()
 
     response.read.side_effect = gemini_response
     with patch("app.vision.sidewall_gemini.HTTPSConnection") as https:
@@ -45,8 +48,13 @@ def test_photo_analysis_and_manual_correction(monkeypatch):
             },
         }
         assert connection.request.call_args.args == (
-            "POST", "/v1beta/models/gemini-test:generateContent"
+            "POST", "/v1beta/interactions"
         )
+        request_payload = json.loads(connection.request.call_args.kwargs["body"])
+        assert request_payload["model"] == "gemini-test"
+        assert request_payload["input"][1]["type"] == "image"
+        assert request_payload["response_format"]["mime_type"] == "application/json"
+        assert request_payload["store"] is False
         readings["dot_date"] = {"text": None, "status": "unclear"}
         incomplete = client.post("/api/analyze/sidewall", files=files)
         response.status = 429

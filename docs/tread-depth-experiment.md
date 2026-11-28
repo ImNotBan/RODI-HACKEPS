@@ -22,7 +22,15 @@ python -m scripts.measure_coin \
   --output ../data/private/tread/coin-center-debug.jpg
 ```
 
-La sortida inclou `depth_mm`, el cercle detectat, la línia de superfície i la confiança. La imatge `debug` dibuixa el cercle en verd i la superfície estimada en vermell: si no coincideixen visualment, la lectura no és vàlida. Aquesta heurística encara necessita una fotografia real per ajustar rotació, reflexos i textura del pneumàtic.
+La sortida inclou `depth_mm`, el contorn detectat (`center_px`, `radius_px` com a semieix major i `axis_ratio`), la línia de superfície (`surface_y_px` sota el centre i `surface_slope`) i la confiança. La imatge `debug` dibuixa el contorn en verd i la superfície estimada en vermell: si no coincideixen visualment, la lectura no és vàlida.
+
+Geometria del càlcul:
+
+- La superfície s'ajusta com una recta a banda i banda de la moneda, de manera que tolera que el mòbil estigui girat fins a `12°`. La profunditat es mesura perpendicularment a aquesta recta, com ho faria un profundímetre.
+- El contorn de la moneda s'ajusta com una el·lipse. Si la moneda s'inclina dins del solc, es veu aixafada, però l'eix major continua mesurant els `23,25 mm` reals i fixa l'escala. Una relació d'eixos inferior a `0,8` es rebutja.
+- Si el contorn no es pot verificar com una moneda, la foto es rebutja en lloc de retornar una mesura.
+
+Amb imatges sintètiques renderitzades de manera exacta, l'error és `≤ 0,03 mm` de cara, amb el mòbil girat `±8°` i amb la moneda inclinada fins a una relació d'eixos `0,85`. Això només valida la geometria del càlcul. No valida la detecció en fotografies reals, ni la paral·laxi, ni els reflexos, ni la textura del pneumàtic, i tampoc no és cap precisió física.
 
 Una fotografia RGB normal no demostra profunditat mètrica. La baseline utilitza el diàmetre conegut de la moneda (`23,25 mm`) com a escala: detecta el cercle, estima la línia de la superfície del pneumàtic als dos costats i converteix la part oculta en mil·límetres.
 
@@ -36,7 +44,7 @@ No s'ha d'afirmar precisió real fins a comparar captures de pneumàtics amb el 
 4. Deixar visible el pneumàtic a banda i banda de la moneda perquè l'algoritme pugui estimar la línia de superfície.
 5. Confirmar amb RODI que aquesta referència física és admissible abans de dependre'n.
 
-Si la moneda queda inclinada, hi ha reflexos forts o no es veu la superfície als dos costats, la captura no és vàlida.
+Si la moneda queda molt inclinada, hi ha reflexos forts o no es veu la superfície als dos costats, la captura no és vàlida. Una inclinació moderada es corregeix amb l'ajust d'el·lipse, però la paral·laxi de la càmera no es corregeix.
 
 ## Protocol de captura
 
@@ -121,3 +129,15 @@ La integració actual:
 4. Cridar `measure_tread(images_by_zone)` i classificar la profunditat mínima.
 5. Retornar el `TreadResult` agregat amb `mock: false`.
 6. Retornar un error estructurat amb la zona afectada si la moneda o la superfície no es detecten; el frontend pot demanar una nova captura mentre la correcció manual de `FR-09` continuï pendent.
+
+El frontend mostra la zona i el motiu concret de cada error (`frontend/src/lib/tread-failure.ts`) i el backend els registra al log, sense desar cap foto.
+
+### Depuració amb fotos reals
+
+Per analitzar fotos reals que fallen, el backend pot desar-les en local si s'arrenca amb `TREAD_DEBUG_DIR`, per exemple:
+
+```bash
+TREAD_DEBUG_DIR=../data/private/tread-debug uvicorn app.main:app --reload
+```
+
+Cada error desa les tres fotos i el motiu en una subcarpeta amb data i hora. Per defecte no es desa res. Feu servir només una carpeta ignorada per Git, com `data/private/`, i esborreu-la en acabar.

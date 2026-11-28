@@ -17,7 +17,7 @@ const FOCUSABLE =
 /**
  * Full inferior al mòbil, panell lateral a l'ordinador (≥ lg).
  * Diàleg modal: focus inicial dins, Tab no en surt, Escape tanca, el focus torna on era
- * i el fons no es desplaça. Quan s'obre ho decidirà ui.store (closePanel = onClose). TODO(Laia)
+ * i el fons no es desplaça. Les pàgines el connecten a ui.store (openPanel, closePanel = onClose).
  */
 export function Sheet({ open, onClose, title, aside, children, footer }: SheetProps) {
   const titleId = useId()

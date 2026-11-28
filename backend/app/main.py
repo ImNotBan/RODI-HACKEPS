@@ -1,5 +1,7 @@
+import logging
 import os
 import tempfile
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -57,6 +59,25 @@ _DAMAGE_VIDEO_TYPES = {
 }
 _DAMAGE_VIDEO_LIMIT = 250_000_000
 _TREAD_IMAGE_LIMIT = 15_000_000
+_logger = logging.getLogger("rodi.tread")
+_DEBUG_EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+
+
+def _save_tread_debug(uploads: dict[str, tuple[bytes, str]], reason: str) -> None:
+    """Store a failed tread upload for local debugging, only when TREAD_DEBUG_DIR is set.
+
+    Disabled by default. The directory must stay outside version control
+    (for example data/private/, which is git-ignored) and be deleted after debugging.
+    """
+    directory = os.getenv("TREAD_DEBUG_DIR")
+    if not directory:
+        return
+    target = Path(directory) / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    target.mkdir(parents=True, exist_ok=True)
+    for zone, (data, content_type) in uploads.items():
+        (target / f"{zone}{_DEBUG_EXTENSIONS.get(content_type, '.bin')}").write_bytes(data)
+    (target / "reason.txt").write_text(f"{reason}\n", encoding="utf-8")
+    _logger.warning("Tread debug upload saved to %s", target)
 
 
 def _validate_media(file: UploadFile, *, allow_video: bool = False) -> None:
@@ -173,10 +194,12 @@ def analyze_tread(
     for file in files:
         _validate_media(file)
 
+    raw_uploads: dict[str, tuple[bytes, str]] = {}
     try:
         images = {}
         for zone, file in zip(REQUIRED_ZONES, files, strict=True):
             image_bytes = file.file.read(_TREAD_IMAGE_LIMIT + 1)
+            raw_uploads[zone] = (image_bytes, file.content_type or "")
             if len(image_bytes) > _TREAD_IMAGE_LIMIT:
                 raise HTTPException(
                     status_code=413,
@@ -193,6 +216,14 @@ def analyze_tread(
                 raise ValueError(f"{zone}: {error}") from error
         result = measure_tread(images)
     except CoinNotDetectedError as error:
+        # The reason and image sizes are logged. The photos are stored only when the
+        # operator sets TREAD_DEBUG_DIR for a local debugging session.
+        _logger.warning(
+            "Tread analysis failed: %s (image sizes: %s)",
+            error,
+            {zone: f"{image.shape[1]}x{image.shape[0]}" for zone, image in images.items()},
+        )
+        _save_tread_debug(raw_uploads, str(error))
         raise HTTPException(
             status_code=422,
             detail={

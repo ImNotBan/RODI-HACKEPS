@@ -224,3 +224,40 @@ def test_damage_analysis_accepts_video() -> None:
     assert response.status_code == 200
     assert response.json()["mock"] is True
     assert len(response.json()["result"]) == 2
+
+
+def _failing_tread_upload() -> list:
+    blank_image = np.zeros((256, 80, 3), dtype=np.uint8)
+    encoded, buffer = cv2.imencode(".png", blank_image)
+    assert encoded
+    return [
+        ("files", ("inner.png", synthetic_coin_bytes(depth_mm=4.5), "image/png")),
+        ("files", ("center.png", buffer.tobytes(), "image/png")),
+        ("files", ("outer.png", synthetic_coin_bytes(depth_mm=2.5), "image/png")),
+    ]
+
+
+def test_tread_debug_saves_failed_uploads_only_when_enabled(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("TREAD_DEBUG_DIR", str(tmp_path))
+
+    response = client.post("/api/analyze/tread", files=_failing_tread_upload())
+
+    assert response.status_code == 422
+    [saved] = list(tmp_path.iterdir())
+    assert sorted(path.name for path in saved.iterdir()) == [
+        "center.png",
+        "inner.png",
+        "outer.png",
+        "reason.txt",
+    ]
+    assert (saved / "reason.txt").read_text(encoding="utf-8").startswith("center:")
+
+
+def test_tread_debug_stores_nothing_by_default(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("TREAD_DEBUG_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    response = client.post("/api/analyze/tread", files=_failing_tread_upload())
+
+    assert response.status_code == 422
+    assert list(tmp_path.iterdir()) == []

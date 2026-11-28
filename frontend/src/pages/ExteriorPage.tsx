@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronRight, Circle, Plus, RotateCcw, Square, Trash2, Upload, Video } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Circle, RotateCcw, Square, Trash2, Upload, Video } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
@@ -15,6 +15,7 @@ import { useAnalysisQueue } from '../store/analysis-queue.store'
 import { useInspectionStore } from '../store/inspection.store'
 import { damageEvidenceUrl, errorMessage, useDamagesView, useWheelViews, wheelStatuses } from '../store/selectors'
 import { useUiStore } from '../store/ui.store'
+import { useTheme } from '../hooks/useTheme'
 
 const HOW_TO = [
   "Comença al davant dret, on has acabat l'última roda.",
@@ -33,6 +34,7 @@ const formatClock = (ms: number) => {
  * i el recepcionista pot passar a la revisió sense esperar.
  */
 export function ExteriorPage() {
+  const { theme } = useTheme()
   const navigate = useNavigate()
   useClosePanelOnLeave()
 
@@ -193,6 +195,7 @@ export function ExteriorPage() {
           />
         ) : (
           <VehicleViewer
+          key={theme} // en canviar de tema, el 3D torna a llegir els colors (styles/theme-light.css)
             wheels={wheels}
             damages={damages.markers}
             selectedDamage={selected}
@@ -270,13 +273,8 @@ export function ExteriorPage() {
           </StateMessage>
         )}
         <div className="flex flex-col gap-3">
-          <div className="-mb-1 flex items-center justify-between">
-            <p className="label-caps">Danys</p>
-            {/* Afegir un dany a mà necessita un formulari i una taxonomia de zones (Q-09): pendent. */}
-            <Button variant="ghost" icon={<Plus className="size-4" aria-hidden />} className="min-h-9 px-2" pending>
-              Afegir dany
-            </Button>
-          </div>
+          {/* «Afegir dany» a mà tornarà amb la taxonomia de zones (Q-09); ara no es mostra un botó inactiu. */}
+          <p className="label-caps -mb-1">Danys</p>
           {damageList}
         </div>
           <div>

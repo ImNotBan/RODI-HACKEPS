@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import type { VisualStatus } from '../components/ui/status'
 import { CaptureGuide, type CaptureMode } from '../components/capture/CaptureGuide'
+import { CameraViewfinder } from '../components/capture/CameraViewfinder'
 import { ScanOverlay } from '../components/capture/ScanOverlay'
 import { StateMessage } from '../components/ui/StateMessage'
 import { TreadZones } from '../components/results/TreadZones'
@@ -15,6 +16,7 @@ import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../components/vehicle/capture-order'
 import { useObjectUrl } from '../hooks/useObjectUrl'
+import { treadFailure } from '../lib/tread-failure'
 import { usePhotoCapture } from '../hooks/usePhotoCapture'
 import type { SidewallCorrectionRequiredDetail } from '../services/api-types'
 import {
@@ -57,6 +59,10 @@ const firstMissingZone = (shots: TreadShots): TreadZoneKey | undefined =>
  * El dibuix necessita tres fotos, una per zona (interior, centre i exterior), que s'envien
  * juntes i en aquest ordre quan hi són totes (docs/api.md · POST /api/analyze/tread).
  * Repetir-ne una torna a enviar les tres.
+ *
+ * La càmera s'obre al visor de l'app amb la guia a sobre (CameraViewfinder), perquè el text
+ * del flanc o la moneda s'encaixin abans de fer la foto. Sense HTTPS, o si el visor falla,
+ * el visor ho explica i ofereix la càmera nativa del mòbil.
  */
 export function CapturePage() {
   const [params] = useSearchParams()
@@ -92,6 +98,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const [zone, setZone] = useState<TreadZoneKey>(TREAD_ZONE_ORDER[0])
   const [correcting, setCorrecting] = useState(false)
   const [sidewallReview, setSidewallReview] = useState<SidewallCorrectionRequiredDetail | null>(null)
+  const [viewfinderOpen, setViewfinderOpen] = useState(false)
 
   const sidewallPhoto = usePhotoCapture({
     onSelect: (file) => {
@@ -118,6 +125,31 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
 
   const treadCount = TREAD_ZONE_ORDER.filter((key) => treadShots[key]).length
   const treadComplete = treadCount === TREAD_IMAGE_COUNT
+
+  /**
+   * Sempre s'obre el visor amb guia. Si el navegador no permet la càmera dins de l'app
+   * (p. ex. el mòbil entra per HTTP), el visor ho explica i ofereix la càmera del mòbil,
+   * en lloc d'obrir-la sense guia i sense dir per què.
+   */
+  const openCamera = () => setViewfinderOpen(true)
+
+  // S'ha de cridar dins del clic: el navegador només obre l'input amb un gest de l'usuari.
+  const openNativeCamera = () => {
+    setViewfinderOpen(false)
+    photo.openCamera()
+  }
+
+  const onViewfinderCapture = (file: File) => {
+    if (tab === 'flanc') {
+      setViewfinderOpen(false)
+      sidewallPhoto.selectFile(file)
+      return
+    }
+    // Dibuix: el visor continua obert per a la zona següent fins que hi són les tres.
+    const remaining = firstMissingZone({ ...treadShots, [zone]: file })
+    treadPhoto.selectFile(file)
+    if (!remaining) setViewfinderOpen(false)
+  }
   /** Fotos del dibuix a mig fer, o cap encara i sense resultat anterior: cal capturar. */
   const treadCapturing = !treadComplete && (treadCount > 0 || !view.treadCaptured)
 
@@ -134,6 +166,8 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const jobError = job?.status === 'error' && !corrected ? job.error : null
   const error = errorMessage(jobError)
   const review = tab === 'flanc' ? correctionRequiredDetail(jobError) : null
+  /** Zona i motiu concret quan falla la mesura amb la moneda. */
+  const failure = tab === 'dibuix' ? treadFailure(jobError) : null
   const analyzing = job?.status === 'pending' || job?.status === 'processing'
 
   const openCorrection = (withReview: SidewallCorrectionRequiredDetail | null = null) => {
@@ -144,13 +178,13 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   let primary
   if (tab === 'flanc') {
     primary = (
-      <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={sidewallPhoto.openCamera}>
+      <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={openCamera}>
         {view.sidewallCaptured ? 'Repetir flanc' : 'Capturar flanc'}
       </Button>
     )
   } else if (treadCapturing) {
     primary = (
-      <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={treadPhoto.openCamera}>
+      <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={openCamera}>
         {`Capturar ${ZONE_LABEL[zone].toLowerCase()} (${treadCount + 1}/${TREAD_IMAGE_COUNT})`}
       </Button>
     )
@@ -178,7 +212,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
               onClick={() => {
                 // Sense fotos d'aquesta sessió (p. ex. després de tornar a la pantalla) cal fer-les totes.
                 if (!treadComplete) setZone(TREAD_ZONE_ORDER[0])
-                treadPhoto.openCamera()
+                openCamera()
               }}
             >
               Repetir
@@ -254,7 +288,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
           <ScanOverlay
             active={analyzing}
             label={`Analitzant la foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}…`}
-            className="rounded-2xl border border-line shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)]"
+            className="mx-auto w-full max-w-[39dvh] rounded-2xl border border-line shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)] lg:max-w-[420px]"
           >
             <CaptureGuide
               mode={tab}
@@ -263,7 +297,6 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                   ? `Zona ${ZONE_LABEL[zone].toLowerCase()}: moneda d'1 € vertical dins del solc, càmera de cara i sense zoom`
                   : undefined
               }
-              className="max-h-[52dvh] lg:max-h-none"
             >
               {previewUrl && (
                 <img
@@ -297,6 +330,17 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                     <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden />} onClick={() => openCorrection(review)}>
                       Completar a mà
                     </Button>
+                  ) : failure?.zone && treadComplete ? (
+                    <Button
+                      variant="secondary"
+                      icon={<Camera className="size-4" aria-hidden />}
+                      onClick={() => {
+                        setZone(failure.zone as TreadZoneKey)
+                        openCamera()
+                      }}
+                    >
+                      {`Repetir ${ZONE_LABEL[failure.zone].toLowerCase()}`}
+                    </Button>
                   ) : isTransientError(jobError) ? (
                     <Button
                       variant="secondary"
@@ -308,7 +352,14 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                   ) : undefined
                 }
               >
-                {error}
+                {failure ? (
+                  <>
+                    {failure.zone && <strong className="text-fg">{`Zona ${ZONE_LABEL[failure.zone].toLowerCase()}: `}</strong>}
+                    {failure.advice}
+                  </>
+                ) : (
+                  error
+                )}
               </StateMessage>
             ) : (
               <p className="mt-2 text-xs leading-[18px] text-muted">
@@ -349,6 +400,42 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
           )}
         </div>
       </div>
+
+      <CameraViewfinder
+        open={viewfinderOpen}
+        mode={tab}
+        title={
+          tab === 'flanc'
+            ? `${wheel} · Flanc`
+            : `${wheel} · Dibuix · ${ZONE_LABEL[zone]} (${treadComplete ? TREAD_IMAGE_COUNT : treadCount + 1}/${TREAD_IMAGE_COUNT})`
+        }
+        hint={
+          tab === 'dibuix'
+            ? `Zona ${ZONE_LABEL[zone].toLowerCase()}: moneda d'1 € vertical dins del solc i dins del cercle. Lent a l'altura de la goma i sense zoom.`
+            : undefined
+        }
+        progress={
+          tab === 'dibuix' && (
+            <ol className="flex gap-2" aria-label="Zones del dibuix">
+              {TREAD_ZONE_ORDER.map((key) => (
+                <li
+                  key={key}
+                  aria-current={key === zone ? 'step' : undefined}
+                  className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                    key === zone ? 'border-white text-white' : 'border-white/25 text-white/60'
+                  }`}
+                >
+                  {treadShots[key] && <Check className="size-3.5" aria-label="Foto feta" />}
+                  {ZONE_LABEL[key]}
+                </li>
+              ))}
+            </ol>
+          )
+        }
+        onCapture={onViewfinderCapture}
+        onClose={() => setViewfinderOpen(false)}
+        onUseNativeCamera={openNativeCamera}
+      />
 
       <CorrectionSheet
         wheel={correcting ? wheel : null}
