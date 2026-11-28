@@ -1,29 +1,22 @@
-import { ArrowRight, Camera, ChevronRight, Pencil } from 'lucide-react'
+import { ArrowRight, Camera, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { ScenePanel } from '../components/ui/ScenePanel'
-import { StatusBadge } from '../components/ui/StatusBadge'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { TireDetailPanel } from '../components/results/TireDetailPanel'
+import { WheelGrid, wheelGridItems } from '../components/results/WheelGrid'
 import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../components/vehicle/capture-order'
 import { useClosePanelOnLeave } from '../hooks/useClosePanelOnLeave'
-import {
-  errorMessage,
-  nextUncapturedWheel,
-  sidewallFieldsVisual,
-  treadZonesVisual,
-  useWheelViews,
-  wheelStatuses,
-} from '../store/selectors'
+import { nextUncapturedWheel, sidewallFieldsVisual, treadZonesVisual, useWheelViews, wheelStatuses } from '../store/selectors'
 import { useUiStore } from '../store/ui.store'
 import { useTheme } from '../hooks/useTheme'
 
-/** 3 · Pneumàtics. Visor amb les quatre rodes i la roda següent. */
+/** 3 · Pneumàtics. El cotxe protagonista amb les quatre rodes i el seu estat; la roda següent, a l'acció. */
 export function TiresPage() {
   const { theme } = useTheme()
   const navigate = useNavigate()
@@ -51,18 +44,18 @@ export function TiresPage() {
       primary={
         next ? (
           <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={() => goCapture(next)}>
-            Capturar {WHEEL_POSITIONS[next].label.toLowerCase()}
+            {`Fotografiar roda ${next}`}
           </Button>
         ) : (
           <Button variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />} onClick={() => navigate(ROUTES.exterior)}>
-            Continuar a carrosseria
+            Passar a la carrosseria
           </Button>
         )
       }
     >
-      {/* Escena principal: el cotxe ocupa tota la pantalla */}
+      {/* Escena principal: el cotxe ocupa tota la pantalla i el panell hi sura a sobre */}
       <div className="scene-bg absolute inset-0" />
-      <div className="absolute inset-x-0 top-0 bottom-[34%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
+      <div className="absolute inset-x-0 top-0 bottom-[214px] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
         <VehicleViewer
           key={theme} // en canviar de tema, el 3D torna a llegir els colors (styles/theme-light.css)
           wheels={wheels}
@@ -75,68 +68,21 @@ export function TiresPage() {
       </div>
 
       <ScenePanel
-        label="Captura dels pneumàtics"
+        label="Rodes"
         summary={
-          <div>
-            <div className="flex items-end justify-between gap-4">
-              <div className="min-w-0">
-                <p className="label-caps">{next ? 'Següent roda' : 'Pneumàtics fets'}</p>
-                <p className="mt-1.5 truncate font-display text-[28px] leading-8 font-semibold">
-                  {next ? WHEEL_POSITIONS[next].label : 'Carrosseria 360°'}
-                </p>
-              </div>
-              <p className="shrink-0 leading-none" aria-label={`${done} de 4 rodes capturades`}>
-                <span className={`num text-[48px] font-medium tracking-[-0.04em] ${done > 0 ? 'text-fg' : 'text-muted'}`}>{done}</span>
-                <span className="num ml-0.5 text-base text-muted">/4</span>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="min-w-0 truncate text-[15px] font-semibold">
+                {next ? `Següent: ${WHEEL_POSITIONS[next].label.toLowerCase()}` : 'Les quatre rodes, fetes'}
+              </p>
+              <p className="num shrink-0 text-sm text-muted" aria-label={`${done} de 4 rodes capturades`}>
+                <span className={done > 0 ? 'text-fg' : ''}>{done}</span>/4
               </p>
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-1" aria-hidden>
-              {CAPTURE_ORDER.map((id) => (
-                <span
-                  key={id}
-                  className={`h-[3px] rounded-full transition-colors duration-300 ${views[id].captured ? 'bg-fg-2' : 'bg-line-2'}`}
-                />
-              ))}
-            </div>
-            <p className="mt-2.5 text-xs text-muted">
-              {next ? 'Flanc i banda de rodament. Toca una roda per veure-la.' : 'Les quatre rodes estan capturades.'}
-            </p>
+            <WheelGrid items={wheelGridItems(views, wheels)} selected={selected} next={next} onSelect={selectWheel} />
           </div>
         }
-      >
-        <div>
-          <p className="label-caps mb-2">Ordre de captura</p>
-          <ul className="flex flex-col" aria-label="Ordre de captura">
-            {CAPTURE_ORDER.map((id) => {
-              const error = errorMessage(views[id].error)
-              return (
-                <li key={id} className="border-line/70 not-first:border-t">
-                  <button
-                    type="button"
-                    onClick={() => selectWheel(id)}
-                    aria-pressed={selected === id}
-                    className="group relative flex min-h-14 w-full items-center gap-3 rounded-lg px-1 text-left transition-colors duration-200 hover:bg-white/[0.03]"
-                  >
-                    <span
-                      className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold transition-colors duration-200 ${
-                        selected === id ? 'border-rodi bg-rodi text-rodi-ink' : 'border-line-2 text-fg'
-                      }`}
-                    >
-                      {id}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{WHEEL_POSITIONS[id].label}</span>
-                      {error && <span className="block truncate text-xs text-crit">Error d'anàlisi</span>}
-                    </span>
-                    <StatusBadge status={wheels[id]} size="sm" />
-                    <ChevronRight className="size-4 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      </ScenePanel>
+      />
 
       <TireDetailPanel
         open={selected !== null}
@@ -160,10 +106,10 @@ export function TiresPage() {
                 setCorrecting(selected)
               }}
             >
-              Introduir a mà
+              Corregir a mà
             </Button>
-            <Button variant="primary" icon={<Camera className="size-4" aria-hidden />} onClick={() => selected && goCapture(selected)}>
-              Capturar
+            <Button variant="primary" icon={<Camera className="size-5" aria-hidden />} onClick={() => selected && goCapture(selected)}>
+              Fotografiar
             </Button>
           </div>
         }

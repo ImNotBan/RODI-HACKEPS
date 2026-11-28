@@ -169,8 +169,8 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
           return (
             <g
               key={id}
-              className="animate-reveal motion-reduce:animate-none"
-              style={{ animationDelay: `${i * 30}ms`, transformBox: 'fill-box' }}
+              className="animate-rise motion-reduce:animate-none"
+              style={{ animationDelay: `${i * 80}ms`, transformBox: 'fill-box' }}
             >
               <rect
                 x={x}
