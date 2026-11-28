@@ -70,6 +70,43 @@ Endpoints disponibles:
 
 El contracte complet és a [docs/api.md](docs/api.md). Les respostes actuals inclouen `mock: true`; quan s'integrin els algoritmes es mantindran els endpoints i els camps documentats, substituint només els valors simulats.
 
+### Frontend i backend junts a Windows (PowerShell)
+
+Calen Python 3.12 i Node.js 22 o posterior. Obre dues finestres de PowerShell a l'arrel del repositori.
+
+Finestra 1 · backend (port `8000`):
+
+```powershell
+cd backend
+py -3.12 -m venv .venv                          # només la primera vegada
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest              # opcional: proves
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Finestra 2 · frontend (port `5173`):
+
+```powershell
+cd frontend
+npm install                                     # només la primera vegada o si canvia package-lock.json
+npm run dev
+```
+
+Obre `http://localhost:5173`. El frontend crida rutes relatives `/api/...` i Vite les reenvia (proxy) a `http://127.0.0.1:8000`, de manera que no cal configurar CORS ni la IP del backend. Comprovació ràpida: `http://localhost:5173/api/health` ha de respondre `{"status":"ok", ...}`.
+
+Des del mòbil (mateixa xarxa Wi-Fi que el portàtil):
+
+```powershell
+cd frontend
+npm run dev:mobile
+```
+
+Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la línia `Network`. Cal HTTPS perquè el navegador permeti la càmera: el certificat és autosignat i la primera vegada s'ha d'acceptar l'avís. El backend continua a `127.0.0.1:8000`, perquè el mòbil només parla amb Vite i Vite li passa les crides `/api`. Si el mòbil no hi arriba, permet Node.js al Tallafoc del Windows per a xarxes privades.
+
+### Branca `stable`
+
+`stable` és l'última versió verificada de `main`: build del frontend, `pytest` del backend i una inspecció sencera a través del proxy, sense errors. Només s'actualitza des de `main` (`git merge --ff-only main`) quan tot això passa. Per integrar algoritmes reals, crea la branca a partir de `stable` i mantén el contracte de [docs/api.md](docs/api.md).
+
 ## Restriccions importants
 
 - No s'ha de publicar ni reutilitzar fora de la HackEPS el material privat proporcionat per RODI.
