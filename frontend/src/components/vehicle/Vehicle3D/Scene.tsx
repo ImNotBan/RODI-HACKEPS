@@ -124,7 +124,7 @@ function LabelDeclutter({ portal }: { portal: RefObject<HTMLElement> }) {
       const r = el.getBoundingClientRect()
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, fixed: true }
     })
-    const items = [...root.querySelectorAll<HTMLElement>('[data-wheel-label]')]
+    const items = [...root.querySelectorAll<HTMLElement>('[data-wheel-label]:not([data-far="true"])')]
       .map((el) => {
         const sx = Number(el.dataset.sx ?? 0)
         const sy = Number(el.dataset.sy ?? 0)
@@ -215,28 +215,31 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
         aria-hidden
       >
         {/* Llum d'estudi local (sense HDR d'internet): clau suau, contorn fred i farciment baix */}
-        <hemisphereLight args={['#cfd6df', '#050608', 0.6]} />
-        <directionalLight position={[3, 6, 4]} intensity={0.8} />
-        <directionalLight position={[5, 2, 5]} intensity={0.9} color="#e9eef4" />
-        <directionalLight position={[-4, 3, -5]} intensity={2.2} color="#b4c6da" />
-        <directionalLight position={[5, 1.2, -2]} intensity={0.6} color="#dfe7f0" />
+        <hemisphereLight args={['#cfd6df', '#050608', 0.35]} />
+        <directionalLight position={[3, 6, 4]} intensity={0.6} />
+        <directionalLight position={[-4, 3, -5]} intensity={1.6} color="#b4c6da" />
         {/* Reflexos de la pintura i els vidres: caixes de llum renderitzades un sol cop a un cubemap */}
         <Environment resolution={256} frames={1}>
-          <color attach="background" args={['#050607']} />
-          {/* Softbox superior: la línia de llum llarga sobre el sostre i el capó */}
-          <Lightformer form="rect" intensity={2.4} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[3, 8, 1]} />
-          {/* Tires laterals: el reflex horitzontal que dibuixa la línia de cintura */}
-          <Lightformer form="rect" intensity={2} position={[-6, 1.6, 0]} rotation-y={Math.PI / 2} scale={[12, 0.35, 1]} />
-          <Lightformer form="rect" intensity={2} position={[6, 1.6, 0]} rotation-y={-Math.PI / 2} scale={[12, 0.35, 1]} />
-          <Lightformer form="rect" intensity={0.8} position={[-6, 0.6, 0]} rotation-y={Math.PI / 2} scale={[12, 0.15, 1]} />
-          <Lightformer form="rect" intensity={0.8} position={[6, 0.6, 0]} rotation-y={-Math.PI / 2} scale={[12, 0.15, 1]} />
-          {/* Contorn fred darrere i un punt de llum frontal discret */}
-          <Lightformer form="rect" intensity={1.4} position={[0, 2.5, -7]} scale={[8, 2, 1]} color="#c8d6e6" />
-          <Lightformer form="ring" intensity={0.7} position={[0, 2.2, 7]} scale={2.2} color="#e6ecf3" />
-          {/* Pantalles grans i suaus en diagonal: reflex llarg als laterals i cos a la pintura fosca */}
-          <Lightformer form="rect" intensity={1.3} position={[6, 1.4, -5]} rotation-y={-Math.PI * 0.75} scale={[8, 2, 1]} />
-          <Lightformer form="rect" intensity={1.3} position={[-6, 1.4, -5]} rotation-y={Math.PI * 0.75} scale={[8, 2, 1]} />
-          <Lightformer form="rect" intensity={0.9} position={[5, 2.5, 6]} rotation-y={Math.PI / 4} scale={[7, 3.5, 1]} />
+          <color attach="background" args={['#040506']} />
+          {/* Sostre d'estudi molt suau: els vidres i la pintura no queden negres plans */}
+          <Lightformer form="rect" intensity={0.14} position={[0, 7, 0]} rotation-x={Math.PI / 2} scale={[24, 24, 1]} color="#9aa6b4" />
+          {/* Softbox superior: una franja de llum llarga sobre el capó i el sostre */}
+          <Lightformer form="rect" intensity={1.5} position={[0, 6, 0.4]} rotation-x={Math.PI / 2} scale={[1.2, 7, 1]} />
+          {/* Dues tires laterals: el reflex horitzontal que dibuixa la línia de cintura a les portes */}
+          <Lightformer form="rect" intensity={2.4} position={[-6, 1.4, 0]} rotation-y={Math.PI / 2} scale={[14, 0.3, 1]} />
+          <Lightformer form="rect" intensity={2.4} position={[6, 1.4, 0]} rotation-y={-Math.PI / 2} scale={[14, 0.3, 1]} />
+          <Lightformer form="rect" intensity={0.9} position={[-6, 0.45, 0]} rotation-y={Math.PI / 2} scale={[14, 0.14, 1]} />
+          <Lightformer form="rect" intensity={0.9} position={[6, 0.45, 0]} rotation-y={-Math.PI / 2} scale={[14, 0.14, 1]} />
+          {/* Tires baixes darrere a banda i banda: el reflex llarg que recorre les portes des de la vista 3/4 */}
+          <Lightformer form="rect" intensity={2.2} position={[6, -0.6, -6]} rotation-y={-Math.PI * 0.75} scale={[12, 0.5, 1]} />
+          <Lightformer form="rect" intensity={2.2} position={[-6, -0.6, -6]} rotation-y={Math.PI * 0.75} scale={[12, 0.5, 1]} />
+          {/* Llum de contorn freda darrere */}
+          <Lightformer form="rect" intensity={1.6} position={[0, 2.4, -7]} scale={[9, 2.2, 1]} color="#c8d6e6" />
+          {/* Pantalles diagonals grans i suaus: cos a la pintura fosca */}
+          <Lightformer form="rect" intensity={0.9} position={[6, 2.2, 5]} rotation-y={Math.PI / 4} scale={[6, 3, 1]} />
+          <Lightformer form="rect" intensity={0.6} position={[-6, 2.2, 5]} rotation-y={-Math.PI / 4} scale={[6, 3, 1]} />
+          <Lightformer form="rect" intensity={1.1} position={[6, 1.4, -5]} rotation-y={-Math.PI * 0.75} scale={[8, 2, 1]} />
+          <Lightformer form="rect" intensity={1.1} position={[-6, 1.4, -5]} rotation-y={Math.PI * 0.75} scale={[8, 2, 1]} />
         </Environment>
 
         <InCanvasBoundary onError={() => onFailure('load-error')}>
@@ -244,7 +247,8 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
             <CarModel {...props} showLabels={ambient ? false : props.showLabels} reducedMotion={reducedMotion} portal={overlayRef} />
             {/* Després del model: es subscriu més tard i llegeix les etiquetes ja col·locades */}
             <LabelDeclutter portal={overlayRef} />
-            <ContactShadows position={[0, 0.003, 0]} opacity={0.8} scale={5.5} blur={2.6} far={1.2} resolution={512} frames={1} color="#000000" />
+            <ContactShadows position={[0, 0.003, 0]} opacity={0.75} scale={5} blur={2.8} far={1.4} resolution={256} frames={1} color="#000000" />
+            <ContactShadows position={[0, 0.004, 0]} opacity={0.9} scale={3.4} blur={0.9} far={0.22} resolution={256} frames={1} color="#000000" />
           </Suspense>
         </InCanvasBoundary>
 
@@ -255,11 +259,11 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
           enableRotate={!ambient}
           enableZoom={!ambient}
           autoRotate={ambient && !reducedMotion}
-          autoRotateSpeed={0.5}
+          autoRotateSpeed={0.3}
           enableDamping={!reducedMotion}
           dampingFactor={0.12}
           minDistance={2.4}
-          maxDistance={12}
+          maxDistance={9}
           minPolarAngle={0.25}
           maxPolarAngle={1.45}
         />

@@ -21,5 +21,5 @@ export const WHEEL_CENTERS: Record<WheelId, [number, number, number]> = {
 }
 
 /** Càmera de vista general: davant-esquerra, des de dalt. */
-export const OVERVIEW_POSITION: [number, number, number] = [3.6, 1.7, 4.4]
-export const OVERVIEW_TARGET: [number, number, number] = [0, 0.38, 0]
+export const OVERVIEW_POSITION: [number, number, number] = [2.75, 1.3, 4.6]
+export const OVERVIEW_TARGET: [number, number, number] = [0, 0.36, 0]

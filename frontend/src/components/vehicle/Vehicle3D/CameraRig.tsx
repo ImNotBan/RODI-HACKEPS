@@ -17,20 +17,27 @@ interface CameraRigProps {
   reducedMotion: boolean
 }
 
-/** Radi d'una esfera que conté el cotxe i la plataforma, amb marge. */
+/**
+ * Radi d'una esfera que conté el cotxe, amb marge. En vertical (mòbil) la vista 3/4 frontal
+ * projecta el cotxe més estret que l'esfera: s'hi pot acostar més.
+ */
 const FRAME_RADIUS = 1.5
+const FRAME_RADIUS_PORTRAIT = 1.38
 
-/** Durada de la transició de càmera (per sota dels 300 ms de les animacions de la interfície). */
-const DURATION_MS = 280
+/** Durada de l'acostament a una roda i del retorn a la vista general. */
+const DURATION_MS = 450
+/** Entrada: el cotxe gira uns 25° i s'atura. */
+const ENTRANCE_MS = 1200
+const ENTRANCE_ANGLE = MathUtils.degToRad(25)
 
-/** Accelera i frena: el moviment comença i acaba suau. */
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+/** Corba de sortida (com cubic-bezier(0.22, 1, 0.36, 1)): ràpida al principi i frena suau, sense rebot. */
+const easeOutQuart = (t: number) => 1 - (1 - t) ** 4
 
 /** Distància perquè l'esfera càpiga sencera, sigui el visor ample o alt. */
 function fitDistance(camera: PerspectiveCamera, aspect: number) {
   const vfov = MathUtils.degToRad(camera.fov)
   const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect)
-  return FRAME_RADIUS / Math.sin(Math.min(vfov, hfov) / 2)
+  return (aspect < 1 ? FRAME_RADIUS_PORTRAIT : FRAME_RADIUS) / Math.sin(Math.min(vfov, hfov) / 2)
 }
 
 interface Tween {
@@ -40,13 +47,14 @@ interface Tween {
   from: { target: Vector3; offset: Spherical } | null
   to: Spherical
   start: number
+  duration: number
 }
 
 /**
  * Enquadra el cotxe segons la proporció del visor, enfoca la roda seleccionada i torna a la
  * vista general quan es desselecciona. La càmera fa un arc al voltant del cotxe (coordenades
- * esfèriques) en 280 ms; amb prefers-reduced-motion salta directament. Si l'usuari gira el
- * cotxe, la transició s'atura.
+ * esfèriques) en 450 ms amb una corba de sortida; en entrar, el cotxe gira 25° i s'atura (1,2 s).
+ * Amb prefers-reduced-motion salta directament. Si l'usuari gira el cotxe, la transició s'atura.
  */
 export function CameraRig({ focus, reducedMotion }: CameraRigProps) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
@@ -74,7 +82,14 @@ export function CameraRig({ focus, reducedMotion }: CameraRigProps) {
       pos = new Vector3(fx, fy, fz).addScaledVector(wheelDir, Math.max(2.6, fitDistance(camera, aspect) * 0.5))
       target = new Vector3(fx * 0.5, 0.35, fz * 0.7)
     }
-    tween.current = { pos, target, from: null, to: new Spherical().setFromVector3(pos.clone().sub(target)), start: 0 }
+    tween.current = {
+      pos,
+      target,
+      from: null,
+      to: new Spherical().setFromVector3(pos.clone().sub(target)),
+      start: 0,
+      duration: DURATION_MS,
+    }
     invalidate()
   }, [fx, fy, fz, aspect, camera, invalidate])
 
@@ -91,7 +106,7 @@ export function CameraRig({ focus, reducedMotion }: CameraRigProps) {
     const tw = tween.current
     if (!tw || !controls) return
 
-    if (reducedMotion || snap.current) {
+    if (reducedMotion) {
       snap.current = false
       camera.position.copy(tw.pos)
       controls.target.copy(tw.target)
@@ -99,6 +114,15 @@ export function CameraRig({ focus, reducedMotion }: CameraRigProps) {
       tween.current = null
       invalidate()
       return
+    }
+    if (snap.current) {
+      // Entrada: la càmera comença 25° girada i arriba a la vista general en 1,2 s.
+      snap.current = false
+      controls.target.copy(tw.target)
+      const offset = tw.pos.clone().sub(tw.target).applyAxisAngle(new Vector3(0, 1, 0), ENTRANCE_ANGLE)
+      camera.position.copy(tw.target).add(offset)
+      controls.update()
+      tw.duration = ENTRANCE_MS
     }
 
     const now = performance.now()
@@ -113,8 +137,8 @@ export function CameraRig({ focus, reducedMotion }: CameraRigProps) {
       tw.to.theta -= Math.round(dTheta / (2 * Math.PI)) * 2 * Math.PI
     }
 
-    const t = Math.min(1, (now - tw.start) / DURATION_MS)
-    const k = easeInOutCubic(t)
+    const t = Math.min(1, (now - tw.start) / tw.duration)
+    const k = easeOutQuart(t)
     const { target: ft, offset: fo } = tw.from
     controls.target.lerpVectors(ft, tw.target, k)
     const s = new Spherical(

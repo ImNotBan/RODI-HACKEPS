@@ -10,7 +10,9 @@ import { WHEEL_OUTER_OFFSET, WHEEL_RADIUS } from './model'
 
 const FLASH_MS = 300
 /** Tint de l'estat sobre la goma: prou per llegir-lo, sense que la roda sembli un neó. */
-const GLOW = 0.05
+const GLOW = 0.04
+/** Roda seleccionada: la goma s'il·lumina amb el color del seu estat. */
+const GLOW_SELECTED = 0.32
 
 interface WheelHotspotProps {
   id: WheelId
@@ -26,6 +28,7 @@ interface WheelHotspotProps {
   /** Índexs dels grups de material de la geometria (vegeu splitByAtlas a CarModel). */
   tireGroup: number
   rimGroup: number
+  brakeGroup: number
 }
 
 /**
@@ -46,11 +49,13 @@ export function WheelHotspot({
   portal,
   tireGroup,
   rimGroup,
+  brakeGroup,
 }: WheelHotspotProps) {
   const material = useRef<MeshStandardMaterial>(null)
   const invalidate = useThree((s) => s.invalidate)
   const side = Math.sign(position.x) || 1
   const processing = status === 'processant' && !reducedMotion
+  const base = selected ? GLOW_SELECTED : GLOW
 
   // Flaix: quan la roda passa de «processant» al seu estat final, s'il·lumina 300 ms amb el seu color.
   const prevStatus = useRef(status)
@@ -68,10 +73,10 @@ export function WheelHotspot({
   useEffect(() => {
     if (processing) invalidate()
     else if (material.current) {
-      material.current.emissiveIntensity = GLOW
+      material.current.emissiveIntensity = base
       invalidate()
     }
-  }, [processing, invalidate])
+  }, [processing, base, invalidate])
 
   // Etiqueta atenuada quan la roda queda a l'altra banda del cotxe (evita que s'encavalquin).
   const label = useRef<HTMLButtonElement>(null)
@@ -80,8 +85,8 @@ export function WheelHotspot({
     if (label.current) {
       const dx = camera.position.x - position.x
       const facing = Math.sign(dx) === side || Math.abs(dx) < 0.4
-      label.current.style.opacity = facing ? '1' : '0.45'
-      // A l'altra banda només es veu l'ID: les etiquetes no s'encavalquen sobre el cotxe.
+      // Les rodes de l'altra banda no mostren etiqueta (no s'encavalquen sobre el cotxe); es poden
+      // tocar igualment i l'etiqueta reapareix amb el focus del teclat o si queda seleccionada.
       label.current.dataset.far = String(!facing && !selected)
       // Distància a la càmera: LabelDeclutter (Scene.tsx) deixa quieta la més propera i aparta les altres.
       label.current.dataset.dist = String(camera.position.distanceTo(position))
@@ -90,17 +95,17 @@ export function WheelHotspot({
     if (flashStart.current !== null) {
       const t = (performance.now() - flashStart.current) / FLASH_MS
       if (t < 1) {
-        material.current.emissiveIntensity = GLOW + 1.6 * (1 - t) * (1 - t)
+        material.current.emissiveIntensity = base + 1.6 * (1 - t) * (1 - t)
         invalidate()
         return
       }
       flashStart.current = null
-      material.current.emissiveIntensity = GLOW
+      material.current.emissiveIntensity = base
       invalidate()
       return
     }
     if (!processing) return
-    material.current.emissiveIntensity = GLOW + 0.3 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
+    material.current.emissiveIntensity = base + 0.3 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
     invalidate()
   })
 
@@ -119,16 +124,17 @@ export function WheelHotspot({
           attach={`material-${tireGroup}`}
           color={colors.tire}
           emissive={color}
-          emissiveIntensity={GLOW}
-          roughness={0.88}
+          emissiveIntensity={base}
+          roughness={0.9}
           metalness={0}
         />
-        <meshStandardMaterial attach={`material-${rimGroup}`} color={colors.rim} metalness={1} roughness={0.3} envMapIntensity={1.3} />
+        <meshStandardMaterial attach={`material-${rimGroup}`} color={colors.rim} metalness={1} roughness={0.18} envMapIntensity={1.6} />
+        <meshStandardMaterial attach={`material-${brakeGroup}`} color={colors.trim} metalness={0.8} roughness={0.45} />
       </mesh>
 
       {/* El semàfor és un filet: la goma manté el seu material neutre. */}
       <mesh position={[side * WHEEL_OUTER_OFFSET, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[WHEEL_RADIUS * 0.9, 0.014, 8, 48]} />
+        <torusGeometry args={[WHEEL_RADIUS * 0.9, 0.009, 8, 64]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
 
@@ -157,7 +163,7 @@ export function WheelHotspot({
       )}
 
       {showLabel && (
-        <Html position={[side * 0.75, 0.42, 0]} center zIndexRange={[15, 0]} portal={portal}>
+        <Html position={[side * (WHEEL_OUTER_OFFSET + 0.04), WHEEL_RADIUS + 0.36, 0]} center zIndexRange={[15, 0]} portal={portal}>
           <button
             ref={label}
             type="button"
@@ -166,17 +172,15 @@ export function WheelHotspot({
             aria-label={`${WHEEL_POSITIONS[id].label}: ${STATUS_LABEL[status]}`}
             aria-pressed={selected}
             /* Zona de toc real de 44 px; la càpsula visible és més fina perquè no tapi el cotxe. */
-            className="group pointer-events-auto relative grid min-h-11 min-w-11 place-items-center transition-opacity duration-200 select-none"
+            className="group pointer-events-auto relative grid min-h-11 min-w-11 place-items-center transition-opacity duration-200 select-none data-[far=true]:pointer-events-none data-[far=true]:opacity-0 data-[far=true]:focus-visible:opacity-100"
           >
             <span
-              className={`flex h-7 items-center gap-1.5 rounded-full border pr-1 pl-2 shadow-card backdrop-blur-md group-data-[far=true]:px-2 ${
+              className={`flex h-7 items-center gap-1.5 rounded-full border pr-1 pl-2 shadow-card backdrop-blur-md ${
                 selected ? 'border-rodi/70 bg-bg/90' : 'border-line-2/80 bg-bg/75'
               }`}
             >
               <span className={`font-mono text-[11px] font-bold ${selected ? 'text-rodi' : 'text-fg'}`}>{id}</span>
-              <span className="group-data-[far=true]:hidden">
-                <StatusBadge status={status} size="sm" />
-              </span>
+              <StatusBadge status={status} size="sm" />
             </span>
           </button>
         </Html>

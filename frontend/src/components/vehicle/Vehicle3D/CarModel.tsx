@@ -1,6 +1,6 @@
 import { Line, RoundedBox } from '@react-three/drei'
 import { useEffect, useMemo, type RefObject } from 'react'
-import { CanvasTexture, Mesh, Raycaster, Vector3 } from 'three'
+import { CanvasTexture, DoubleSide, Mesh, Raycaster, Vector3 } from 'three'
 import { WHEEL_IDS, type WheelId } from '../../../lib/wheel-positions'
 import type { VehicleViewerProps } from '../types'
 import { CameraRig } from './CameraRig'
@@ -19,6 +19,7 @@ type CarModelProps = Omit<VehicleViewerProps, 'className' | 'viewMode' | 'onView
 /** Grups de material de la roda (vegeu buildWheel). */
 const TIRE = 0
 const RIM = 1
+const BRAKE = 2
 
 /** Terra d'estudi: màscara radial perquè s'esvaeixi sense vora visible. */
 function floorFade(): CanvasTexture {
@@ -109,37 +110,45 @@ export function CarModel({
     // Sense dispose={null}: R3F allibera en desmuntar els materials propis (JSX). Les geometries
     // es creen aquí (useMemo) i s'alliberen als efectes de dalt.
     <group>
-      {/* Carrosseria i sostre: pintura grafit metal·litzada amb vernís */}
+      {/* Carrosseria i sostre: pintura grafit metal·litzada amb vernís (configurador de concessionari) */}
       <mesh geometry={sedan.paint}>
         <meshPhysicalMaterial
           color={colors.body}
-          metalness={0.55}
-          roughness={0.3}
+          metalness={0.7}
+          roughness={0.35}
           clearcoat={1}
-          clearcoatRoughness={0.03}
-          envMapIntensity={1.5}
+          clearcoatRoughness={0.08}
+          envMapIntensity={1.35}
         />
       </mesh>
-      {/* Habitacle: vidre fosc amb reflexos */}
+      {/* Habitacle: vidre gairebé negre amb reflex net */}
       <mesh geometry={sedan.glass}>
         <meshPhysicalMaterial
           color={colors.glass}
-          metalness={0.2}
-          roughness={0.04}
+          metalness={0.1}
+          roughness={0.05}
           clearcoat={1}
-          clearcoatRoughness={0}
-          envMapIntensity={2.2}
+          clearcoatRoughness={0.02}
+          envMapIntensity={1.6}
         />
+      </mesh>
+      {/* Plàstic negre brillant: passos de roda, xassís, faldons, pilar B i línies de porta */}
+      <mesh geometry={sedan.trim}>
+        <meshStandardMaterial color={colors.trim} metalness={0.1} roughness={0.5} envMapIntensity={0.5} side={DoubleSide} />
+      </mesh>
+      {/* Alumini satinat: filet de les finestres i manetes */}
+      <mesh geometry={sedan.chrome}>
+        <meshStandardMaterial color={colors.rim} metalness={1} roughness={0.28} envMapIntensity={1.2} />
       </mesh>
 
       {/* Fars LED, pilot posterior continu, reixeta i matrícules sense text */}
       {DETAILS.headlights.map((h, i) => (
         <RoundedBox key={i} args={h.size} radius={0.012} smoothness={2} position={h.position}>
-          <meshStandardMaterial color={colors.lamp} emissive={colors.lamp} emissiveIntensity={0.55} roughness={0.2} />
+          <meshStandardMaterial color={colors.lamp} emissive={colors.lamp} emissiveIntensity={0.45} roughness={0.15} metalness={0.2} />
         </RoundedBox>
       ))}
       <RoundedBox args={DETAILS.taillight.size} radius={0.012} smoothness={2} position={DETAILS.taillight.position}>
-        <meshStandardMaterial color={colors.tail} emissive={colors.tail} emissiveIntensity={0.9} roughness={0.25} />
+        <meshStandardMaterial color={colors.tail} emissive={colors.tail} emissiveIntensity={0.6} roughness={0.2} />
       </RoundedBox>
       <RoundedBox args={DETAILS.grille.size} radius={0.02} smoothness={2} position={DETAILS.grille.position}>
         <meshStandardMaterial color={colors.trim} metalness={0.2} roughness={0.45} />
@@ -158,6 +167,7 @@ export function CarModel({
           geometry={centers[id].x > 0 ? wheelGeometries.left : wheelGeometries.right}
           tireGroup={TIRE}
           rimGroup={RIM}
+          brakeGroup={BRAKE}
           position={centers[id]}
           status={wheels[id]}
           selected={selectedWheel === id}
@@ -187,19 +197,13 @@ export function CarModel({
         <meshStandardMaterial
           color={colors.floor}
           metalness={0}
-          roughness={0.7}
-          envMapIntensity={0.12}
+          roughness={0.8}
+          envMapIntensity={0.06}
           alphaMap={floorAlpha}
           transparent
           depthWrite={false}
         />
       </mesh>
-      {/* Plataforma de diagnosi: anell fi */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
-        <ringGeometry args={[1.774, 1.78, 128]} />
-        <meshBasicMaterial color={colors.edge} transparent opacity={0.22} depthWrite={false} />
-      </mesh>
-
       {/* Guia de la volta de 360°: comença al davant dret (DD), on acaba l'última roda */}
       {showOrbit && (
         <>
