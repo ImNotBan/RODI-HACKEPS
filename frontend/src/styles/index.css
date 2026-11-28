@@ -80,7 +80,30 @@
 }
 
 /* L'informe s'imprimeix en blanc; la generació de PDF és de la Laia. */
+@page { size: A4; margin: 12mm; }
 @media print {
+  html { color-scheme: light; }
   body { background: #fff; color: #111; }
   .no-print { display: none !important; }
+
+  /* Si la pàgina té una .print-area, només s'imprimeix aquesta: s'amaguen els germans
+     de cada avantpassat (capçalera, rail lateral, barra d'accions) sense tocar AppShell. */
+  *:has(.print-area) {
+    display: block !important;
+    position: static !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+  *:has(.print-area) > *:not(.print-area):not(:has(.print-area)) { display: none !important; }
+  .print-area {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-size: 12px;
+  }
+  .print-area section, .print-area li { break-inside: avoid; }
 }
