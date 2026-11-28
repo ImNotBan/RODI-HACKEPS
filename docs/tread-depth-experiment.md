@@ -29,8 +29,11 @@ Geometria del càlcul:
 - La superfície s'ajusta com una recta a banda i banda de la moneda, de manera que tolera que el mòbil estigui girat fins a `12°`. La profunditat es mesura perpendicularment a aquesta recta, com ho faria un profundímetre.
 - El contorn de la moneda s'ajusta com una el·lipse. Si la moneda s'inclina dins del solc, es veu aixafada, però l'eix major continua mesurant els `23,25 mm` reals i fixa l'escala. Una relació d'eixos inferior a `0,8` es rebutja.
 - Si el contorn no es pot verificar com una moneda, la foto es rebutja en lloc de retornar una mesura.
+- La goma pot tapar la moneda per qualsevol costat (amb el mòbil vertical, sovint queda a la dreta). L'algoritme busca on desapareix el contorn de la moneda, descarta els trams tapats per dits pel color de la pell, gira la foto perquè el tros tapat quedi a baix i hi torna a mirar per corregir el gir.
+- Els punts del contorn sobre la pell no s'utilitzen. Si es veu menys del `65 %` del contorn i no hi ha inclinació forta, s'ajusta un cercle en lloc d'una el·lipse.
+- La vora de la goma es busca primer als costats de la moneda. Si no s'hi veu, o dona una mesura impossible, es mesura sobre la mateixa moneda, a la corda on la goma la talla.
 
-Amb imatges sintètiques renderitzades de manera exacta, l'error és `≤ 0,03 mm` de cara, amb el mòbil girat `±8°` i amb la moneda inclinada fins a una relació d'eixos `0,85`. Això només valida la geometria del càlcul. No valida la detecció en fotografies reals, ni la paral·laxi, ni els reflexos, ni la textura del pneumàtic, i tampoc no és cap precisió física.
+Amb imatges sintètiques renderitzades de manera exacta, l'error és `≤ 0,03 mm` de cara, amb el mòbil girat `±8°` i amb la moneda inclinada fins a una relació d'eixos `0,85`. Amb la goma a la dreta, a l'esquerra o en diagonal, i amb dits tapant l'altre costat, l'error és `≤ 0,15 mm`. Amb tres fotos reals de mòbil (28-11-2026), dues zones donen mesura i una encara no es llegeix; aquestes mesures no s'han comparat amb el profundímetre. Això només valida la geometria del càlcul. No valida la detecció en fotografies reals, ni la paral·laxi, ni els reflexos, ni la textura del pneumàtic, i tampoc no és cap precisió física.
 
 Una fotografia RGB normal no demostra profunditat mètrica. La baseline utilitza el diàmetre conegut de la moneda (`23,25 mm`) com a escala: detecta el cercle, estima la línia de la superfície del pneumàtic als dos costats i converteix la part oculta en mil·límetres.
 

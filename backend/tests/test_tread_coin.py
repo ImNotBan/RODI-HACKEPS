@@ -415,9 +415,12 @@ def test_rejects_a_coin_that_is_strongly_tilted() -> None:
         estimate_coin_depth(synthetic_clean_coin(depth_mm=4.0, axis_ratio=0.7))
 
 
-def test_rejects_rolls_beyond_the_supported_range() -> None:
-    with pytest.raises(CoinNotDetectedError):
-        estimate_coin_depth(synthetic_clean_coin(depth_mm=4.0, roll_deg=25.0))
+@pytest.mark.parametrize("roll_deg", [25.0, -40.0])
+def test_measures_large_phone_rolls_by_rotating_the_photo(roll_deg: float) -> None:
+    estimate = estimate_coin_depth(synthetic_clean_coin(depth_mm=4.0, roll_deg=roll_deg))
+
+    assert estimate.depth_mm == pytest.approx(4.0, abs=0.15)
+    assert estimate.rotation_deg != 0.0
 
 
 def test_reports_every_failing_zone_not_only_the_first() -> None:
@@ -430,3 +433,56 @@ def test_reports_every_failing_zone_not_only_the_first() -> None:
     assert list(failures) == ["inner", "outer"]
     assert str(caught.value).startswith("inner: ")
     assert "outer: " in str(caught.value)
+
+
+SKIN = (120, 150, 215)
+
+
+def _rotate_scene(image: np.ndarray, angle_deg: float) -> np.ndarray:
+    """Rotate a synthetic scene about its centre (positive = counter-clockwise on screen)."""
+    height, width = image.shape[:2]
+    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), angle_deg, 1.0)
+    return cv2.warpAffine(image, matrix, (width, height), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def synthetic_side_coin(*, depth_mm: float, rubber_side_deg: float, fingers: bool = False) -> np.ndarray:
+    """Coin with the rubber hiding it on any side, as in a phone photo taken from the side.
+
+    rubber_side_deg is the screen direction of the hidden part (0 = right, 90 = down,
+    45 = down-right). With fingers, a skin-coloured blob holds the coin from the
+    opposite side and hides part of its rim.
+    """
+    upright = synthetic_clean_coin(depth_mm=depth_mm)
+    # The clean scene hides the coin at the bottom (90 degrees); rotate it into place.
+    scene = _rotate_scene(upright, 90 - rubber_side_deg)
+    if fingers:
+        theta = np.deg2rad(rubber_side_deg + 180)
+        centre = (300 + 150 * np.cos(theta), 250 + 150 * np.sin(theta))
+        cv2.ellipse(
+            scene,
+            (round(centre[0]), round(centre[1])),
+            (70, 45),
+            float(np.rad2deg(theta)),
+            0,
+            360,
+            SKIN,
+            -1,
+        )
+    return scene
+
+
+@pytest.mark.parametrize("rubber_side_deg", [0.0, 180.0, 45.0, -30.0])
+@pytest.mark.parametrize("depth_mm", [2.0, 5.0])
+def test_measures_with_the_rubber_on_any_side(rubber_side_deg: float, depth_mm: float) -> None:
+    estimate = estimate_coin_depth(synthetic_side_coin(depth_mm=depth_mm, rubber_side_deg=rubber_side_deg))
+
+    assert estimate.depth_mm == pytest.approx(depth_mm, abs=0.15)
+
+
+@pytest.mark.parametrize("rubber_side_deg", [0.0, 45.0])
+def test_ignores_fingers_holding_the_coin(rubber_side_deg: float) -> None:
+    estimate = estimate_coin_depth(
+        synthetic_side_coin(depth_mm=3.0, rubber_side_deg=rubber_side_deg, fingers=True)
+    )
+
+    assert estimate.depth_mm == pytest.approx(3.0, abs=0.15)

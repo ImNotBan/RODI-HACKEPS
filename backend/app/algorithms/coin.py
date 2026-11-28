@@ -21,6 +21,18 @@ SURFACE_BANDS_PER_SIDE = 4
 MINIMUM_AXIS_RATIO = 0.8
 MINIMUM_ELLIPSE_POINTS = 30
 MINIMUM_ELLIPSE_ANGULAR_COVERAGE = 0.4
+# Below this share of the outline visible, a circle is fitted instead of an ellipse.
+ELLIPSE_FIT_MINIMUM_COVERAGE = 0.65
+# Hidden-side detection: the rim is sampled every few degrees; where the rubber or a
+# finger hides the coin, its outline has no edge.
+RIM_SAMPLE_STEP_DEGREES = 2
+RIM_EDGE_THRESHOLD = 40.0
+MINIMUM_RIM_SUPPORT = 0.45
+MINIMUM_OCCLUDED_ARC_DEGREES = 16
+# One-euro ring outer/inner diameter ratio is about 23.25 / 16.25.
+CONCENTRIC_RATIO_RANGE = (1.3, 1.6)
+# A fallback surface measured on the coin itself is trusted a little less.
+CHORD_SURFACE_AGREEMENT_FACTOR = 0.8
 
 
 class CoinNotDetectedError(ValueError):
@@ -40,6 +52,10 @@ class CoinDepthEstimate:
     surface_slope: float = 0.0
     # Minor/major axis ratio of the outline; below 1 when the coin leans in the groove.
     axis_ratio: float = 1.0
+    # Counter-clockwise rotation (degrees, OpenCV convention) applied to the photo so the
+    # rubber hides the coin from below. The geometry fields above are in that rotated
+    # frame; annotate_coin_estimate applies the same rotation.
+    rotation_deg: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -268,12 +284,14 @@ def _fit_coin_outline(
     center_y: int,
     radius: int,
     surface: _SurfaceLine,
+    excluded: np.ndarray | None = None,
 ) -> _CoinOutline | None:
     """Refine the Hough circle into an ellipse using the visible outline edges.
 
     A coin leaning inside the groove appears squashed perpendicular to the tread; the
-    major axis still spans the true diameter, so it sets the millimetre scale. Returns
-    None when the visible outline does not support a fit near the detected coin: an
+    major axis still spans the true diameter, so it sets the millimetre scale. Edge
+    points on the excluded mask (fingers holding the coin) are ignored. Returns None
+    when the visible outline does not support a fit near the detected coin: an
     unverified circle must not be turned into a measurement.
     """
     height, width = edges.shape
@@ -289,6 +307,8 @@ def _fit_coin_outline(
     below_surface = (ys - surface.y_at(xs)) / normal_scale
     margin = max(4.0, radius * 0.05)
     visible = below_surface < -margin
+    if excluded is not None:
+        visible &= ~excluded[ys.astype(int), xs.astype(int)]
     xs, ys = xs[visible], ys[visible]
 
     def distance_to_ellipse(
@@ -322,8 +342,36 @@ def _fit_coin_outline(
     ex, ey, semi_w, semi_h, theta = fit
     angles = np.arctan2(ys[selected] - ey, xs[selected] - ex)
     occupied = np.unique(np.floor((angles + np.pi) / (2 * np.pi) * 64).astype(int))
-    if len(occupied) / 64 < MINIMUM_ELLIPSE_ANGULAR_COVERAGE:
+    coverage = len(occupied) / 64
+    if coverage < MINIMUM_ELLIPSE_ANGULAR_COVERAGE:
         return None
+
+    looks_round = min(semi_w, semi_h) / max(semi_w, semi_h, 1e-6) >= MINIMUM_AXIS_RATIO
+    if coverage < ELLIPSE_FIT_MINIMUM_COVERAGE and looks_round:
+        # Fingers above and rubber below leave only part of the outline. An ellipse then
+        # has too much freedom (it can flatten and lift the coin bottom); a circle is
+        # still well constrained by a partial arc.
+        circle = _fit_circle(
+            xs,
+            ys,
+            np.abs(np.hypot(xs - center_x, ys - center_y) - radius) <= radius * 0.25,
+            inlier_tolerance,
+        )
+        if circle is None:
+            return None
+        cx, cy, fitted_radius = circle
+        if not (
+            math.hypot(cx - center_x, cy - center_y) <= radius * 0.35
+            and radius * 0.8 <= fitted_radius <= radius * 1.4
+        ):
+            return None
+        return _CoinOutline(
+            center_x=cx,
+            center_y=cy,
+            semi_major=fitted_radius,
+            semi_minor=fitted_radius,
+            major_angle=0.0,
+        )
 
     if semi_w >= semi_h:
         semi_major, semi_minor, major_angle = semi_w, semi_h, theta
@@ -343,6 +391,31 @@ def _fit_coin_outline(
         semi_minor=float(semi_minor),
         major_angle=float(major_angle),
     )
+
+
+def _fit_circle(
+    xs: np.ndarray, ys: np.ndarray, selected: np.ndarray, tolerance: float
+) -> tuple[float, float, float] | None:
+    """Least-squares circle through edge points, refitted on its inliers."""
+    fit: tuple[float, float, float] | None = None
+    for _ in range(4):
+        if int(np.count_nonzero(selected)) < MINIMUM_ELLIPSE_POINTS:
+            return fit
+        px, py = xs[selected], ys[selected]
+        # x^2 + y^2 + D x + E y + F = 0
+        design = np.column_stack([px, py, np.ones_like(px)])
+        target = -(px**2 + py**2)
+        (d, e, f), *_ = np.linalg.lstsq(design, target, rcond=None)
+        cx, cy = -d / 2, -e / 2
+        squared = cx**2 + cy**2 - f
+        if squared <= 0:
+            return fit
+        fit = (float(cx), float(cy), float(math.sqrt(squared)))
+        next_selected = np.abs(np.hypot(xs - fit[0], ys - fit[1]) - fit[2]) <= tolerance
+        if np.array_equal(next_selected, selected):
+            break
+        selected = next_selected
+    return fit
 
 
 def _hidden_outline_px(outline: _CoinOutline, surface: _SurfaceLine) -> float:
@@ -372,17 +445,295 @@ def depth_from_coin_geometry(
     return hidden_px * ONE_EURO_DIAMETER_MM / (2 * radius_px)
 
 
-def estimate_coin_depth(image_bgr: np.ndarray) -> CoinDepthEstimate:
-    """Estimate tread depth from a tightly cropped one-euro coin photo.
+def _radial_gradients(gray: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    blurred = cv2.GaussianBlur(gray, (5, 5), 1.5)
+    return (
+        cv2.Sobel(blurred, cv2.CV_32F, 1, 0, ksize=3),
+        cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3),
+    )
 
-    The coin must be face-on, vertical and inserted into the groove. The tread
-    surface must occlude the lower part of the coin.
+
+def _rim_angles() -> np.ndarray:
+    return np.deg2rad(np.arange(0, 360, RIM_SAMPLE_STEP_DEGREES))
+
+
+def _rim_profile(
+    gradient_x: np.ndarray,
+    gradient_y: np.ndarray,
+    center_x: float,
+    center_y: float,
+    radius: float,
+    *,
+    reach_ratio: float = 0.04,
+) -> np.ndarray:
+    """Strongest radial edge around the coin outline, one value per sampled angle.
+
+    Angles follow image coordinates: 0 points right and 90 points down. A wider reach
+    follows a leaning coin (an ellipse) around the Hough circle; a narrow one locates the
+    ends of the hidden arc precisely.
+    """
+    height, width = gradient_x.shape
+    angles = _rim_angles()
+    reach = max(2, round(radius * reach_ratio))
+    radii = radius + np.arange(-reach, reach + 1)[:, None]
+    xs = np.round(center_x + radii * np.cos(angles)).astype(int)
+    ys = np.round(center_y + radii * np.sin(angles)).astype(int)
+    inside = (xs >= 0) & (xs < width) & (ys >= 0) & (ys < height)
+    xs = np.clip(xs, 0, width - 1)
+    ys = np.clip(ys, 0, height - 1)
+    radial = np.abs(gradient_x[ys, xs] * np.cos(angles) + gradient_y[ys, xs] * np.sin(angles))
+    radial[~inside] = 0
+    return radial.max(axis=0)
+
+
+def _hidden_arcs(profile: np.ndarray) -> list[tuple[int, int]]:
+    """Arcs of the outline without an edge, as (first sample, sample count)."""
+    hidden = profile < RIM_EDGE_THRESHOLD
+    if hidden.all() or not hidden.any():
+        return []
+    count = len(hidden)
+    # Start at a visible sample so no hidden arc wraps around the array end.
+    offset = int(np.argmax(~hidden))
+    rolled = np.roll(hidden, -offset)
+    runs: list[list[int]] = []
+    index = 0
+    while index < count:
+        if rolled[index]:
+            end = index
+            while end < count and rolled[end]:
+                end += 1
+            # Short visible gaps inside a hidden arc are noise (texture, a dent).
+            if runs and index - (runs[-1][0] + runs[-1][1]) <= 3:
+                runs[-1][1] = end - runs[-1][0]
+            else:
+                runs.append([index, end - index])
+            index = end
+        else:
+            index += 1
+    minimum = MINIMUM_OCCLUDED_ARC_DEGREES // RIM_SAMPLE_STEP_DEGREES
+    return [((start + offset) % count, length) for start, length in runs if length >= minimum]
+
+
+def _arc_looks_like_skin(
+    hsv: np.ndarray, center_x: float, center_y: float, radius: float, start: int, length: int
+) -> bool:
+    """A finger holding the coin hides its rim too; tell it apart from rubber by colour."""
+    height, width = hsv.shape[:2]
+    angles = np.deg2rad((start + np.arange(length)) * RIM_SAMPLE_STEP_DEGREES)
+    pixels = []
+    for factor in (0.85, 1.12):
+        xs = np.round(center_x + radius * factor * np.cos(angles)).astype(int)
+        ys = np.round(center_y + radius * factor * np.sin(angles)).astype(int)
+        keep = (xs >= 0) & (xs < width) & (ys >= 0) & (ys < height)
+        pixels.append(hsv[ys[keep], xs[keep]])
+    samples = np.concatenate(pixels)
+    if len(samples) == 0:
+        return False
+    return float(np.mean(_is_skin(samples[:, 0], samples[:, 1], samples[:, 2]))) > 0.5
+
+
+def _is_skin(hue: np.ndarray, saturation: np.ndarray, value: np.ndarray) -> np.ndarray:
+    """Reddish, saturated pixels: fingers. OpenCV hue 0-180.
+
+    Measured on real photos: skin hue 0-6, the coin's gold ring 18-24, rubber 38-51.
+    """
+    return ((hue <= 12) | (hue >= 165)) & (saturation >= 60) & (value >= 50)
+
+
+def _skin_mask(image_bgr: np.ndarray, grow_px: int) -> np.ndarray:
+    """Pixels on or next to a finger, so its outline is not mistaken for the coin's."""
+    hsv = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2HSV)
+    mask = _is_skin(hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]).astype(np.uint8)
+    if grow_px > 0:
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * grow_px + 1, 2 * grow_px + 1))
+        mask = cv2.dilate(mask, kernel)
+    return mask.astype(bool)
+
+
+def _occlusion_direction(image_bgr: np.ndarray, *, near: float | None = None) -> float | None:
+    """Screen direction (degrees, 90 = down) in which the rubber hides the coin.
+
+    Returns None when no coin outline with a hidden, non-skin arc is found; the caller
+    then assumes the usual case of the rubber below the coin. With near, only hidden
+    arcs within 60 degrees of that direction are considered.
+    """
+    gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
+    scale = min(gray.shape)
+    circles = cv2.HoughCircles(
+        cv2.GaussianBlur(gray, (9, 9), 2),
+        cv2.HOUGH_GRADIENT,
+        dp=1.2,
+        minDist=max(1, scale // 8),
+        param1=100,
+        param2=30,
+        minRadius=max(12, scale // 20),
+        maxRadius=max(13, int(scale * 0.45)),
+    )
+    if circles is None:
+        return None
+    gradient_x, gradient_y = _radial_gradients(gray)
+    best: tuple[float, np.ndarray, tuple[int, int, int]] | None = None
+    for center_x, center_y, radius in np.round(circles[0][:8]).astype(int):
+        # Wide reach: stays on the outline of a leaning coin, but stops short of the
+        # silver centre at 0.7 of the radius.
+        profile = _rim_profile(gradient_x, gradient_y, center_x, center_y, radius, reach_ratio=0.12)
+        support = float(np.mean(profile >= RIM_EDGE_THRESHOLD))
+        if support < MINIMUM_RIM_SUPPORT:
+            continue
+        # The coin is the largest well-outlined circle; this skips its inner disc.
+        score = support * radius
+        if best is None or score > best[0]:
+            best = (score, profile, (int(center_x), int(center_y), int(radius)))
+    if best is None:
+        return None
+    _, profile, (center_x, center_y, radius) = best
+    hsv = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2HSV)
+    arcs = [
+        (start, length)
+        for start, length in _hidden_arcs(profile)
+        if not _arc_looks_like_skin(hsv, center_x, center_y, radius, start, length)
+    ]
+    if near is not None:
+        # Refinement: only the hidden arc close to the expected side counts.
+        arcs = [
+            (start, length)
+            for start, length in arcs
+            if abs(_angle_difference((start + length / 2) * RIM_SAMPLE_STEP_DEGREES, near)) <= 60
+        ]
+    if not arcs:
+        return None
+    start, length = max(arcs, key=lambda arc: arc[1])
+    return ((start + length / 2) * RIM_SAMPLE_STEP_DEGREES) % 360
+
+
+def _rotate_image(image: np.ndarray, angle_deg: float) -> np.ndarray:
+    """Rotate counter-clockwise about the centre, enlarging the canvas to keep every pixel."""
+    height, width = image.shape[:2]
+    center = (width / 2, height / 2)
+    matrix = cv2.getRotationMatrix2D(center, angle_deg, 1.0)
+    cos, sin = abs(matrix[0, 0]), abs(matrix[0, 1])
+    new_width = int(round(height * sin + width * cos))
+    new_height = int(round(height * cos + width * sin))
+    matrix[0, 2] += new_width / 2 - center[0]
+    matrix[1, 2] += new_height / 2 - center[1]
+    return cv2.warpAffine(
+        image, matrix, (new_width, new_height), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+    )
+
+
+def _surface_from_coin_chord(
+    gray: np.ndarray, *, center_x: int, center_y: int, radius: int
+) -> _SurfaceLine:
+    """Measure the tread edge where it crosses the coin, without looking beside it.
+
+    Used when the rubber beside the coin is hidden (fingers holding the coin) or noisy.
+    The hidden arc at the bottom of the outline gives a first chord; the straight edge
+    between coin and rubber near that chord is then fitted with least squares.
+    """
+    gradient_x, gradient_y = _radial_gradients(gray)
+    profile = _rim_profile(gradient_x, gradient_y, center_x, center_y, radius)
+    bottom = 90 // RIM_SAMPLE_STEP_DEGREES
+    count = len(profile)
+    bottom_arcs = [
+        (start, length)
+        for start, length in _hidden_arcs(profile)
+        if (bottom - start) % count < length
+    ]
+    if not bottom_arcs:
+        raise CoinNotDetectedError("Tread surface edge is not visible on both sides of the coin.")
+    _, length = max(bottom_arcs, key=lambda arc: arc[1])
+    half_angle = math.radians(length * RIM_SAMPLE_STEP_DEGREES / 2)
+    prior_y = center_y + radius * math.cos(half_angle)
+    half_chord = radius * math.sin(half_angle)
+
+    height, width = gray.shape
+    vertical = np.abs(gradient_y)
+    band = max(4, round(radius * 0.06))
+    y_start = max(0, round(prior_y - band))
+    y_end = min(height, round(prior_y + band) + 1)
+    xs: list[float] = []
+    ys: list[float] = []
+    for x in range(max(0, round(center_x - 0.6 * half_chord)), min(width, round(center_x + 0.6 * half_chord) + 1)):
+        column = vertical[y_start:y_end, x]
+        if column.size < 3:
+            continue
+        index = int(np.argmax(column))
+        if column[index] < MINIMUM_SURFACE_EDGE_STRENGTH:
+            continue
+        xs.append(float(x))
+        ys.append(y_start + _subpixel_peak(column, index))
+    if len(xs) < 8:
+        raise CoinNotDetectedError("Tread surface edge is not visible on both sides of the coin.")
+
+    points_x, points_y = np.asarray(xs), np.asarray(ys)
+    keep = np.ones(len(points_x), dtype=bool)
+    for _ in range(2):
+        slope, intercept = np.polyfit(points_x[keep], points_y[keep], 1)
+        residuals = points_y - (intercept + slope * points_x)
+        keep = np.abs(residuals) <= 2.5
+        if keep.sum() < 8:
+            raise CoinNotDetectedError("Tread surface edge is not visible on both sides of the coin.")
+    slope, intercept = (float(value) for value in np.polyfit(points_x[keep], points_y[keep], 1))
+    if abs(slope) > math.tan(math.radians(MAXIMUM_ROLL_DEGREES)):
+        raise CoinNotDetectedError("Tread surface is too slanted; hold the phone level with the tread.")
+    residuals = points_y[keep] - (intercept + slope * points_x[keep])
+    rms = float(np.sqrt(np.mean(residuals**2)))
+    agreement = (
+        CHORD_SURFACE_AGREEMENT_FACTOR
+        * float(keep.mean())
+        * max(0.0, 1.0 - rms / max(1.5, radius * 0.03))
+    )
+    return _SurfaceLine(
+        center_x=float(center_x),
+        y_at_center=intercept + slope * center_x,
+        slope=slope,
+        agreement=agreement,
+    )
+
+
+def _angle_difference(first: float, second: float) -> float:
+    return (first - second + 180) % 360 - 180
+
+
+def estimate_coin_depth(image_bgr: np.ndarray) -> CoinDepthEstimate:
+    """Estimate tread depth from a photo of a one-euro coin inserted in a groove.
+
+    The coin must be face-on and inserted into the groove, with the rubber hiding part
+    of it. The rubber may hide it from any side (phones are often held so the tread is
+    beside the coin): the photo is rotated so the hidden part is at the bottom before
+    measuring.
     """
     if not isinstance(image_bgr, np.ndarray) or image_bgr.ndim != 3 or image_bgr.shape[2] != 3:
         raise TypeError("image_bgr must be a BGR image with shape (height, width, 3)")
     if image_bgr.size == 0:
         raise ValueError("image_bgr cannot be empty")
 
+    direction = _occlusion_direction(image_bgr)
+    if direction is None or abs(_angle_difference(direction, 90)) <= MAXIMUM_ROLL_DEGREES:
+        return _estimate_upright(image_bgr)
+    rotation = direction - 90
+    # The first estimate can be off when reflections or fingers break the hidden arc;
+    # look again in the rotated photo and correct until the hidden part is at the bottom.
+    for _ in range(2):
+        refined = _occlusion_direction(_rotate_image(image_bgr, rotation), near=90.0)
+        if refined is None or abs(_angle_difference(refined, 90)) <= 4:
+            break
+        rotation += _angle_difference(refined, 90)
+    try:
+        return _estimate_upright(_rotate_image(image_bgr, rotation), rotation_deg=rotation)
+    except CoinNotDetectedError as rotated_error:
+        try:
+            return _estimate_upright(image_bgr)
+        except CoinNotDetectedError as upright_error:
+            # A tilted coin is a definite diagnosis; otherwise report the attempt that
+            # followed the hidden side.
+            if "tilted" in str(upright_error):
+                raise upright_error from None
+            raise rotated_error from None
+
+
+def _estimate_upright(image_bgr: np.ndarray, *, rotation_deg: float = 0.0) -> CoinDepthEstimate:
+    """Measure a photo in which the rubber hides the bottom of the coin."""
     height, width = image_bgr.shape[:2]
     gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray, (9, 9), 2)
@@ -425,6 +776,7 @@ def estimate_coin_depth(image_bgr: np.ndarray) -> CoinDepthEstimate:
     hsv = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2HSV).astype(np.float32)
     lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
     y_grid, x_grid = np.ogrid[:height, :width]
+    rim_gradient_x, rim_gradient_y = _radial_gradients(gray)
     scored_candidates: list[_CoinCandidate] = []
     for center_x, center_y, radius in candidates:
         margin = min(
@@ -443,7 +795,11 @@ def estimate_coin_depth(image_bgr: np.ndarray) -> CoinDepthEstimate:
             radius=int(radius),
         )
         if outline_support < MINIMUM_UPPER_CIRCUMFERENCE_SUPPORT:
-            continue
+            # A rotated phone photo softens the Canny outline; accept the circle when
+            # the radial edge is still present around most of it.
+            rim = _rim_profile(rim_gradient_x, rim_gradient_y, center_x, center_y, radius)
+            if float(np.mean(rim >= RIM_EDGE_THRESHOLD)) < MINIMUM_RIM_SUPPORT:
+                continue
 
         squared_distance = (x_grid - center_x) ** 2 + (y_grid - center_y) ** 2
         visible_half = y_grid <= center_y
@@ -513,40 +869,72 @@ def estimate_coin_depth(image_bgr: np.ndarray) -> CoinDepthEstimate:
     if not (0 <= center_x < width and 0 <= center_y < height):
         raise CoinNotDetectedError("Detected circle centre is outside the image.")
 
-    surface = _estimate_surface_line(
-        gray,
-        center_x=center_x,
-        center_y=center_y,
-        radius=radius,
-    )
-    outline = _fit_coin_outline(
-        edges,
-        center_x=center_x,
-        center_y=center_y,
-        radius=radius,
-        surface=surface,
-    )
-    if outline is None:
-        raise CoinNotDetectedError(
-            "The coin outline is not a clear one-euro circle; it may be tilted, "
-            "partly hidden or blurred. Retake it face-on."
+    # The silver centre of the coin is a circle too; prefer the full coin around it.
+    for other_x, other_y, other_radius in candidates:
+        ratio = other_radius / radius
+        if not (CONCENTRIC_RATIO_RANGE[0] <= ratio <= CONCENTRIC_RATIO_RANGE[1]):
+            continue
+        if np.hypot(other_x - center_x, other_y - center_y) > radius * 0.15:
+            continue
+        if (
+            _upper_circumference_support(
+                edges, center_x=int(other_x), center_y=int(other_y), radius=int(other_radius)
+            )
+            >= MINIMUM_UPPER_CIRCUMFERENCE_SUPPORT
+        ):
+            center_x, center_y, radius = int(other_x), int(other_y), int(other_radius)
+            break
+
+    # Fingers holding the coin touch its outline; their edges must not shape the fit.
+    fingers = _skin_mask(image_bgr, max(2, round(radius * 0.04)))
+
+    def measure(surface: _SurfaceLine) -> tuple[float, _CoinOutline, float]:
+        outline = _fit_coin_outline(
+            edges,
+            center_x=center_x,
+            center_y=center_y,
+            radius=radius,
+            surface=surface,
+            excluded=fingers,
         )
-    axis_ratio = outline.semi_minor / outline.semi_major
-    if axis_ratio < MINIMUM_AXIS_RATIO:
-        raise CoinNotDetectedError(
-            "The coin appears tilted; insert it upright and photograph it face-on."
-        )
-    hidden_pixels = _hidden_outline_px(outline, surface)
-    if hidden_pixels > outline.semi_major or surface.y_at(outline.center_x) < outline.center_y:
-        raise CoinNotDetectedError("surface must intersect the lower half of the coin")
-    minimum_occlusion = max(4, round(outline.semi_major * 0.03))
-    if hidden_pixels < minimum_occlusion:
-        raise CoinNotDetectedError(
-            "Tread surface is indistinguishable from the coin bottom; "
-            "capture the coin face-on with the lens at tread height."
-        )
-    # The major axis keeps the true diameter even when the coin leans in the groove.
-    depth_mm = hidden_pixels * ONE_EURO_DIAMETER_MM / (2 * outline.semi_major)
+        if outline is None:
+            raise CoinNotDetectedError(
+                "The coin outline is not a clear one-euro circle; it may be tilted, "
+                "partly hidden or blurred. Retake it face-on."
+            )
+        axis_ratio = outline.semi_minor / outline.semi_major
+        if axis_ratio < MINIMUM_AXIS_RATIO:
+            raise CoinNotDetectedError(
+                "The coin appears tilted; insert it upright and photograph it face-on."
+            )
+        hidden_pixels = _hidden_outline_px(outline, surface)
+        if hidden_pixels > outline.semi_major or surface.y_at(outline.center_x) < outline.center_y:
+            raise CoinNotDetectedError("surface must intersect the lower half of the coin")
+        minimum_occlusion = max(4, round(outline.semi_major * 0.03))
+        if hidden_pixels < minimum_occlusion:
+            raise CoinNotDetectedError(
+                "Tread surface is indistinguishable from the coin bottom; "
+                "capture the coin face-on with the lens at tread height."
+            )
+        # The major axis keeps the true diameter even when the coin leans in the groove.
+        return hidden_pixels * ONE_EURO_DIAMETER_MM / (2 * outline.semi_major), outline, axis_ratio
+
+    # The tread edge is looked for beside the coin first (more context, most precise).
+    # When that fails or gives an impossible measurement, for example because a finger
+    # beside the coin looks like the tread edge, it is measured across the coin itself.
+    try:
+        surface = _estimate_surface_line(gray, center_x=center_x, center_y=center_y, radius=radius)
+        depth_mm, outline, axis_ratio = measure(surface)
+    except CoinNotDetectedError as strip_error:
+        if "tilted" in str(strip_error):
+            raise
+        try:
+            surface = _surface_from_coin_chord(
+                gray, center_x=center_x, center_y=center_y, radius=radius
+            )
+            depth_mm, outline, axis_ratio = measure(surface)
+        except CoinNotDetectedError:
+            raise strip_error from None
 
     second_score = scored_candidates[1].score if len(scored_candidates) > 1 else 0.0
     if second_score:
@@ -565,14 +953,20 @@ def estimate_coin_depth(image_bgr: np.ndarray) -> CoinDepthEstimate:
         confidence=round(confidence, 3),
         surface_slope=round(surface.slope, 4),
         axis_ratio=round(axis_ratio, 3),
+        rotation_deg=round(rotation_deg, 1),
     )
 
 
 def annotate_coin_estimate(
     image_bgr: np.ndarray, estimate: CoinDepthEstimate
 ) -> np.ndarray:
-    """Draw the inferred coin and tread surface for visual verification."""
-    annotated = image_bgr.copy()
+    """Draw the inferred coin and tread surface for visual verification.
+
+    The drawing is made on the photo rotated as it was measured (rubber at the bottom).
+    """
+    annotated = (
+        _rotate_image(image_bgr, estimate.rotation_deg) if estimate.rotation_deg else image_bgr.copy()
+    )
     center = estimate.center_px
     semi_minor = max(1, round(estimate.radius_px * estimate.axis_ratio))
     # The major axis is drawn along the surface line, as for a coin leaning in the groove.
