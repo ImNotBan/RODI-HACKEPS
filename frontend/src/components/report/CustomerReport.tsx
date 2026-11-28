@@ -5,7 +5,9 @@ import type {
   DamageSeverity,
   InspectionMetadata,
   ReportResult,
+  SidewallResult,
   TireResult,
+  TreadResult,
   VehicleResult,
 } from '../../services/api-types'
 import { WHEEL_POSITIONS, type WheelId } from '../../lib/wheel-positions'
@@ -18,7 +20,25 @@ import {
   STATUS_COLOR,
   type VisualStatus,
 } from '../ui/status'
-import { TREAD_ZONES, TreadZones, treadZonesMm, type TreadZoneId } from '../results/TreadZones'
+import { TREAD_ZONES, TreadZones, type TreadZoneId } from '../results/TreadZones'
+
+/**
+ * Dades d'una roda per a l'informe. Té la forma de TireResult, però tots els camps són opcionals:
+ * una roda pot tenir només el dibuix, o valors introduïts a mà sense confiança (FR-09).
+ * El que falta es mostra «—». (Canvi de la Laia, acordat: abans exigia TireResult sencer.)
+ */
+export interface ReportTireData {
+  sidewall?: Partial<SidewallResult>
+  tread?: Partial<TreadResult>
+  recommendation?: TireResult['recommendation']
+}
+
+/** «205/55 R16 91V»: només si hi ha la mida completa; índex de càrrega i velocitat si hi són. */
+function tireSize(sw?: Partial<SidewallResult>): string {
+  if (sw?.width_mm == null || sw.aspect_ratio == null || !sw.construction || sw.rim_inches == null) return DASH
+  const service = sw.load_index != null && sw.speed_index ? ` ${sw.load_index}${sw.speed_index}` : ''
+  return `${sw.width_mm}/${sw.aspect_ratio} ${sw.construction}${sw.rim_inches}${service}`
+}
 
 /**
  * Origen d'una dada. No és un camp del contracte: el sap l'estat del frontend
@@ -29,8 +49,8 @@ export type DataSource = 'auto' | 'manual' | 'mixed'
 export interface ReportTire {
   /** Estat global de la roda, ja calculat (regla pendent, Q-06). */
   status: VisualStatus
-  /** Resultat del contracte per a aquesta roda. Sense resultat: «—». */
-  tire?: TireResult
+  /** Resultat (o part) d'aquesta roda. Sense dada: «—». */
+  tire?: ReportTireData
   /** Estat de cada zona (lib/tread-status.ts). Sense estat: la zona es pinta neutra. */
   zoneStatus?: Partial<Record<TreadZoneId, VisualStatus>>
   source?: DataSource
@@ -52,8 +72,10 @@ export interface ReportDamage {
 }
 
 interface CustomerReportProps {
-  vehicle?: VehicleResult
-  inspection?: InspectionMetadata
+  /** Parcial: el formulari de recepció només recull matrícula, marca i model (Laia). */
+  vehicle?: Partial<VehicleResult>
+  /** Parcial: no hi ha endpoint per crear inspeccions (docs/api.md), només hi ha created_at local. */
+  inspection?: Partial<InspectionMetadata>
   /** Recomanació i resum (ReportResult). Sense informe: «—». */
   report?: ReportResult
   reportMock?: boolean
@@ -151,7 +173,11 @@ function Recommendation({ report, mock }: { report?: ReportResult; mock?: boolea
 
 function TireCard({ id, data }: { id: WheelId; data: ReportTire }) {
   const { tire, status, zoneStatus, source, mock } = data
-  const mm = treadZonesMm(tire?.tread)
+  const mm: Record<TreadZoneId, number | undefined> = {
+    interior: tire?.tread?.inner_mm,
+    centre: tire?.tread?.center_mm,
+    exterior: tire?.tread?.outer_mm,
+  }
   const zones = Object.fromEntries(
     TREAD_ZONES.map(({ id: z }) => [z, { status: zoneStatus?.[z] ?? 'pendent', mm: mm[z] }]),
   ) as Record<TreadZoneId, { status: VisualStatus; mm?: number }>
@@ -173,23 +199,23 @@ function TireCard({ id, data }: { id: WheelId; data: ReportTire }) {
         <div className="rounded-lg bg-[#f2f3f5] px-2.5 py-1.5">
           <dt className="text-[10px] text-[#6b7079]">Dibuix mínim</dt>
           <dd className="font-display text-lg leading-tight font-semibold">
-            {formatMm(tire?.tread.minimum_mm)}
+            {formatMm(tire?.tread?.minimum_mm)}
             <span className="ml-0.5 font-sans text-[10px] font-normal text-[#6b7079]">mm</span>
           </dd>
         </div>
         <div className="rounded-lg bg-[#f2f3f5] px-2.5 py-1.5">
           <dt className="text-[10px] text-[#6b7079]">Mida · DOT</dt>
           <dd className="font-mono text-[13px] leading-tight">
-            {sw ? `${sw.width_mm}/${sw.aspect_ratio} ${sw.construction}${sw.rim_inches} ${sw.load_index}${sw.speed_index}` : DASH}
+            {tireSize(sw)}
             <br />
-            <span className="text-[#6b7079]">{sw ? `DOT ${sw.dot_week}/${sw.dot_year}` : DASH}</span>
+            <span className="text-[#6b7079]">{sw?.dot_week != null && sw.dot_year != null ? `DOT ${sw.dot_week}/${sw.dot_year}` : DASH}</span>
           </dd>
         </div>
       </dl>
 
       {tire?.recommendation && <p className="text-sm leading-snug text-[#2b2f36]">{tire.recommendation}</p>}
 
-      <OriginTags source={source} mock={mock} confidence={tire?.tread.confidence} />
+      <OriginTags source={source} mock={mock} confidence={tire?.tread?.confidence} />
     </div>
   )
 }
@@ -243,7 +269,7 @@ function DamageCard({ d }: { d: ReportDamage }) {
  */
 export function CustomerReport({ vehicle, inspection, report, reportMock, tires, damages }: CustomerReportProps) {
   const anyMock = Boolean(reportMock || CAPTURE_ORDER.some((id) => tires[id].mock) || damages.some((d) => d.mock))
-  const vehicleName = vehicle ? `${vehicle.make} ${vehicle.model}` : DASH
+  const vehicleName = [vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || DASH
 
   return (
     <article className="print-area mx-auto w-full max-w-3xl rounded-2xl bg-white p-4 text-[#111] shadow-xl sm:p-8 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
@@ -265,7 +291,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
           </div>
           <div>
             <dt className="text-xs text-[#6b7079]">Quilòmetres</dt>
-            <dd className="font-semibold">{vehicle ? vehicle.mileage_km.toLocaleString('ca') : DASH}</dd>
+            <dd className="font-semibold">{vehicle?.mileage_km != null ? vehicle.mileage_km.toLocaleString('ca') : DASH}</dd>
           </div>
           <div>
             <dt className="text-xs text-[#6b7079]">Data</dt>
