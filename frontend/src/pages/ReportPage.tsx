@@ -1,33 +1,30 @@
 import { ClipboardList, FileText, Printer, Share2 } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { Button } from '../components/ui/Button'
 import { CustomerReport } from '../components/report/CustomerReport'
 import { useReportDocuments, type ReportDocument } from '../hooks/useReportDocuments'
-import { PRINT_ROUTE } from './ReportPrintPage'
-import { ReportNotices } from './report/ReportNotices'
 import { WorkshopSheet } from './report/WorkshopSheet'
 
 type ShareState = 'idle' | 'shared' | 'copied' | 'error'
 
 const SHARE_MESSAGE: Record<Exclude<ShareState, 'idle'>, string> = {
   shared: 'Informe compartit.',
-  copied: "Resum copiat al porta-retalls.",
+  copied: 'Resum copiat al porta-retalls.',
   error: "No s'ha pogut compartir. Fes servir «Imprimir» per desar-lo en PDF.",
 }
 
 /**
  * 7 · Informe final: informe per al client i fitxa del taller, amb les dades de la inspecció.
- * - Imprimir: versió sense interfície (/informe/imprimir) per imprimir o «Desar com a PDF».
+ * - Imprimir: el document visible és una .print-area (styles/index.css): només s'imprimeix ell,
+ *   i el diàleg del navegador permet «Desar com a PDF». Es genera al dispositiu, sense cap servei.
  * - Compartir: menú natiu del dispositiu (Web Share API) amb el resum en text; si no n'hi ha,
  *   es copia al porta-retalls. Només es comparteix si la persona usuària ho tria.
  */
 export function ReportPage() {
-  const navigate = useNavigate()
   const [doc, setDoc] = useState<ReportDocument>('client')
   const [share, setShare] = useState<ShareState>('idle')
-  const { data, recommendation, date, customer, sheet, shareText } = useReportDocuments()
+  const { data, date, fileName, customer, sheet, shareText } = useReportDocuments()
 
   const onShare = async () => {
     try {
@@ -43,6 +40,14 @@ export function ReportPage() {
       if (error instanceof DOMException && error.name === 'AbortError') return
       setShare('error')
     }
+  }
+
+  const onPrint = () => {
+    // El títol del document és el nom de fitxer que proposa «Desar com a PDF».
+    const previousTitle = document.title
+    document.title = fileName(doc)
+    window.addEventListener('afterprint', () => (document.title = previousTitle), { once: true })
+    window.print()
   }
 
   return (
@@ -64,7 +69,7 @@ export function ReportPage() {
           <Button variant="secondary" icon={<Share2 className="size-4" aria-hidden />} onClick={() => void onShare()}>
             Compartir
           </Button>
-          <Button variant="secondary" icon={<Printer className="size-4" aria-hidden />} onClick={() => navigate(`${PRINT_ROUTE}?doc=${doc}`)}>
+          <Button variant="secondary" icon={<Printer className="size-4" aria-hidden />} onClick={onPrint}>
             Imprimir
           </Button>
         </>
@@ -74,15 +79,15 @@ export function ReportPage() {
         {doc === 'client' ? 'Informe per al client' : 'Fitxa del taller'}
       </p>
       {share !== 'idle' && (
-        <p role="status" className={`mx-auto mb-3 w-full max-w-3xl text-sm ${share === 'error' ? 'text-crit' : 'text-fg-2'}`}>
+        <p role="status" className={`no-print mx-auto mb-3 w-full max-w-3xl text-sm ${share === 'error' ? 'text-crit' : 'text-fg-2'}`}>
           {SHARE_MESSAGE[share]}
         </p>
       )}
-      <ReportNotices incomplete={!data.completeness.isComplete} usesMockData={data.usesMockData} hasManualData={data.hasManualData} />
-      {doc === 'client' ? (
-        <CustomerReport plate={customer.plate} date={date} recommendation={recommendation} tires={customer.tires} damages={customer.damages} />
-      ) : (
-        <WorkshopSheet data={sheet} date={date} />
+      {doc === 'client' ? <CustomerReport {...customer} /> : <WorkshopSheet data={sheet} date={date} />}
+      {!data.completeness.isComplete && doc === 'client' && (
+        <p className="no-print mx-auto mt-3 w-full max-w-3xl text-xs text-fg-2">
+          Informe incomplet: la recomanació indica què no s'ha pogut revisar. La fitxa del taller en té el detall.
+        </p>
       )}
     </AppShell>
   )

@@ -11,7 +11,7 @@
 
 import type { ReportData } from './report-data'
 import { TREAD_STATUS_LABELS } from './tread-status'
-import type { TreadStatus } from '../services/api-types'
+import type { OverallStatus, ReportResult, TreadStatus } from '../services/api-types'
 
 /** «a», «a i b», «a, b i c». */
 export function joinCa(items: readonly string[]): string {
@@ -28,6 +28,11 @@ function wheels(labels: readonly string[]): string {
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function buildRecommendation(data: ReportData): string {
+  return buildRecommendationParts(data).join(' ')
+}
+
+/** Frases de la recomanació, de la més urgent a la menys. */
+export function buildRecommendationParts(data: ReportData): string[] {
   const withStatus = (status: TreadStatus) =>
     data.tires.filter((tire) => tire.tread.status === status).map((tire) => tire.label)
   const measured = data.tires.filter((tire) => tire.tread.status !== null)
@@ -62,7 +67,30 @@ export function buildRecommendation(data: ReportData): string {
   else if (data.damages.items.length > 1) parts.push(`S'han documentat ${data.damages.items.length} danys a la carrosseria.`)
   else parts.push("No s'han detectat danys a la carrosseria.")
 
-  return parts.join(' ')
+  return parts
+}
+
+/**
+ * Estat global de l'informe. REGLA PROVISIONAL del frontend (Q-08, Q-18): l'API no genera informes.
+ * - urgent: alguna roda per sota del mínim legal;
+ * - attention: alguna roda per canviar o planificar, o la inspecció de pneumàtics és incompleta;
+ * - ok: les quatre rodes mesurades i correctes.
+ * Els danys de carrosseria es documenten però no canvien l'estat (no afecten la seguretat de rodar).
+ */
+export function overallStatus(data: ReportData): OverallStatus {
+  const statuses = data.tires.map((tire) => tire.tread.status)
+  if (statuses.includes('illegal')) return 'urgent'
+  if (statuses.some((status) => status === 'replace' || status === 'plan' || status === null)) return 'attention'
+  return 'ok'
+}
+
+/**
+ * Informe compost al frontend amb la forma de ReportResult del contracte:
+ * el resum és la primera frase de la recomanació i la resta són les recomanacions.
+ */
+export function buildReportResult(data: ReportData): ReportResult {
+  const [summary = '', ...recommendations] = buildRecommendationParts(data)
+  return { overall_status: overallStatus(data), summary, recommendations }
 }
 
 /** Data i hora de l'informe en català; si no hi ha inspecció començada, la data actual. */

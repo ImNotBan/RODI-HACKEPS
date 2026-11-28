@@ -1,7 +1,8 @@
 /**
  * Fitxa del taller (FR-08): tot el detall de la inspecció i l'origen de cada valor.
  * Propietària: Laia (segons pages/ReportPage). Viu a pages/report perquè components/report és de l'Edmon. Mateix llenguatge visual que CustomerReport (Edmon):
- * document blanc, imprimible, estat sempre amb text i icona.
+ * document blanc, imprimible (.print-area: styles/index.css n'imprimeix només aquest element),
+ * estat sempre amb text i icona.
  *
  * Rep les dades ja preparades (store/selectors · workshopSheetVisual); no coneix cap store.
  */
@@ -19,7 +20,7 @@ const Manual = () => <Pencil className="ml-1 inline size-3 text-[#6b7079]" aria-
 
 export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
   return (
-    <article className="mx-auto w-full max-w-3xl rounded-2xl bg-white p-5 text-[#111] shadow-xl sm:p-8 print:max-w-none print:rounded-none print:shadow-none">
+    <article className="print-area mx-auto w-full max-w-3xl rounded-2xl bg-white p-5 text-[#111] shadow-xl sm:p-8 print:max-w-none print:rounded-none print:shadow-none">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[#111] pb-4">
         <div>
           <p className="font-display text-sm font-bold tracking-[0.2em]">

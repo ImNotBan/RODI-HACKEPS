@@ -4,7 +4,7 @@ import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { VehicleViewer } from '../components/vehicle/VehicleViewer'
+import { Vehicle2D } from '../components/vehicle/Vehicle2D'
 import { useInspectionStore } from '../store/inspection.store'
 
 import type { VisualStatus } from '../components/ui/status'
@@ -64,7 +64,7 @@ export function StartPage() {
 
         {/* Il·lustració estàtica: no cal carregar el 3D a la portada */}
         <div className="order-1 h-56 sm:h-72 lg:order-2 lg:h-[460px]" aria-hidden>
-          <VehicleViewer wheels={ILLUSTRATION} showLabels={false} />
+          <Vehicle2D wheels={ILLUSTRATION} showLabels={false} />
         </div>
       </div>
     </AppShell>

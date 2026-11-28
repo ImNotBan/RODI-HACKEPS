@@ -12,7 +12,6 @@ import { CapturePage } from '../pages/CapturePage'
 import { ExteriorPage } from '../pages/ExteriorPage'
 import { ReviewPage } from '../pages/ReviewPage'
 import { ReportPage } from '../pages/ReportPage'
-import { PRINT_ROUTE, ReportPrintPage } from '../pages/ReportPrintPage'
 
 // Només en desenvolupament: comprovació de la connexió amb el backend (/dev/api).
 // Vite substitueix import.meta.env.DEV per false al build i elimina aquest import.
@@ -29,8 +28,6 @@ export function AppRouter() {
         <Route path={ROUTES.exterior} element={<ExteriorPage />} />
         <Route path={ROUTES.review} element={<ReviewPage />} />
         <Route path={ROUTES.report} element={<ReportPage />} />
-        {/* Fora del flux (FLOW): versió imprimible / PDF, sense AppShell */}
-        <Route path={PRINT_ROUTE} element={<ReportPrintPage />} />
         {DevApiCheckPage && (
           <Route
             path="/dev/api"

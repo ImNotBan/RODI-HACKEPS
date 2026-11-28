@@ -1,0 +1,129 @@
+import { Html } from '@react-three/drei'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { useEffect, useRef, type RefObject } from 'react'
+import type { BufferGeometry, MeshStandardMaterial, Vector3 } from 'three'
+import { StatusBadge } from '../../ui/StatusBadge'
+import { STATUS_LABEL, type VisualStatus } from '../../ui/status'
+import { WHEEL_POSITIONS, type WheelId } from '../../../lib/wheel-positions'
+import type { SceneColors } from './colors'
+import { WHEEL_OUTER_OFFSET, WHEEL_RADIUS } from './model'
+
+interface WheelHotspotProps {
+  id: WheelId
+  geometry: BufferGeometry
+  position: Vector3
+  status: VisualStatus
+  selected: boolean
+  showLabel: boolean
+  colors: SceneColors
+  reducedMotion: boolean
+  onSelect?: (id: WheelId) => void
+  portal: RefObject<HTMLElement>
+}
+
+/**
+ * Roda tocable: la malla de la roda pintada amb el color del seu estat, una zona de toc
+ * invisible més gran i, si està seleccionada, un anell groc Rodi (l'únic groc del 3D).
+ * L'etiqueta HTML (ID + estat amb text i icona) també és un botó: accessible amb teclat.
+ */
+export function WheelHotspot({
+  id,
+  geometry,
+  position,
+  status,
+  selected,
+  showLabel,
+  colors,
+  reducedMotion,
+  onSelect,
+  portal,
+}: WheelHotspotProps) {
+  const material = useRef<MeshStandardMaterial>(null)
+  const invalidate = useThree((s) => s.invalidate)
+  const side = Math.sign(position.x) || 1
+  const processing = status === 'processant' && !reducedMotion
+
+  // Pulsació suau mentre es processa: només aleshores es redibuixa contínuament.
+  useEffect(() => {
+    if (processing) invalidate()
+    else if (material.current) {
+      material.current.emissiveIntensity = 0.12
+      invalidate()
+    }
+  }, [processing, invalidate])
+
+  // Etiqueta atenuada quan la roda queda a l'altra banda del cotxe (evita que s'encavalquin).
+  const label = useRef<HTMLButtonElement>(null)
+
+  useFrame(({ clock, camera }) => {
+    if (label.current) {
+      const dx = camera.position.x - position.x
+      const facing = Math.sign(dx) === side || Math.abs(dx) < 0.4
+      label.current.style.opacity = facing ? '1' : '0.3'
+    }
+    if (!processing || !material.current) return
+    material.current.emissiveIntensity = 0.1 + 0.35 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
+    invalidate()
+  })
+
+  const select = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation()
+    onSelect?.(id)
+  }
+  const color = colors.status[status]
+
+  return (
+    <group position={position}>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial
+          ref={material}
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.12}
+          roughness={0.7}
+          metalness={0.05}
+        />
+      </mesh>
+
+      {/* Zona de toc ampliada i invisible (no es dibuixa, però rep el toc) */}
+      <mesh
+        position={[side * 0.05, 0, 0]}
+        rotation={[0, 0, Math.PI / 2]}
+        onClick={select}
+        onPointerOver={(e) => {
+          e.stopPropagation()
+          document.body.style.cursor = 'pointer'
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = ''
+        }}
+      >
+        <cylinderGeometry args={[WHEEL_RADIUS * 1.45, WHEEL_RADIUS * 1.45, 0.55, 24]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      {selected && (
+        <mesh position={[side * (WHEEL_OUTER_OFFSET + 0.02), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <torusGeometry args={[WHEEL_RADIUS + 0.07, 0.022, 12, 48]} />
+          <meshBasicMaterial color={colors.rodi} toneMapped={false} />
+        </mesh>
+      )}
+
+      {showLabel && (
+        <Html position={[side * 0.75, 0.42, 0]} center zIndexRange={[15, 0]} portal={portal}>
+          <button
+            ref={label}
+            type="button"
+            onClick={() => onSelect?.(id)}
+            aria-label={`${WHEEL_POSITIONS[id].label}: ${STATUS_LABEL[status]}`}
+            aria-pressed={selected}
+            className={`pointer-events-auto flex flex-col items-center gap-1 rounded-lg p-1 transition-opacity select-none ${selected ? 'bg-rodi-dim' : 'bg-bg/60'}`}
+          >
+            <span className={`font-mono text-xs font-bold ${selected ? 'text-rodi' : 'text-fg'}`}>{id}</span>
+            <StatusBadge status={status} size="sm" />
+          </button>
+        </Html>
+      )}
+    </group>
+  )
+}

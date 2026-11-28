@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DamageResult, TreadResult } from '../services/api-types'
 import type { WheelState } from '../store/inspection.store'
 import { buildReportData, type ReportInput } from './report-data'
-import { buildRecommendation, buildShareText, formatReportDate, joinCa } from './report-text'
+import { buildRecommendation, buildReportResult, buildShareText, formatReportDate, joinCa } from './report-text'
 
 // Valors amb la forma del contracte; només per a la prova.
 const tread = (minimum: number, status: TreadResult['status']): TreadResult => ({
@@ -73,5 +73,23 @@ describe('formatReportDate i buildShareText', () => {
     expect(text).toContain('- Davantera esquerra: Correcte (mínim 4,6 mm)')
     expect(text).toContain('- Davantera dreta: Sense mesura')
     expect(text).toContain('Informe incomplet. Inclou resultats simulats.')
+  })
+})
+
+describe('buildReportResult (regla provisional, Q-08/Q-18)', () => {
+  it('urgent si alguna roda és il·legal; resum = primera frase', () => {
+    const report = buildReportResult(data({ DE: wheel(1.2, 'illegal'), DD: wheel(6), PE: wheel(6), PD: wheel(6) }, []))
+    expect(report.overall_status).toBe('urgent')
+    expect(report.summary).toMatch(/^Cal substituir la roda davantera esquerra/)
+    expect(report.recommendations).toEqual(["No s'han detectat danys a la carrosseria."])
+  })
+
+  it('attention si cal canviar, planificar o falta mesurar alguna roda', () => {
+    expect(buildReportResult(data({ DE: wheel(3.5, 'plan'), DD: wheel(6), PE: wheel(6), PD: wheel(6) })).overall_status).toBe('attention')
+    expect(buildReportResult(data({ DE: wheel(6) })).overall_status).toBe('attention')
+  })
+
+  it('ok amb les quatre rodes correctes, encara que hi hagi danys', () => {
+    expect(buildReportResult(data({ DE: wheel(6), DD: wheel(6), PE: wheel(6), PD: wheel(6) }, [DAMAGE])).overall_status).toBe('ok')
   })
 })

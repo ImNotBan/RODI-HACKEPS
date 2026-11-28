@@ -9,14 +9,23 @@
 import { useMemo } from 'react'
 import type { TreadZoneId, TreadZoneVisual } from '../components/results/TreadZones'
 import type { SidewallFieldVisual } from '../components/results/TireDetailPanel'
-import type { VisualStatus } from '../components/ui/status'
+import { TREAD_STATUS_VISUAL, type VisualStatus } from '../components/ui/status'
 import type { DamageMarkerVisual } from '../components/vehicle/types'
 import { useReportData } from '../hooks/useReportData'
-import type { BlockSource, ReportData, SidewallReport, TireReport, TreadReport, TreadZone } from '../lib/report-data'
-import type { ReportDamageVisual, ReportTireVisual } from '../components/report/CustomerReport'
+import type { ReportData, SidewallReport, TireReport, TreadReport, TreadZone } from '../lib/report-data'
+import type { DataSource, ReportDamage, ReportTire, ReportTireData } from '../components/report/CustomerReport'
+import { buildReportResult } from '../lib/report-text'
 import { tryClassifyTread } from '../lib/tread-status'
 import { WHEEL_IDS, type WheelId } from '../lib/wheel-positions'
-import type { DamageResult, TreadStatus } from '../services/api-types'
+import type {
+  DamageResult,
+  InspectionMetadata,
+  ReportResult,
+  SidewallResult,
+  TreadResult,
+  TreadStatus,
+  VehicleResult,
+} from '../services/api-types'
 import type { ApiError } from '../services/http/client'
 import { useAnalysisQueue, type AnalysisJob } from './analysis-queue.store'
 import { useInspectionStore, type DamageReview } from './inspection.store'
@@ -27,12 +36,8 @@ import { useInspectionStore, type DamageReview } from './inspection.store'
 export const formatMm = (value: number | null): string | undefined =>
   value === null ? undefined : value.toFixed(1).replace('.', ',')
 
-export const TREAD_TO_VISUAL: Readonly<Record<TreadStatus, VisualStatus>> = {
-  ok: 'correcte',
-  plan: 'planificar',
-  replace: 'canviar',
-  illegal: 'critic',
-}
+/** Traducció d'estat de l'API a estat visual: la de l'Edmon (components/ui/status). */
+export const TREAD_TO_VISUAL: Readonly<Record<TreadStatus, VisualStatus>> = TREAD_STATUS_VISUAL
 
 const isActive = (job: AnalysisJob | undefined) => job?.status === 'pending' || job?.status === 'processing'
 
@@ -76,7 +81,7 @@ export function treadZonesVisual(tread: TreadReport, busy: boolean): Record<Trea
       tread.statusSource === 'ai' && tread.status !== null && value === tread.minimum_mm
         ? tread.status
         : tryClassifyTread(value)
-    return { status: status ? TREAD_TO_VISUAL[status] : 'pendent', value: formatMm(value) }
+    return { status: status ? TREAD_TO_VISUAL[status] : 'pendent', mm: value }
   }
   return { interior: zone('interior'), centre: zone('centre'), exterior: zone('exterior') }
 }
@@ -307,41 +312,82 @@ export function useDamagesView(): DamagesView {
 // --- Informe ------------------------------------------------------------------
 
 const percent = (value: number | null) => (value === null ? undefined : `${Math.round(value * 100)} %`)
-const isManual = (source: BlockSource) => source === 'manual' || source === 'mixed'
 
-/** Props de CustomerReport (Edmon) a partir de les dades de l'informe. */
+/** Origen conjunt de flanc i dibuix d'una roda. */
+function tireSource(tire: TireReport): DataSource | undefined {
+  const sources = [tire.sidewall.source, tire.tread.source].filter((source) => source !== 'missing')
+  if (sources.length === 0) return undefined
+  if (sources.every((source) => source === 'ai')) return 'auto'
+  if (sources.every((source) => source === 'manual')) return 'manual'
+  return 'mixed'
+}
+
+/** Valors finals (IA o corregits) d'una roda, amb la forma parcial que accepta CustomerReport. */
+function reportTireData(tire: TireReport): ReportTireData | undefined {
+  const sidewall = Object.fromEntries(
+    Object.entries(tire.sidewall.fields)
+      .filter(([, field]) => field.value !== null)
+      .map(([name, field]) => [name, field.value]),
+  ) as Partial<SidewallResult>
+  const z = tire.tread.zones
+  const tread: Partial<TreadResult> = {
+    inner_mm: z.inner_mm.value ?? undefined,
+    center_mm: z.center_mm.value ?? undefined,
+    outer_mm: z.outer_mm.value ?? undefined,
+    minimum_mm: tire.tread.minimum_mm ?? undefined,
+    status: tire.tread.status ?? undefined,
+    // La confiança només té sentit si tot el dibuix és de la IA.
+    confidence: tire.tread.source === 'ai' ? (tire.tread.aiConfidence ?? undefined) : undefined,
+  }
+  const hasSidewall = Object.keys(sidewall).length > 0
+  const hasTread = Object.values(tread).some((value) => value !== undefined)
+  if (!hasSidewall && !hasTread) return undefined
+  return { sidewall: hasSidewall ? sidewall : undefined, tread: hasTread ? tread : undefined }
+}
+
+/** Props de CustomerReport (Edmon) a partir de les dades de l'informe. No s'hi inventa cap valor. */
 export function customerReportVisual(data: ReportData): {
-  plate?: string
-  tires: Record<WheelId, ReportTireVisual>
-  damages: ReportDamageVisual[]
+  vehicle?: Partial<VehicleResult>
+  inspection?: Partial<InspectionMetadata>
+  report: ReportResult
+  reportMock: boolean
+  tires: Record<WheelId, ReportTire>
+  damages: ReportDamage[]
 } {
   const tires = Object.fromEntries(
-    data.tires.map((tire): [WheelId, ReportTireVisual] => [
-      tire.wheel,
-      {
-        status: tire.tread.status ? TREAD_TO_VISUAL[tire.tread.status] : 'pendent',
-        zones: {
-          interior: formatMm(tire.tread.zones.inner_mm.value),
-          centre: formatMm(tire.tread.zones.center_mm.value),
-          exterior: formatMm(tire.tread.zones.outer_mm.value),
+    data.tires.map((tire): [WheelId, ReportTire] => {
+      const zones = treadZonesVisual(tire.tread, false)
+      return [
+        tire.wheel,
+        {
+          status: tire.tread.status ? TREAD_TO_VISUAL[tire.tread.status] : 'pendent',
+          tire: reportTireData(tire),
+          zoneStatus: { interior: zones.interior.status, centre: zones.centre.status, exterior: zones.exterior.status },
+          source: tireSource(tire),
+          mock: tire.tread.mock || tire.sidewall.mock,
         },
-        manual: isManual(tire.tread.source) || isManual(tire.sidewall.source),
-      },
-    ]),
-  ) as Record<WheelId, ReportTireVisual>
+      ]
+    }),
+  ) as Record<WheelId, ReportTire>
 
   return {
-    plate: data.vehicle?.plate || undefined,
+    vehicle: data.vehicle
+      ? { plate: data.vehicle.plate || undefined, make: data.vehicle.make || undefined, model: data.vehicle.model || undefined }
+      : undefined,
+    inspection: data.startedAt ? { created_at: data.startedAt } : undefined,
+    report: buildReportResult(data),
+    // L'informe el compon el frontend; és «simulat» si es basa en algun resultat simulat.
+    reportMock: data.usesMockData,
     tires,
     damages: data.damages.items.map((damage, index) => {
       const described = describeDamage(damage, index + 1)
       return {
-        id: damage.id,
         number: described.number,
-        zone: described.zoneLabel,
-        category: `${described.typeLabel} · ${described.severityLabel}`,
-        // L'API no té danys afegits a mà; «Afegir dany» encara no existeix.
-        manual: false,
+        damage,
+        zoneLabel: described.zoneLabel,
+        typeLabel: described.typeLabel,
+        source: 'auto' as const,
+        mock: data.damages.mock,
       }
     }),
   }

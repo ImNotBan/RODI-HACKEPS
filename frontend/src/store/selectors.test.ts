@@ -42,16 +42,16 @@ describe('visuals de roda', () => {
   it('zones: cada zona amb el seu semàfor i valor', () => {
     const zones = treadZonesVisual(buildTreadReport({ result: TREAD, mock: true }, null), false)
     expect(zones).toEqual({
-      interior: { status: 'correcte', value: '4,7' },
-      centre: { status: 'planificar', value: '3,5' },
-      exterior: { status: 'canviar', value: '2,6' },
+      interior: { status: 'correcte', mm: 4.7 },
+      centre: { status: 'planificar', mm: 3.5 },
+      exterior: { status: 'canviar', mm: 2.6 },
     })
   })
 
   it("la zona mínima pren l'estat de l'API (Q-06: no contradiu la roda)", () => {
     const api: TreadResult = { inner_mm: 5, center_mm: 4, outer_mm: 4.5, minimum_mm: 4, status: 'plan', confidence: 0.9 }
     const zones = treadZonesVisual(buildTreadReport({ result: api, mock: false }, null), false)
-    expect(zones.centre).toEqual({ status: 'planificar', value: '4,0' })
+    expect(zones.centre).toEqual({ status: 'planificar', mm: 4 })
     expect(zones.interior.status).toBe('correcte')
   })
 
@@ -124,13 +124,35 @@ describe("visuals de l'informe", () => {
       : null,
   })
 
-  it('informe del client: estat, zones formatades, marca manual i danys', () => {
+  it('informe del client: vehicle parcial, dades finals per roda, origen i danys (sense inventar res)', () => {
     const visual = customerReportVisual(buildReportData(input(true)))
-    expect(visual.plate).toBe('0000 XXX')
-    expect(visual.tires.DE).toEqual({ status: 'canviar', zones: { interior: '4,7', centre: '3,5', exterior: '2,6' }, manual: false })
-    expect(visual.tires.DD).toMatchObject({ status: 'correcte', manual: true })
-    expect(visual.tires.PE.status).toBe('pendent')
-    expect(visual.damages).toEqual([{ id: 'd1', number: 1, zone: 'Porta posterior dreta', category: 'Cop · Moderat', manual: false }])
+    // Vehicle: només el que s'ha recollit; cap color ni quilòmetres inventats.
+    expect(visual.vehicle).toEqual({ plate: '0000 XXX', make: 'SEAT', model: undefined })
+    expect(visual.inspection).toEqual({ created_at: '2026-11-28T12:30:00+01:00' })
+    expect(visual.reportMock).toBe(true)
+    expect(visual.report.overall_status).toBe('attention')
+
+    // DE: tot de la IA → origen «auto», confiança, estat per zona.
+    expect(visual.tires.DE).toMatchObject({
+      status: 'canviar',
+      source: 'auto',
+      mock: true,
+      zoneStatus: { interior: 'correcte', centre: 'planificar', exterior: 'canviar' },
+    })
+    expect(visual.tires.DE.tire?.tread).toMatchObject({ inner_mm: 4.7, minimum_mm: 2.6, confidence: 0.9 })
+    expect(visual.tires.DE.tire?.sidewall).toMatchObject({ width_mm: 205, speed_index: 'V' })
+
+    // DD: només dibuix introduït a mà → origen «manual», sense confiança ni flanc.
+    expect(visual.tires.DD).toMatchObject({ status: 'correcte', source: 'manual', mock: false })
+    expect(visual.tires.DD.tire?.tread?.confidence).toBeUndefined()
+    expect(visual.tires.DD.tire?.sidewall).toBeUndefined()
+
+    // PE: sense dades.
+    expect(visual.tires.PE).toMatchObject({ status: 'pendent', tire: undefined, source: undefined })
+
+    expect(visual.damages).toEqual([
+      expect.objectContaining({ number: 1, zoneLabel: 'Porta posterior dreta', typeLabel: 'Cop', source: 'auto', mock: true }),
+    ])
   })
 
   it('fitxa del taller: origen de l\'estat, confiança, mancances i danys', () => {
