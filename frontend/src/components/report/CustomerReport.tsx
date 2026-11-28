@@ -315,7 +315,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
     <article className="report-document print-area mx-auto w-full max-w-3xl text-[var(--report-ink)] sm:rounded-[var(--radius-card)] sm:bg-[var(--report-paper)] sm:p-8 sm:shadow-raised sm:ring-1 sm:ring-white/10 print:max-w-none print:p-0 print:shadow-none">
       <header className="border-b border-[var(--report-line)] pb-5">
         <div className="flex items-start justify-between gap-4">
-          <BrandLogo size="md" />
+          <BrandLogo width={240} className="mt-1" />
           <p className="text-right font-mono text-[11px] leading-4 text-[var(--report-muted)]">
             Núm. informe
             <span className="block text-[13px] font-semibold text-[var(--report-ink)]">{reportNumber(inspection)}</span>
@@ -434,7 +434,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
           Per sota de 1,6 mm el pneumàtic no és legal.
         </p>
         <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--report-line)] pt-3">
-          <BrandLogo size="sm" className="text-[var(--report-ink)]" />
+          <BrandLogo width={184} />
           <p className="text-right text-[11px]">Generat amb {BRAND_FOOTER}</p>
         </div>
       </footer>

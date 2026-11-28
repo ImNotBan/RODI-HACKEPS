@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { FLOW, prevRoute, routeDef, type RouteKey } from './routes'
 import { ThemeToggle } from './ThemeToggle'
 import { useKeyboardInset } from '../hooks/useKeyboardInset'
-import { BRAND_FOOTER, BrandLogoInline } from '../components/brand/BrandLogo'
+import { BRAND_FOOTER, BrandLogo } from '../components/brand/BrandLogo'
 import { VehicleChip } from '../components/vehicle/VehicleChip'
 import { Toaster } from '../components/ui/Toast'
 
@@ -133,7 +133,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
           )}
           {!isStart && (
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-fg-2">
-              <BrandLogoInline />
+              <BrandLogo width={147} />
               <h1 className="min-w-0 truncate font-display text-[18px] leading-5 font-semibold tracking-[0.03em] text-fg">
                 <span className="text-muted">{`Pas ${index + 1} de ${FLOW.length} · `}</span>
                 {heading}

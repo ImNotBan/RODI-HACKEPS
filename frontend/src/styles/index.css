@@ -14,6 +14,7 @@
 @import "@fontsource/barlow-condensed/500.css";
 @import "@fontsource/barlow-condensed/600.css";
 @import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/barlow-condensed/800.css";
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
@@ -24,30 +25,31 @@
 
 @theme {
   /* Marca */
-  --color-rodi: #ffcc00;
-  --color-rodi-ink: #161100;
-  --color-rodi-dim: rgb(255 204 0 / 0.12);
+  /* Edmon: groc exacte del logotip (src/assets/brand/rodi-logo.png, «RODI») */
+  --color-rodi: #ffdf00;
+  --color-rodi-ink: #161300; /* text sobre el groc: 14:1 */
+  --color-rodi-dim: rgb(255 223 0 / 0.12);
 
-  /* Neutres: negre profund, grafit i blanc lleugerament fred */
-  --color-bg: #060709;
-  --color-bg-2: #0b0d10;
-  --color-surface: #101318;
-  --color-surface-2: #161a20;
-  --color-surface-3: #1e232b;
-  --color-line: #1e232a;
-  --color-line-2: #2c333d;
-  --color-fg: #f1f3f6;
-  --color-fg-2: #b4bac4;
-  --color-muted: #929ba8; /* ≥ 4,5:1 sobre totes les superfícies (AA) */
+  /* Neutres: grafit neutre com el gris de la icona de Rodi (#63666A) i el blanc del logotip */
+  --color-bg: #0a0a0b;
+  --color-bg-2: #0f1011;
+  --color-surface: #141517;
+  --color-surface-2: #1a1b1e;
+  --color-surface-3: #222326;
+  --color-line: #232427;
+  --color-line-2: #323338;
+  --color-fg: #f4f4f2;
+  --color-fg-2: #bcbdc0;
+  --color-muted: #9a9ca1; /* ≥ 5,7:1 sobre totes les superfícies (AA) */
 
   /* Semàfor de l'estat del pneumàtic (FR-05) */
   --color-ok: #22c55e;      /* correcte */
-  --color-plan: #e4de45;    /* planificar (groc verdós, diferent del groc Rodi) */
+  --color-plan: #cfe14a;    /* planificar (groc llimona, ben separat del groc Rodi #FFDF00) */
   --color-change: #ff8a1f;  /* canviar */
   --color-crit: #ff3b3b;    /* crític · il·legal */
   /* Estats sense mesura: neutres, mai groc Rodi */
-  --color-pending: #8a929e; /* pendent · ≥ 4,5:1 sobre les targetes */
-  --color-proc: #9fb3c8;    /* processant (amb pulsació, vegeu .animate-soft-pulse) */
+  --color-pending: #8e9096; /* pendent · ≥ 4,5:1 sobre les targetes */
+  --color-proc: #a3adbf;    /* processant (amb pulsació, vegeu .animate-soft-pulse) */
 
   /* Visor 3D: grafit metal·litzat, vidres fumats, fars freds i pilots sobris */
   --color-car-paint: #5d6672;
@@ -158,7 +160,7 @@
     min-height: 100dvh;
     /* Sensació d'app: sense rebot de tota la pàgina ni «estirar per refrescar» */
     overscroll-behavior: none;
-    background: radial-gradient(ellipse at 75% 0%, rgb(102 124 154 / 0.07), transparent 55%), var(--color-bg);
+    background: radial-gradient(ellipse at 75% 0%, rgb(120 122 128 / 0.07), transparent 55%), var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -318,9 +320,9 @@
 
 /* Una sola paleta documental, fosca en pantalla i clara al PDF local. */
 .report-document {
-  --report-paper: #101318;
-  --report-card: #161a20;
-  --report-ink: #f1f3f6;
+  --report-paper: #141517;
+  --report-card: #1a1b1e;
+  --report-ink: #f4f4f2;
   --report-muted: #a5aebb;
   --report-line: #303844;
   --report-inset: #1c222b;
@@ -369,6 +371,34 @@
   .workshop-damages td:nth-child(5)::before { content: "Confiança IA"; }
   .workshop-damages td:nth-child(6)::before { content: "Revisió"; }
   .workshop-damages td:nth-child(7)::before { content: "Foto"; }
+}
+
+/* Edmon: logotip. La versió per a fons fosc es canvia per la gris amb el tema clar i en imprimir. */
+[data-theme="light"] .brand-swap .brand-on-dark { display: none; }
+[data-theme="light"] .brand-swap .brand-on-light { display: block; }
+@media print {
+  .brand-swap .brand-on-dark { display: none !important; }
+  .brand-swap .brand-on-light { display: block !important; }
+}
+
+/* Logotip de text de la portada: imita el PNG (majúscules estretes, molt gruixudes, una línia) */
+.brand-wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  color: var(--color-fg);
+}
+.brand-wordmark-rodi { color: var(--color-rodi); }
+/* Tema clar: el logotip és per a fons fosc, així que es posa sobre una placa grafit */
+[data-theme="light"] .brand-wordmark {
+  display: inline-block;
+  padding: 0.22em 0.32em 0.18em;
+  border-radius: 6px;
+  background: #0a0a0b;
+  color: #ffffff;
 }
 
 /* Edmon: tremolor breu quan s'escriu un caràcter no permès a la matrícula */
