@@ -14,7 +14,7 @@ flowchart LR
     G -->|Worker enters corrections| D
 ```
 
-## Proposed backend files
+## Backend files
 
 | File | Responsibility |
 | --- | --- |
@@ -22,7 +22,7 @@ flowchart LR
 | `backend/app/vision/sidewall_ratings.py` | Map load and speed indices to the documented `load_kg` and `speed_kmh` fields using reviewed reference tables. Treat unknown indices as unresolved. |
 | `backend/app/vision/sidewall_gemini.py` | Prepare the image in memory, call Gemini with an internal structured-output schema, and validate the provider response. |
 | `backend/app/vision/sidewall.py` | Run the extraction steps. Use a separate `build_sidewall_result` method to validate parsed input, resolve ratings, and construct `SidewallResult`. Keep incomplete readings and field-level issues internal. |
-| `backend/app/main.py` | Keep the existing route and multipart field. When real extraction is ready, pass the image bytes to the vision function and return the current response envelope with `mock: false` for a successful real result. |
+| `backend/app/main.py` | Pass approved uploads to the analysis function and expose the success and correction responses in the API contract. |
 
 ## Processing order
 
@@ -39,13 +39,13 @@ flowchart LR
 
 ### Contract boundary for manual entry
 
-The current HTTP contract requires a complete `SidewallResult` on success. Keep the existing route, multipart field, success envelope and documented errors. Keep missing fields and their guidance in the internal analysis outcome. Sending those details from the backend to the worker's screen requires frontend and backend agreement on an unreadable-photo response before enabling the real path. The correction form can turn field identifiers into the prompts above. Use the mock behavior until the real path is ready.
+The API requires a complete `SidewallResult` on success. The worker receives separate correction details and can submit a transcript or corrected field values through the [sidewall API](api.md#anàlisi-del-flanc). The backend revalidates the full set of readings on every submission.
 
 Use application-owned prompts for `not_found`, `unclear` and locally rejected fields. Treat timeouts, provider errors and malformed JSON as analysis failures. Let the worker retry or enter the markings manually without attributing the failure to a specific marking.
 
 ## Gemini configuration and data exposure
 
-Load `GEMINI_API_KEY` on the backend from an untracked environment file. Select a Gemini model that supports both image input and structured JSON output. The request sends the cropped sidewall image and extraction prompt to Google's Gemini API. Send only synthetic or team-created non-sensitive samples until RODI or the organizers explicitly authorize private photos for that service. Confirm the applicable Gemini data-use and retention terms before enabling that path. Exclude filenames, vehicle identifiers, credentials and raw image or model payloads from application logs. [Gemini image input](https://ai.google.dev/gemini-api/docs/image-understanding) · [Structured output](https://ai.google.dev/gemini-api/docs/structured-output) · [API keys](https://ai.google.dev/gemini-api/docs/api-key)
+Set `GEMINI_API_KEY` in the backend environment from an untracked file and set `GEMINI_MODEL` to a model supporting image input and structured JSON. The photo route uses mock mode by default. Set `SIDEWALL_GEMINI_ENABLED=1` only on a controlled deployment where every submitted image is cleared for Gemini. Send sidewall-only photos to the endpoint. The adapter supports an optional crop for callers that already know the sidewall bounds. It sends prepared image bytes and an extraction prompt to Google. Send only synthetic or team-created non-sensitive samples until RODI or the organizers explicitly authorize private photos. Confirm the applicable data-use and retention terms before enabling private-photo use. [Gemini image input](https://ai.google.dev/gemini-api/docs/image-understanding) · [Structured output](https://ai.google.dev/gemini-api/docs/structured-output) · [API keys](https://ai.google.dev/gemini-api/docs/api-key)
 
 ## First supported example
 
@@ -57,4 +57,4 @@ For synthetic text `205/55 R16 91V DOT 3423`, read width `205` mm, profile `55`,
 2. **Photo next.** Check width-first extraction on rotated photos, DOT away from the size marking, and explicit field statuses for blurred or absent markings. Measure field-level and complete-read accuracy with labelled synthetic or authorized photos. The backend owner coordinates capture and ground truth. Test provider failures with simulated responses.
 3. **Integrate after review.** Verify that a blurred field triggers the matching prompt, reliable values remain prefilled, and a correction passes validation and refreshes the derived ratings. Check endpoint compatibility and the agreed unreadable-photo behavior with the frontend owner.
 
-Merge gate for the implementation: parser tests, labelled photo results, endpoint tests for the documented success and error responses, and a manual-correction check with the frontend owner. Gemini model selection, confidence calculation, the unreadable-photo response, and authorization to send private photos remain open.
+Merge gate: parser and endpoint tests, labelled photo evaluation, and a manual-correction check with the frontend owner. Confidence calibration and authorization to send private photos remain open. The MVP implements metric passenger-tire sizes with whole-inch rims, modern four-digit DOT dates, and UN R30 load indices 50–120 and speed symbols. [UN R30, Annex 4 and section 2.29.1](https://unece.org/fileadmin/DAM/trans/main/wp29/wp29regs/r030r3e.pdf)

@@ -1,11 +1,11 @@
 # Contracte de l'API
 
-Aquest document és la font canònica del contracte HTTP entre el frontend React, el backend FastAPI i els algoritmes de visió. L'API actual ja és executable i retorna dades sintètiques; els algoritmes reals substituiran els mocks sense canviar les rutes ni la forma principal de les respostes.
+Aquest document és la font canònica del contracte HTTP entre el frontend React, el backend FastAPI i els algoritmes de visió. L'API ofereix dades sintètiques per defecte i permet activar l'anàlisi de fotos del flanc amb Gemini.
 
 ## Estat del contracte
 
 - **Estable per a l'MVP:** rutes, noms dels camps i tipus principals.
-- **Simulat actualment:** valors de flanc, profunditat, danys, confiança i informe.
+- **Simulat per defecte:** anàlisi de fotos del flanc, profunditat, danys i informe. L'entrada manual del flanc valida les dades introduïdes.
 - **Desenvolupament:** `GET /api/mock/inspection` continuarà disponible per construir i provar el frontend.
 - **Canvi coordinat:** qualsevol canvi incompatible requereix acord entre els responsables de frontend i backend.
 
@@ -36,6 +36,7 @@ http://127.0.0.1:8000
 | `GET` | `/api/health` | Comprovar que el backend està disponible. |
 | `GET` | `/api/mock/inspection` | Obtenir una inspecció sintètica completa per al frontend. |
 | `POST` | `/api/analyze/sidewall` | Analitzar una fotografia del flanc. |
+| `POST` | `/api/analyze/sidewall/manual` | Validar una transcripció o una correcció del flanc. |
 | `POST` | `/api/analyze/tread` | Analitzar entre una i tres fotografies del dibuix. |
 | `POST` | `/api/analyze/damages` | Analitzar una imatge o vídeo de la volta de 360°. |
 
@@ -126,6 +127,16 @@ Resposta:
   }
 }
 ```
+
+Amb Gemini activat, una lectura completa retorna els mateixos camps amb `mock: false`. El valor `confidence: 0.0` indica que encara no hi ha una confiança calibrada.
+
+### `POST /api/analyze/sidewall/manual`
+
+Accepta un objecte JSON amb `filename` opcional, `transcript` opcional i `values` opcional. El mapa `values` conté textos per als camps `width_mm`, `aspect_ratio`, `construction`, `rim_inches`, `load_index`, `speed_index` i `dot_date`. Els valors introduïts tenen prioritat sobre els de la transcripció. Un resultat complet té el mateix format que l'anàlisi de foto amb `mock: false`.
+
+Quan qualsevol de les dues rutes necessita correccions, retorna `422` amb `detail.code: SIDEWALL_CORRECTION_REQUIRED`, `detail.message`, `detail.readable_values` i `detail.fields` (objectes amb `field` i `message`). Mostra els valors fiables al formulari i envia'ls amb els camps corregits a `/api/analyze/sidewall/manual`. El servidor valida tota la informació i recalcula els equivalents de càrrega i velocitat.
+
+La ruta de foto pot retornar `413` amb `SIDEWALL_IMAGE_TOO_LARGE` o `503` amb `SIDEWALL_ANALYSIS_UNAVAILABLE`. En cas de `503`, es pot repetir la captura o continuar amb l'entrada manual.
 
 ## Anàlisi de profunditat
 
