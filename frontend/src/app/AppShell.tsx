@@ -1,0 +1,114 @@
+import { ChevronLeft, FlaskConical } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import { ProgressSteps } from '../components/ui/ProgressSteps'
+import { STEPS, prevRoute, routeDef, type RouteKey } from './routes'
+
+interface AppShellProps {
+  route: RouteKey
+  /** Títol visible; per defecte, el de la ruta. */
+  title?: string
+  /** Element a la dreta de la capçalera (p. ex. «0/4»). */
+  headerAside?: ReactNode
+  /** Botó principal (groc), a l'abast del polze al mòbil. */
+  primary?: ReactNode
+  /** Accions secundàries, al costat o a sobre del botó principal. */
+  secondary?: ReactNode
+  children: ReactNode
+}
+
+function Brand({ size = 'md' }: { size?: 'md' | 'lg' }) {
+  return (
+    <span className={`font-display font-bold tracking-[0.18em] ${size === 'lg' ? 'text-2xl' : 'text-lg'}`}>
+      RODI <span className="text-rodi">VISION</span>
+    </span>
+  )
+}
+
+/** Etiqueta visible: aquest prototip no mostra dades reals. */
+function PrototypeTag() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-line-2 px-2 py-0.5 text-[10px] font-medium text-muted">
+      <FlaskConical className="size-3" aria-hidden />
+      Prototip · sense dades
+    </span>
+  )
+}
+
+/**
+ * Capçalera, indicador de progrés i zona del botó principal.
+ * Mòbil: capçalera a dalt i accions fixes a baix. Ordinador (≥ lg): rail lateral amb els passos.
+ */
+export function AppShell({ route, title, headerAside, primary, secondary, children }: AppShellProps) {
+  const def = routeDef(route)
+  const back = prevRoute(route)
+  const heading = title ?? def.title
+  const hasActions = Boolean(primary || secondary)
+
+  return (
+    <div className="flex min-h-dvh w-full lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+      {/* Rail lateral (ordinador) */}
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-bg-2 p-5 lg:flex">
+        <Link to="/" className="block">
+          <Brand />
+        </Link>
+        {def.step >= 0 && <ProgressSteps steps={STEPS} current={def.step} orientation="vertical" />}
+        <div className="mt-auto">
+          <PrototypeTag />
+        </div>
+      </aside>
+
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        {/* Capçalera */}
+        <header className="sticky top-0 z-20 border-b border-line bg-bg/90 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:static lg:border-b-0 lg:bg-transparent lg:px-8 lg:pt-6">
+          <div className="flex min-h-11 items-center gap-2">
+            {back ? (
+              <Link
+                to={back.path}
+                aria-label={`Tornar a ${back.title}`}
+                className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full text-fg-2 hover:bg-surface-2"
+              >
+                <ChevronLeft className="size-6" aria-hidden />
+              </Link>
+            ) : (
+              <span className="lg:hidden">
+                <Brand />
+              </span>
+            )}
+            {route !== 'start' && (
+              <h1 className="min-w-0 flex-1 truncate font-display text-xl font-semibold tracking-wide lg:text-3xl">
+                {heading}
+              </h1>
+            )}
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {headerAside}
+              <span className="lg:hidden">
+                <PrototypeTag />
+              </span>
+            </div>
+          </div>
+          {def.step >= 0 && (
+            <div className="mt-2 lg:hidden">
+              <ProgressSteps steps={STEPS} current={def.step} />
+            </div>
+          )}
+        </header>
+
+        <main className="flex-1 px-4 py-4 lg:px-8 lg:py-2">{children}</main>
+
+        {/* Zona del botó principal */}
+        {hasActions && (
+          <footer className="no-print sticky bottom-0 z-20 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:px-8 lg:pb-5">
+            {/* Mòbil: el botó principal queda a baix de tot, a l'abast del polze */}
+            <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-end">
+              {secondary && (
+                <div className="flex flex-wrap gap-2 [&>*]:flex-1 lg:flex-nowrap lg:[&>*]:flex-none">{secondary}</div>
+              )}
+              {primary && <div className="[&>*]:w-full lg:[&>*]:w-auto lg:[&>*]:min-w-64">{primary}</div>}
+            </div>
+          </footer>
+        )}
+      </div>
+    </div>
+  )
+}
