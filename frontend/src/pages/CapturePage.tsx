@@ -139,6 +139,12 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     photo.openCamera()
   }
 
+  // També es manté dins del gest de l'usuari perquè iOS i Android obrin el selector natiu.
+  const openGallery = () => {
+    setViewfinderOpen(false)
+    photo.openGallery()
+  }
+
   const onViewfinderCapture = (file: File) => {
     if (tab === 'flanc') {
       setViewfinderOpen(false)
@@ -463,6 +469,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
         onCapture={onViewfinderCapture}
         onClose={() => setViewfinderOpen(false)}
         onUseNativeCamera={openNativeCamera}
+        onUseGallery={openGallery}
       />
 
       <CorrectionSheet

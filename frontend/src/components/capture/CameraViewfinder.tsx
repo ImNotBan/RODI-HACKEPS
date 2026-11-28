@@ -1,4 +1,4 @@
-import { Camera, Flashlight, FlashlightOff, LoaderCircle, RotateCcw, X } from 'lucide-react'
+import { Camera, Flashlight, FlashlightOff, ImageUp, LoaderCircle, RotateCcw, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCameraStream } from '../../hooks/useCameraStream'
@@ -19,20 +19,31 @@ interface CameraViewfinderProps {
   onClose: () => void
   /** Obre la càmera nativa del mòbil (input capture) quan el visor no és possible. */
   onUseNativeCamera: () => void
+  /** Obre la galeria del mòbil (input d'imatge sense capture). */
+  onUseGallery: () => void
 }
 
 /**
  * Visor a pantalla completa: càmera posterior en directe amb la guia a sobre (FR-04).
  * El recepcionista encaixa el text del flanc o la moneda dins de la guia abans de fer la
  * foto, i la foto és exactament el marc que veu. Si la càmera no s'obre, ofereix la
- * càmera del mòbil.
+ * càmera nativa o una imatge de la galeria.
  */
 export function CameraViewfinder(props: CameraViewfinderProps) {
   if (!props.open) return null
   return createPortal(<Viewfinder {...props} />, document.body)
 }
 
-function Viewfinder({ mode, title, hint, progress, onCapture, onClose, onUseNativeCamera }: CameraViewfinderProps) {
+function Viewfinder({
+  mode,
+  title,
+  hint,
+  progress,
+  onCapture,
+  onClose,
+  onUseNativeCamera,
+  onUseGallery,
+}: CameraViewfinderProps) {
   const camera = useCameraStream()
   const { start, stop } = camera
   const stageRef = useRef<HTMLDivElement>(null)
@@ -105,6 +116,15 @@ function Viewfinder({ mode, title, hint, progress, onCapture, onClose, onUseNati
 
   const live = camera.status === 'live'
   const failed = camera.status === 'error'
+  // El selector natiu pot suspendre la pàgina: alliberem càmera i llanterna abans d'obrir-lo.
+  const useNativeCamera = () => {
+    stop()
+    onUseNativeCamera()
+  }
+  const useGallery = () => {
+    stop()
+    onUseGallery()
+  }
 
   return (
     <div
@@ -160,8 +180,11 @@ function Viewfinder({ mode, title, hint, progress, onCapture, onClose, onUseNati
               <p className="text-base font-semibold">No s'ha pogut obrir la càmera</p>
               <p className="text-sm text-white/75">{camera.error}</p>
               <div className="flex flex-wrap justify-center gap-2">
-                <Button variant="primary" icon={<Camera className="size-4" aria-hidden />} onClick={onUseNativeCamera}>
+                <Button variant="primary" icon={<Camera className="size-4" aria-hidden />} onClick={useNativeCamera}>
                   Càmera del mòbil
+                </Button>
+                <Button variant="secondary" icon={<ImageUp className="size-4" aria-hidden />} onClick={useGallery}>
+                  Galeria
                 </Button>
                 <Button variant="secondary" icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => void start()}>
                   Tornar a provar
@@ -187,7 +210,7 @@ function Viewfinder({ mode, title, hint, progress, onCapture, onClose, onUseNati
       <footer className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
-          onClick={onUseNativeCamera}
+          onClick={useNativeCamera}
           className="min-h-11 justify-self-start rounded-lg px-2 text-sm text-white/80 underline-offset-4 hover:text-white hover:underline"
         >
           Càmera del mòbil
@@ -202,7 +225,14 @@ function Viewfinder({ mode, title, hint, progress, onCapture, onClose, onUseNati
         >
           <span className="size-[58px] rounded-full bg-white" />
         </button>
-        <span aria-hidden />
+        <button
+          type="button"
+          onClick={useGallery}
+          className="inline-flex min-h-11 items-center justify-self-end gap-1.5 rounded-lg px-2 text-sm text-white/80 underline-offset-4 hover:text-white hover:underline"
+        >
+          <ImageUp className="size-4" aria-hidden />
+          Galeria
+        </button>
       </footer>
     </div>
   )
