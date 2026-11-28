@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80mm" height="40mm" viewBox="0 0 80 40">
+  <rect width="80" height="40" fill="white" />
+  <text x="4" y="4" font-family="sans-serif" font-size="2.5">RODI probe v1 · PRINT 100%</text>
+  <rect x="8" y="7" width="4" height="18" fill="white" stroke="black" stroke-width="0.15" />
+  <rect x="8" y="24.5" width="4" height="0.5" fill="hsl(0 90% 55%)" />
+  <rect x="8" y="24" width="4" height="0.5" fill="hsl(22.5 90% 55%)" />
+  <rect x="8" y="23.5" width="4" height="0.5" fill="hsl(45 90% 55%)" />
+  <rect x="8" y="23" width="4" height="0.5" fill="hsl(67.5 90% 55%)" />
+  <rect x="8" y="22.5" width="4" height="0.5" fill="hsl(90 90% 55%)" />
+  <rect x="8" y="22" width="4" height="0.5" fill="hsl(112.5 90% 55%)" />
+  <rect x="8" y="21.5" width="4" height="0.5" fill="hsl(135 90% 55%)" />
+  <rect x="8" y="21" width="4" height="0.5" fill="hsl(157.5 90% 55%)" />
+  <rect x="8" y="20.5" width="4" height="0.5" fill="hsl(180 90% 55%)" />
+  <rect x="8" y="20" width="4" height="0.5" fill="hsl(202.5 90% 55%)" />
+  <rect x="8" y="19.5" width="4" height="0.5" fill="hsl(225 90% 55%)" />
+  <rect x="8" y="19" width="4" height="0.5" fill="hsl(247.5 90% 55%)" />
+  <rect x="8" y="18.5" width="4" height="0.5" fill="hsl(270 90% 55%)" />
+  <rect x="8" y="18" width="4" height="0.5" fill="hsl(292.5 90% 55%)" />
+  <rect x="8" y="17.5" width="4" height="0.5" fill="hsl(315 90% 55%)" />
+  <rect x="8" y="17" width="4" height="0.5" fill="hsl(337.5 90% 55%)" />
+  <line x1="7" y1="25" x2="13" y2="25" stroke="black" stroke-width="0.3" />
+  <text x="14" y="18" font-family="sans-serif" font-size="2">8 mm colour scale</text>
+  <text x="14" y="21" font-family="sans-serif" font-size="2">0.5 mm per band</text>
+  <text x="14" y="24" font-family="sans-serif" font-size="2">tip = bottom edge</text>
+  <line x1="45" y1="10" x2="65" y2="10" stroke="black" stroke-width="1" />
+  <line x1="45" y1="8" x2="45" y2="12" stroke="black" stroke-width="0.3" />
+  <line x1="65" y1="8" x2="65" y2="12" stroke="black" stroke-width="0.3" />
+  <text x="49" y="15" font-family="sans-serif" font-size="2.5">20 mm check</text>
+</svg>

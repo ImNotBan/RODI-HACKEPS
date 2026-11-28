@@ -1,11 +1,12 @@
 # Contracte de l'API
 
-Aquest document és la font canònica del contracte HTTP entre el frontend React, el backend FastAPI i els algoritmes de visió. L'API actual ja és executable i retorna dades sintètiques; els algoritmes reals substituiran els mocks sense canviar les rutes ni la forma principal de les respostes.
+Aquest document és la font canònica del contracte HTTP entre el frontend React, el backend FastAPI i els algoritmes de visió. L'API combina dades sintètiques amb una baseline experimental de profunditat, sense canviar les rutes ni la forma principal de les respostes.
 
 ## Estat del contracte
 
 - **Implementat per a l'MVP:** les cinc rutes de l'apartat [Resum d'endpoints](#resum-dendpoints).
-- **Simulat actualment:** valors de flanc, profunditat, danys, confiança i informe.
+- **Experimental:** la profunditat es calcula amb la sonda de colors a partir de tres fotografies ordenades.
+- **Simulat actualment:** valors de flanc, danys i informe.
 - **Desenvolupament:** `GET /api/mock/inspection` continuarà disponible per construir i provar el frontend.
 - **No definit:** no hi ha cap contracte HTTP per iniciar una inspecció, desar correccions manuals o generar un informe.
 - **Canvi coordinat:** qualsevol canvi incompatible requereix acord entre els responsables de frontend i backend.
@@ -141,7 +142,7 @@ Entrada `multipart/form-data`:
 
 | Camp | Tipus | Restricció |
 | --- | --- | --- |
-| `files` | llista de fitxers | Entre una i tres imatges. Repetir el camp per cada imatge. |
+| `files` | llista de fitxers | Exactament tres imatges en ordre `inner`, `center`, `outer`. Repetir el camp per cada imatge. |
 
 Exemple:
 
@@ -152,17 +153,38 @@ curl -X POST http://127.0.0.1:8000/api/analyze/tread \
   -F "files=@outer.jpg"
 ```
 
+Exemple des del frontend React/Vite:
+
+```typescript
+const formData = new FormData();
+formData.append("files", innerPhoto);
+formData.append("files", centerPhoto);
+formData.append("files", outerPhoto);
+
+const response = await fetch(
+  `${import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000"}/api/analyze/tread`,
+  { method: "POST", body: formData },
+);
+const payload = await response.json();
+
+if (!response.ok) {
+  throw new Error(payload.detail?.message ?? "Tread analysis failed");
+}
+```
+
+No s'ha d'establir manualment `Content-Type`: el navegador afegeix el `boundary` del `multipart/form-data`.
+
 Resposta:
 
 ```json
 {
-  "mock": true,
+  "mock": false,
   "filenames": ["inner.jpg", "center.jpg", "outer.jpg"],
   "result": {
-    "inner_mm": 4.7,
-    "center_mm": 4.8,
-    "outer_mm": 4.6,
-    "minimum_mm": 4.6,
+    "inner_mm": 4.75,
+    "center_mm": 5.25,
+    "outer_mm": 4.25,
+    "minimum_mm": 4.25,
     "status": "ok",
     "confidence": 0.91
   }
@@ -177,7 +199,7 @@ Valors possibles de `status`:
 illegal | replace | plan | ok
 ```
 
-El comportament exacte a `4,0 mm` continua pendent de confirmació. Els mocks eviten aquest valor de frontera.
+La classificació global es calcula amb la profunditat mínima de les tres zones. El comportament exacte a `4,0 mm` continua pendent de confirmació; si es produeix aquesta frontera, l'API retorna `409 TREAD_CLASSIFICATION_PENDING` en lloc d'inventar una categoria.
 
 ## Anàlisi de danys
 
@@ -237,7 +259,29 @@ Nombre incorrecte d'imatges del dibuix (`422`):
 {
   "detail": {
     "code": "INVALID_IMAGE_COUNT",
-    "message": "Upload between one and three tread images."
+    "message": "Upload exactly three tread images in inner, center, outer order."
+  }
+}
+```
+
+Sonda no detectada (`422`):
+
+```json
+{
+  "detail": {
+    "code": "TREAD_ANALYSIS_FAILED",
+    "message": "No readable calibrated probe found; capture a tighter, well-lit image."
+  }
+}
+```
+
+Fitxer declarat com a imatge però no descodificable (`422`):
+
+```json
+{
+  "detail": {
+    "code": "INVALID_TREAD_IMAGE",
+    "message": "image_bytes are not a supported image"
   }
 }
 ```

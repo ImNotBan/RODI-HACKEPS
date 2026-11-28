@@ -6,7 +6,7 @@ Projecte de l'equip per al repte de **Rodi Motor Services** a la **HackEPS 2026*
 
 ## Estat actual
 
-El repositori és en fase d'**implementació de l'MVP**. L'arquitectura mínima aprovada és un frontend React + TypeScript i un backend Python amb FastAPI. Els endpoints simulats permeten construir el flux visual abans que els algoritmes reals estiguin disponibles.
+El repositori és en fase d'**implementació de l'MVP**. L'arquitectura mínima aprovada és un frontend React + TypeScript i un backend Python amb FastAPI. Els endpoints simulats permeten construir el flux visual; l'anàlisi de profunditat ja utilitza una baseline experimental amb sonda de colors.
 
 L'entorn de treball compartit és **Windows 11 amb WSL i Git**.
 
@@ -33,6 +33,7 @@ Cada tipus d'informació té un únic propietari:
 - [docs/challenge.md](docs/challenge.md): briefing, puntuació, recursos, restriccions i lliurables.
 - [docs/requirements.md](docs/requirements.md): requisits traçables, criteris de verificació, inferències i preguntes pendents.
 - [docs/api.md](docs/api.md): contracte estable entre el frontend, FastAPI i els algoritmes.
+- [docs/tread-depth-experiment.md](docs/tread-depth-experiment.md): baseline experimental, protocol físic i avaluació de profunditat.
 - [docs/collaboration.md](docs/collaboration.md): metodologia lleugera per a les quatre persones i els seus agents.
 - [docs/ecc-onboarding.md](docs/ecc-onboarding.md): procediment perquè Codex o Claude instal·lin i verifiquin ECC a l'entorn d'un membre de l'equip.
 
@@ -57,7 +58,7 @@ Executar les proves:
 ```bash
 cd backend
 source .venv/bin/activate
-pytest
+python -m pytest
 ```
 
 Endpoints disponibles:
@@ -68,7 +69,7 @@ Endpoints disponibles:
 - `POST /api/analyze/tread`
 - `POST /api/analyze/damages`
 
-El contracte complet és a [docs/api.md](docs/api.md). Les respostes actuals inclouen `mock: true`; quan s'integrin els algoritmes es mantindran els endpoints i els camps documentats, substituint només els valors simulats.
+El contracte complet és a [docs/api.md](docs/api.md). Flanc i danys encara retornen `mock: true`; la profunditat retorna `mock: false` quan pot llegir les tres captures de la sonda. Es mantenen els mateixos endpoints i camps documentats.
 
 ## Restriccions importants
 
