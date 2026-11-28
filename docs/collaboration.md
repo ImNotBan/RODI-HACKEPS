@@ -114,33 +114,19 @@ La ubicació dels resultats es decidirà a la fase tècnica. No es crea ara un d
 
 ECC `2.2.3` està instal·lat i habilitat al projecte com a plugin de Claude Code. La font oficial és [affaan-m/ECC](https://github.com/affaan-m/ECC).
 
-### Aplicat en aquesta inicialització
+S'ha d'utilitzar només el component mínim que correspongui a la tasca actual:
 
-| Component | Aplicació real |
+| Necessitat | Component ECC |
 | --- | --- |
-| Agent `doc-updater` | Criteris de font única, rutes verificables i documentació fidel a l'estat real. No s'han creat codemaps perquè no hi ha codi. |
-| Agent `agent-evaluator` | Passada independent final sobre exactitud, completesa, claredat, accionabilitat i concisió. |
-| Skill `docs-governance` | Assignació d'un propietari canònic a cada tipus d'informació i eliminació de duplicacions. |
-| Skill `context-and-decisions` | Separació entre fets, interpretacions pendents i decisions; no s'ha creat un `CONTEXT.md` o ADR buit. |
-| Skill `team-agent-orchestration` | Tasques amb owner, abast, evidència i merge gate; versió reduïda del Kanban. |
-| Skill `git-workflow` | Branques curtes, canvis revisables i regles de seguretat per a treball compartit. |
+| Actualitzar documentació o contractes | `docs-governance`, `context-and-decisions`, `doc-updater` |
+| Coordinar treball en paral·lel | `team-agent-orchestration` |
+| Preparar un canvi revisable o un handoff | `git-workflow` |
+| Implementar o protegir un contracte amb proves | `tdd-guide`, `tdd-workflow` |
+| Revisar una funcionalitat acabada | `code-reviewer` i el revisor de llenguatge corresponent |
+| Integrar serveis externs o dades privades | `security-reviewer` |
+| Validar el flux complet | `e2e-runner`, `verification-loop` |
 
-Els agents de revisió d'aquesta inicialització treballen només en lectura; l'agent principal és l'únic editor dels documents, de manera que no hi ha escriptures solapades.
-
-En aquesta sessió, les definicions i rúbriques dels agents ECC s'han aplicat mitjançant subagents de Codex amb el mateix contracte de lectura. No s'ha invocat un procés natiu de Claude Code perquè l'executable `claude` no estava disponible al `PATH`; aquesta distinció evita afirmar una execució que no s'ha produït.
-
-### Reservat per a fases posteriors
-
-- `search-first` i `docs-lookup`: investigació tècnica basada en fonts primàries.
-- `planner`: pla d'implementació després d'aprovar stack i arquitectura.
-- `architect`: només durant la fase d'arquitectura autoritzada.
-- `tdd-guide` / `tdd-workflow`: implementació guiada per proves.
-- `code-reviewer` i revisors de llenguatge: després d'existir codi i stack.
-- `security-reviewer` / `security-scan`: abans d'integrar serveis externs o gestionar dades privades.
-- `e2e-runner` i `verification-loop`: fluxos integrats i tancament de nivells.
-- `strategic-compact`: transicions entre investigació, planificació i implementació.
-
-No s'han activat MCP nous, rules de llenguatge ni components d'ECC que no tinguin una necessitat concreta.
+No s'han de carregar catàlegs complets, habilitar MCP no relacionats ni crear artefactes de governança sense una necessitat concreta. Si l'entorn de l'agent no pot invocar nativament un component d'ECC, pot aplicar-ne la guia disponible, però ho ha d'indicar al handoff i no ha d'afirmar que ha executat un procés que no s'ha produït. L'estat efímer d'una execució d'ECC no s'ha de conservar en aquest document estable.
 
 ## Cadència recomanada
 
