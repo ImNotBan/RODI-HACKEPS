@@ -425,5 +425,21 @@
     print-color-adjust: exact;
     font-size: 12px;
   }
-  .print-area section, .print-area li { break-inside: avoid; }
+  /* Les seccions llargues (les quatre rodes, els danys) es poden partir entre targetes: si no,
+     salten senceres a la pàgina següent i deixen la primera mig buida. Cap targeta, fila ni
+     bloc curt es parteix, i cada títol queda enganxat al contingut que el segueix. */
+  .print-area li,
+  .print-area tr,
+  .print-area .report-recommendation,
+  .print-area section[aria-label="Vehicle"] { break-inside: avoid; }
+  .print-area h2,
+  .print-area :has(> h2) { break-after: avoid; }
+  /* Graella de rodes partida entre pàgines: els separadors els fa cada targeta, perquè el fons
+     gris del contenidor no ompli el final de la pàgina; cada tros conserva la vora arrodonida. */
+  .print-area .report-tires {
+    background: transparent;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .print-area .report-tires > li { outline: 1px solid var(--report-line); }
 }

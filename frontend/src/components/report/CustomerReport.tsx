@@ -383,7 +383,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
           Pneumàtics
         </SectionTitle>
         {/* Graella com el cotxe vist des de dalt: davant a dalt, esquerra a l'esquerra. Separadors d'1 px. */}
-        <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-[var(--report-line)] bg-[var(--report-line)]">
+        <ul className="report-tires grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-[var(--report-line)] bg-[var(--report-line)]">
           {SPATIAL_ORDER.map((id, i) => (
             <TireCell key={id} id={id} data={tires[id]} index={i} />
           ))}
