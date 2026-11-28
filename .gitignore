@@ -4,6 +4,8 @@
 !.env.example
 *.pem
 *.key
+.cert/
+frontend/public/rodi-local-ca.cer
 credentials*.json
 secrets/
 

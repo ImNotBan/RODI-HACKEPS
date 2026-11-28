@@ -122,7 +122,7 @@ cd frontend
 npm run dev:mobile
 ```
 
-Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la línia `Network`. Cal HTTPS perquè el navegador permeti la càmera: el certificat és autosignat i la primera vegada s'ha d'acceptar l'avís. El backend continua a `127.0.0.1:8000`, perquè el mòbil només parla amb Vite i Vite li passa les crides `/api`. Si el mòbil no hi arriba, permet Node.js al Tallafoc del Windows per a xarxes privades.
+Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la línia `Network`. Cal HTTPS perquè el navegador permeti la càmera. En un iPhone no n'hi ha prou amb acceptar l'avís d'un certificat autosignat: el certificat ha d'incloure la IP emprada i la seva CA local s'ha d'instal·lar i marcar com a fiable a iOS. Els fitxers locals es guarden a `frontend/.cert/`, queden ignorats per Git i no s'han de compartir ni versionar. El backend continua a `127.0.0.1:8000`, perquè el mòbil només parla amb Vite i Vite li passa les crides `/api`. Si el mòbil no hi arriba, permet Node.js al Tallafoc del Windows per a xarxes privades.
 
 ### Branca `stable`
 
