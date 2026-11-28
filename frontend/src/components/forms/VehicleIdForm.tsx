@@ -139,7 +139,6 @@ export function VehicleIdForm({
         <img src={photoUrl} alt="Foto de la matrícula" className="h-24 w-32 object-cover" />
       </ScanOverlay>}
       <div aria-live="polite" className="space-y-1 text-xs text-fg-2">
-        {reading && (reading.ok ? reading.result.mock : reading.mock) && <p>Simulat</p>}
         {reading && !reading.ok && <p role="alert">{reading.message}</p>}
         {values.plate && !isSpanishPlate(values.plate) && <p className="text-change">No encaixa amb el format espanyol actual (4 xifres i 3 lletres sense vocals). Revisa-la; pots continuar.</p>}
       </div>

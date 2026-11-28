@@ -16,12 +16,17 @@ describe('plate capture — FR-09 / CON-02', () => {
     expect(validateVehicle({ plate: ' - ', make: '', model: '' }).ok).toBe(false)
   })
   it('posts the image field and returns an editable normalized reading', async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ plate: '0000-bbb', confidence: 0.65, mock: true })))
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ plate: '1234-bcd', confidence: 0.65, mock: false })))
     vi.stubGlobal('fetch', fetch)
     const image = new File(['synthetic'], 'plate.jpg', { type: 'image/jpeg' })
-    expect(await readPlate(image)).toEqual({ ok: true, result: { plate: '0000BBB', confidence: 0.65, mock: true } })
+    expect(await readPlate(image)).toEqual({ ok: true, result: { plate: '1234BCD', confidence: 0.65, mock: false } })
     expect(fetch.mock.calls[0][0]).toBe('/api/analyze/plate')
     expect(fetch.mock.calls[0][1].body.get('image')).toBe(image)
+  })
+  it('never offers a simulated reading as the plate', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ plate: '0000BBB', confidence: 0.65, mock: true }))))
+    const result = await readPlate(new File(['synthetic'], 'plate.jpg', { type: 'image/jpeg' }))
+    expect(result).toEqual({ ok: false, mock: true, message: expect.stringContaining('a mà') })
   })
   it.each(['network', 'http', 'empty', 'invalid'])('offers manual entry on %s failure', async (failure) => {
     vi.stubGlobal('fetch', failure === 'network' ? vi.fn().mockRejectedValue(new Error('offline')) : vi.fn().mockResolvedValue(
