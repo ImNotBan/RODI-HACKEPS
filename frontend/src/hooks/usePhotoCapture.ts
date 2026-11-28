@@ -1,9 +1,10 @@
 /**
- * Captura d'una foto amb l'input natiu del navegador.
+ * Estat d'una foto i inputs natius del navegador.
  *
- * - Camí principal: <input type="file" accept="image/*" capture="environment">, que obre la càmera
- *   posterior del mòbil. Necessita HTTPS al mòbil (pendent a vite.config.ts).
- * - Alternativa: el mateix input sense `capture`, que obre la galeria o el selector de fitxers
+ * - Càmera nativa: <input type="file" accept="image/*" capture="environment">, que obre l'app de
+ *   càmera del mòbil. Funciona també per HTTP. Amb HTTPS, CapturePage fa servir abans el visor
+ *   amb guia (components/capture/CameraViewfinder) i en passa la foto amb selectFile().
+ * - Galeria: el mateix input sense `capture`, que obre la galeria o el selector de fitxers
  *   (també és el camí a l'ordinador).
  *
  * La foto només viu en aquest estat local: no es persisteix ni es copia a cap store.
@@ -14,6 +15,7 @@
  *   <input {...photo.galleryInputProps} />
  *   <button onClick={photo.openCamera}>Fer foto</button>
  *   <button onClick={photo.openGallery}>Triar de la galeria</button>
+ *   photo.selectFile(file)   // foto feta amb el visor de l'app
  *   {photo.previewUrl && <img src={photo.previewUrl} alt="" />}
  */
 
@@ -44,6 +46,8 @@ export interface PhotoCapture {
   error: string | null
   openCamera: () => void
   openGallery: () => void
+  /** Accepta una foto obtinguda d'una altra manera (p. ex. el visor amb guia). */
+  selectFile: (file: File) => void
   clear: () => void
   cameraInputProps: HiddenFileInputProps
   galleryInputProps: HiddenFileInputProps
@@ -74,11 +78,7 @@ export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): Phot
     return () => URL.revokeObjectURL(url)
   }, [file])
 
-  const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const selected = event.target.files?.[0] ?? null
-    // Es buida el valor perquè tornar a triar la mateixa foto també dispari onChange.
-    event.target.value = ''
-    if (!selected) return // l'usuari ha cancel·lat: es conserva la foto anterior
+  const selectFile = useCallback((selected: File) => {
     if (!selected.type.startsWith('image/')) {
       setError(NOT_AN_IMAGE)
       return
@@ -87,6 +87,17 @@ export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): Phot
     setFile(selected)
     onSelectRef.current?.(selected)
   }, [])
+
+  const handleChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const selected = event.target.files?.[0] ?? null
+      // Es buida el valor perquè tornar a triar la mateixa foto també dispari onChange.
+      event.target.value = ''
+      if (!selected) return // l'usuari ha cancel·lat: es conserva la foto anterior
+      selectFile(selected)
+    },
+    [selectFile],
+  )
 
   const openCamera = useCallback(() => cameraRef.current?.click(), [])
   const openGallery = useCallback(() => galleryRef.current?.click(), [])
@@ -101,6 +112,7 @@ export function usePhotoCapture({ onSelect }: UsePhotoCaptureOptions = {}): Phot
     error,
     openCamera,
     openGallery,
+    selectFile,
     clear,
     cameraInputProps: {
       ref: cameraRef,
