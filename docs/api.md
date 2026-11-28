@@ -4,9 +4,10 @@ Aquest document és la font canònica del contracte HTTP entre el frontend React
 
 ## Estat del contracte
 
-- **Estable per a l'MVP:** rutes, noms dels camps i tipus principals.
+- **Implementat per a l'MVP:** les cinc rutes de l'apartat [Resum d'endpoints](#resum-dendpoints).
 - **Simulat actualment:** valors de flanc, profunditat, danys, confiança i informe.
 - **Desenvolupament:** `GET /api/mock/inspection` continuarà disponible per construir i provar el frontend.
+- **No definit:** no hi ha cap contracte HTTP per iniciar una inspecció, desar correccions manuals o generar un informe.
 - **Canvi coordinat:** qualsevol canvi incompatible requereix acord entre els responsables de frontend i backend.
 
 Fonts executables del contracte:
@@ -28,6 +29,7 @@ http://127.0.0.1:8000
 - Les imatges i vídeos s'envien com a `multipart/form-data`.
 - `mock: true` significa que el resultat és sintètic i no prové d'un algoritme real.
 - Quan un algoritme real substitueixi el mock, retornarà `mock: false` mantenint el mateix objecte `result`.
+- Els exemples mostren noms de fitxer habituals, però Starlette permet que `UploadFile.filename` sigui nul. Per tant, `filename` té tipus `string | null` i cada element de `filenames` té tipus `string | null`.
 
 ## Resum d'endpoints
 
@@ -66,6 +68,8 @@ tires[]
 damages[]
 report
 ```
+
+És una fixture sintètica de desenvolupament: no crea ni persisteix una inspecció i el bloc `report` no prové d'un endpoint de generació d'informes.
 
 El bloc del vehicle inclou:
 
@@ -127,6 +131,8 @@ Resposta:
 }
 ```
 
+`filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer.
+
 ## Anàlisi de profunditat
 
 ### `POST /api/analyze/tread`
@@ -162,6 +168,8 @@ Resposta:
   }
 }
 ```
+
+`filenames` té tipus `Array<string | null>`. Cada posició correspon al fitxer rebut en la mateixa posició.
 
 Valors possibles de `status`:
 
@@ -208,6 +216,8 @@ Resposta:
 }
 ```
 
+`filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer.
+
 ## Errors
 
 Tipus de fitxer no admès (`415`):
@@ -249,6 +259,16 @@ Regles d'integració:
 3. Marcar el resultat real amb `mock: false`.
 4. Mantenir els errors HTTP documentats.
 5. Afegir o actualitzar proves abans d'integrar.
+
+## Operacions sense contracte HTTP
+
+L'API actual no defineix endpoints per:
+
+- iniciar o crear una inspecció;
+- desar correccions manuals;
+- generar o regenerar l'informe.
+
+El frontend no ha d'inventar aquestes rutes. Mentre no es resolgui `Q-17`, una correcció aplicada només a l'estat del frontend no es pot considerar desada al backend. Qualsevol persistència o nou endpoint necessita una decisió coordinada i una actualització prèvia d'aquest contracte. Les decisions pendents es registren a [requirements.md](requirements.md#decisions-internes-pendents-del-contracte).
 
 ## Fora de l'abast actual
 

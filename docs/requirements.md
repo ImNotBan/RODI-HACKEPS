@@ -7,6 +7,7 @@ Aquest document converteix el briefing de [challenge.md](challenge.md) en elemen
 - **Explícit:** afirmat al briefing facilitat per l'equip.
 - **Inferència:** interpretació útil però no confirmada; no és vinculant.
 - **Pendent:** necessita una resposta de RODI, dels organitzadors o de l'equip.
+- **Contracte intern MVP:** decisió executable de l'equip; no confirma què exigirà l'avaluació.
 - **Evidència:** observació o artefacte que permetrà verificar el requisit; no implica que ja existeixi.
 
 ## Requisits funcionals explícits
@@ -37,6 +38,18 @@ L'exemple exigeix interpretar, com a mínim, els conceptes següents quan siguin
 - antiguitat del pneumàtic.
 
 Quins camps són obligatoris en tots els casos i quines variants s'avaluaran és una qüestió pendent.
+
+### Contracte intern provisional del flanc
+
+Mentre `Q-07` continuï pendent, el model executable `SidewallResult` exigeix aquests camps a totes les respostes de l'API:
+
+- `width_mm`, `aspect_ratio`, `construction` i `rim_inches`;
+- `load_index` i `load_kg`;
+- `speed_index` i `speed_kmh`;
+- `dot_week` i `dot_year`;
+- `confidence`.
+
+Aquesta obligatorietat és una decisió interna de l'MVP, no un requisit confirmat pels organitzadors. `confidence` és metadada de l'algoritme, no informació llegida del flanc. L'antiguitat no té ara un camp propi al contracte i s'ha de derivar de `dot_week` i `dot_year`; afegir-la com a camp requeriria un canvi coordinat del contracte.
 
 ## Requisits d'experiència i qualitat explícits
 
@@ -133,6 +146,11 @@ No s'ha d'assignar una expectativa definitiva a `4,00 mm` fins que RODI resolgui
 - `Q-14`: Com es normalitzen els 1.200 punts dels nivells dins del 60% de la nota final?
 - `Q-15`: Com s'atorga la puntuació parcial fora dels llindars publicats del nivell 3?
 - `Q-16`: Quin és el límit, si n'hi ha, per al temps total de processament?
+
+### Decisions internes pendents del contracte
+
+- `Q-17`: Per a l'MVP, les correccions manuals de `FR-09` només viuran a l'estat del frontend o s'han de desar al backend?
+- `Q-18`: El flux de l'MVP necessita endpoints per crear inspeccions i generar informes, o el frontend compondrà el flux i l'informe amb els resultats d'anàlisi existents?
 
 ## Regla d'actualització
 
