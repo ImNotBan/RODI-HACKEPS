@@ -28,7 +28,23 @@ export function parseNumber(raw: string): number | null {
 // --- Vehicle ----------------------------------------------------------------
 
 export type VehicleField = keyof VehicleDraft
-export type VehicleFormValues = Record<VehicleField, string>
+// Edmon: els km són opcionals al formulari (els tests i altres usos poden no passar-los).
+export type VehicleFormValues = Record<Exclude<VehicleField, 'mileage_km'>, string> & { mileage_km?: string }
+
+/** Límit de seguretat provisional (equip), no una regla del repte. */
+const MILEAGE_MAX = 2_000_000
+
+/**
+ * Edmon: quilòmetres escrits al mòbil («123.456», «123 456» o «123456») → enter; buit → undefined.
+ * Retorna NaN si no és un enter dins de rang.
+ */
+export function parseMileage(raw: string | undefined): number | undefined {
+  const text = (raw ?? '').replace(/[\s.]/g, '')
+  if (text === '') return undefined
+  if (!/^\d+$/.test(text)) return Number.NaN
+  const km = Number(text)
+  return km <= MILEAGE_MAX ? km : Number.NaN
+}
 
 /** Normalize manual and photo input; format warnings never block submission. */
 export function normalizePlate(raw: string): string {
@@ -50,8 +66,11 @@ export function validateVehicle(values: VehicleFormValues): ValidationResult<Veh
   if (!plate) errors.plate = 'La matrícula és obligatòria.'
   if (make.length > TEXT_MAX) errors.make = `Màxim ${TEXT_MAX} caràcters.`
   if (model.length > TEXT_MAX) errors.model = `Màxim ${TEXT_MAX} caràcters.`
+  const mileage = parseMileage(values.mileage_km)
+  if (Number.isNaN(mileage)) errors.mileage_km = 'Escriu només xifres, p. ex. 84500.'
 
-  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, value: { plate, make, model } }
+  if (Object.keys(errors).length > 0) return { ok: false, errors }
+  return { ok: true, value: mileage === undefined ? { plate, make, model } : { plate, make, model, mileage_km: mileage } }
 }
 
 // --- Correcció del flanc ------------------------------------------------------

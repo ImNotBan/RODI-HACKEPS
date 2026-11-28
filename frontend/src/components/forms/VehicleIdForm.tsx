@@ -46,6 +46,8 @@ export function VehicleIdForm({
     plate: normalizePlate(defaultValues?.plate ?? ''),
     make: defaultValues?.make ?? '',
     model: defaultValues?.model ?? '',
+    // Edmon: quilòmetres (opcionals)
+    mileage_km: defaultValues?.mileage_km != null ? String(defaultValues.mileage_km) : '',
   })
   const [errors, setErrors] = useState<FieldErrors<VehicleField>>({})
   const fileInput = useRef<HTMLInputElement>(null)
@@ -98,25 +100,34 @@ export function VehicleIdForm({
   }
 
   return (
-    <form id={id} noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form id={id} noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* Edmon: matrícula a tota l'amplada i la càmera al costat, amb la mateixa alçada (52 px) */}
       <div className="flex items-start gap-2">
         <Input
-          label="Matrícula *"
+          label="Matrícula"
           name="plate"
           required
           value={values.plate}
           onChange={(event) => update('plate')(event.target.value)}
           error={errors.plate}
+          inputMode="text"
           autoCapitalize="characters"
+          autoCorrect="off"
           autoComplete="off"
           spellCheck={false}
+          enterKeyHint="next"
           placeholder="0000 XXX"
           mono
           hint={reading?.ok ? `Llegida de la foto · revisa-la${lowConfidence ? ' · Confiança baixa' : ''}` : plateHint}
-          className={`min-w-0 flex-1 [&_input]:min-h-14 [&_input]:text-center [&_input]:text-xl ${lowConfidence ? '[&_input]:!border-change' : ''}`}
+          className={`min-w-0 flex-1 [&_input]:text-xl ${lowConfidence ? '[&_input]:!border-change' : ''}`}
         />
-        <Button onClick={() => fileInput.current?.click()} icon={<Camera className="size-5 shrink-0" aria-hidden />} className="mt-6 min-h-11 min-w-11 max-w-36">
-          Fotografiar matrícula
+        <Button
+          onClick={() => fileInput.current?.click()}
+          icon={<Camera className="size-5 shrink-0" aria-hidden />}
+          aria-label="Fotografiar la matrícula"
+          className="mt-[26px] min-h-[52px] shrink-0 px-3.5"
+        >
+          Foto
         </Button>
         <input ref={fileInput} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Fotografiar matrícula" onChange={(event) => {
           const image = event.target.files?.[0]
@@ -133,21 +144,43 @@ export function VehicleIdForm({
         {values.plate && !isSpanishPlate(values.plate) && <p className="text-change">No encaixa amb el format espanyol actual (4 xifres i 3 lletres sense vocals). Revisa-la; pots continuar.</p>}
       </div>
       <Input
-        label="Marca"
-        name="make"
-        value={values.make}
-        onChange={(event) => update('make')(event.target.value)}
-        error={errors.make}
+        label="Quilòmetres"
+        name="mileage_km"
+        value={values.mileage_km ?? ''}
+        onChange={(event) => update('mileage_km')(event.target.value)}
+        error={errors.mileage_km}
+        inputMode="numeric"
+        pattern="[0-9]*"
         autoComplete="off"
+        enterKeyHint="next"
+        placeholder="Opcional"
+        suffix="km"
+        className="[&_input]:num"
       />
-      <Input
-        label="Model"
-        name="model"
-        value={values.model}
-        onChange={(event) => update('model')(event.target.value)}
-        error={errors.model}
-        autoComplete="off"
-      />
+      <div className="grid grid-cols-2 gap-3">
+        <Input
+          label="Marca"
+          name="make"
+          value={values.make}
+          onChange={(event) => update('make')(event.target.value)}
+          error={errors.make}
+          autoComplete="off"
+          autoCapitalize="words"
+          enterKeyHint="next"
+          placeholder="Opcional"
+        />
+        <Input
+          label="Model"
+          name="model"
+          value={values.model}
+          onChange={(event) => update('model')(event.target.value)}
+          error={errors.model}
+          autoComplete="off"
+          autoCapitalize="words"
+          enterKeyHint="done"
+          placeholder="Opcional"
+        />
+      </div>
       <ErrorSummary count={Object.values(errors).filter(Boolean).length} />
       {!hideSubmit && (
         <Button type="submit" variant="primary" size="lg" block>
