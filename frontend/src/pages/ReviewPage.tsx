@@ -72,6 +72,7 @@ export function ReviewPage() {
   return (
     <AppShell
       route="review"
+      title="Revisió"
       immersive
       primary={
         <Button
