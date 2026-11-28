@@ -10,8 +10,8 @@ const FORM_ID = 'vehicle-form'
 
 /**
  * 2 · Dades del vehicle.
- * - «Començar pneumàtics» valida i desa la matrícula (obligatòria), la marca i el model.
- * - «Ometre» continua sense dades del vehicle: la inspecció no queda bloquejada.
+ * - «Passar als pneumàtics» valida i desa la matrícula (obligatòria), els km, la marca i el model.
+ * - «Continuar sense matrícula» no bloqueja la inspecció.
  * Marca i model són text lliure: el contracte (VehicleResult) els té com a string i no hi ha catàleg.
  */
 export function VehiclePage() {
@@ -39,37 +39,31 @@ export function VehiclePage() {
   return (
     <AppShell
       route="vehicle"
-      title="Nou vehicle"
+      title="Vehicle"
       primary={
         <Button type="submit" form={FORM_ID} variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />}>
-          Començar pneumàtics
+          Passar als pneumàtics
         </Button>
       }
       secondary={
-        <Button variant="ghost" onClick={skip}>
-          Ometre
+        <Button variant="link" onClick={skip}>
+          Continuar sense matrícula
         </Button>
       }
     >
-      <div className="mx-auto flex w-full max-w-lg flex-col gap-8 lg:pt-6">
-        <div className="flex flex-col gap-2">
-          <p className="label-caps">Identificació</p>
-          <h2 className="font-display text-[40px] leading-[0.95] font-semibold">Quin cotxe entra?</h2>
-          <p className="text-[15px] leading-[22px] text-fg-2">
-            La matrícula identifica la inspecció a l'informe. Marca i model són opcionals.
-          </p>
+      <div className="mx-auto flex w-full max-w-lg flex-col gap-6 lg:pt-4">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="font-display text-[32px] leading-9 font-semibold">Quin cotxe entra?</h2>
+          <p className="text-[15px] leading-[22px] text-fg-2">La matrícula identifica l'informe. La resta és opcional.</p>
         </div>
 
-        <div>
-          <VehicleIdForm
-            id={FORM_ID}
-            hideSubmit
-            defaultValues={vehicle}
-            onSubmit={onSubmit}
-            plateHint="Obligatòria per continuar. Si no la tens a mà, fes «Ometre»."
-          />
-        </div>
-
+        <VehicleIdForm
+          id={FORM_ID}
+          hideSubmit
+          defaultValues={vehicle}
+          onSubmit={onSubmit}
+          plateHint="Escriu-la o fes-ne una foto."
+        />
       </div>
     </AppShell>
   )

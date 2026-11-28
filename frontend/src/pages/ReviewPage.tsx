@@ -5,14 +5,12 @@ import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { ScenePanel } from '../components/ui/ScenePanel'
-import { formatMm } from '../components/ui/format'
-import { StatusBadge } from '../components/ui/StatusBadge'
-import { STATUS_COLOR, STATUS_LABEL, type VisualStatus } from '../components/ui/status'
+import { WheelGrid, wheelGridItems } from '../components/results/WheelGrid'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { TireDetailPanel } from '../components/results/TireDetailPanel'
 import { DamageDetailPanel } from '../components/results/DamageDetailPanel'
 import { CorrectionSheet } from '../components/forms/CorrectionSheet'
-import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
+import { type WheelId } from '../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../components/vehicle/capture-order'
 import { useClosePanelOnLeave } from '../hooks/useClosePanelOnLeave'
 import { useReportData } from '../hooks/useReportData'
@@ -28,8 +26,6 @@ import {
 } from '../store/selectors'
 import { useUiStore } from '../store/ui.store'
 import { useTheme } from '../hooks/useTheme'
-
-const SEMAPHORE: VisualStatus[] = ['correcte', 'planificar', 'canviar', 'critic']
 
 /**
  * 6 · Revisió global. Resum visual: cotxe amb el color de cada roda i comptadors.
@@ -65,10 +61,6 @@ export function ReviewPage() {
   // La matrícula no bloqueja: la pantalla del vehicle permet ometre-la.
   const canGenerate = completeness.missingWheels.length === 0 && completeness.damagesAnalyzed && !queue.busy
 
-  const counts = Object.fromEntries(
-    SEMAPHORE.map((status) => [status, WHEEL_IDS.filter((id) => wheels[id] === status).length]),
-  ) as Record<VisualStatus, number>
-
   const goCapture = (id: WheelId) => {
     closePanel()
     navigate(`${ROUTES.capture}?roda=${id}`)
@@ -85,21 +77,22 @@ export function ReviewPage() {
           icon={<FileText className="size-5" aria-hidden />}
           onClick={() => navigate(ROUTES.report)}
           disabled={!canGenerate}
+          loading={queue.busy}
         >
-          {queue.busy ? 'Esperant les anàlisis…' : 'Generar informe'}
+          {queue.busy ? 'Esperant les anàlisis…' : "Generar l'informe"}
         </Button>
       }
       secondary={
         !canGenerate && !queue.busy ? (
-          <Button variant="ghost" onClick={() => navigate(ROUTES.report)}>
-            Generar informe incomplet
+          <Button variant="link" onClick={() => navigate(ROUTES.report)}>
+            Generar l'informe igualment
           </Button>
         ) : undefined
       }
     >
       {/* Escena principal: el cotxe amb el color de cada roda i els danys numerats */}
       <div className="scene-bg absolute inset-0" />
-      <div className="absolute inset-x-0 top-0 bottom-[36%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
+      <div className="absolute inset-x-0 top-0 bottom-[290px] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
         <VehicleViewer
           key={theme} // en canviar de tema, el 3D torna a llegir els colors (styles/theme-light.css)
           wheels={wheels}
@@ -117,100 +110,43 @@ export function ReviewPage() {
       <ScenePanel
         label="Resum de la revisió"
         summary={
-          <div>
-            <p className="label-caps">Pneumàtics</p>
-            {/* Instruments: quantes rodes hi ha a cada estat del semàfor */}
-            <dl className="mt-3 grid grid-cols-4 gap-2">
-              {SEMAPHORE.map((s) => (
-                <div key={s} className="flex min-w-0 flex-col-reverse items-start gap-2">
-                  <dt className="w-full min-w-0">
-                    <span
-                      aria-hidden
-                      className="mb-2 block h-[2px] w-full rounded-full"
-                      style={{ background: counts[s] > 0 ? STATUS_COLOR[s] : 'var(--color-line-2)' }}
-                    />
-                    <span className="block truncate text-[11px] font-semibold text-fg-2">{STATUS_LABEL[s]}</span>
-                  </dt>
-                  <dd className={`num text-[44px] leading-none font-medium tracking-[-0.04em] ${counts[s] > 0 ? 'text-fg' : 'text-muted'}`}>
-                    {counts[s]}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/70 pt-3">
-              <p className="text-sm text-fg-2">
+          <div className="flex flex-col gap-3">
+            {missing.length > 0 && (
+              <div role="status" className="flex items-start gap-2 text-[13px] leading-5 text-fg-2">
+                <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <p>
+                  <span className="font-semibold text-fg">Abans de l'informe: </span>
+                  {missing.join(' · ')}
+                </p>
+              </div>
+            )}
+            <WheelGrid items={wheelGridItems(views, wheels)} selected={wheel} onSelect={selectWheel} />
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <p className="text-[15px] font-semibold">
                 Danys a la carrosseria
-                <span className="block text-xs text-muted">
+                <span className="block text-xs font-normal text-muted">
                   {damages.analyzed
                     ? `${workshop.damages.confirmedIds.length} confirmats${
                         workshop.damages.discardedCount ? ` · ${workshop.damages.discardedCount} descartats` : ''
-                      }`
+                      } · toca un número per revisar-lo`
                     : "Encara no s'ha analitzat la volta"}
                 </span>
               </p>
-              <p className={`num text-[32px] leading-none font-medium ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
+              <p className={`num text-[28px] leading-none ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
                 {damages.analyzed ? damages.items.length : '—'}
               </p>
             </div>
+            {(workshop.usesMockData || workshop.hasManualData) && (
+              <p className="-mt-1 flex items-center gap-1.5 text-xs text-muted">
+                {workshop.hasManualData && <Pencil className="size-3.5" aria-hidden />}
+                {[workshop.usesMockData && 'Inclou resultats simulats', workshop.hasManualData && 'dades introduïdes a mà']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
           </div>
         }
-      >
-        {missing.length > 0 && (
-          <div className="rounded-xl border border-line-2 bg-black/20 px-3.5 py-3">
-            <p className="flex items-center gap-2 text-sm font-semibold text-fg">
-              <CircleAlert className="size-4 shrink-0 text-fg-2" aria-hidden />
-              Abans de l'informe
-            </p>
-            <ul className="mt-1.5 flex flex-col gap-1 pl-6 text-sm text-fg-2">
-              {missing.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <div>
-          <p className="label-caps mb-2">Rodes</p>
-          <ul className="flex flex-col" aria-label="Rodes">
-            {CAPTURE_ORDER.map((id) => (
-              <li key={id} className="border-line/70 not-first:border-t">
-                <button
-                  type="button"
-                  onClick={() => selectWheel(id)}
-                  aria-pressed={wheel === id}
-                  className="relative flex min-h-14 w-full items-center gap-3 rounded-lg px-1 text-left transition-colors duration-200 hover:bg-white/[0.03]"
-                >
-                  <span
-                    className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold transition-colors duration-200 ${
-                      wheel === id ? 'border-rodi bg-rodi text-rodi-ink' : 'border-line-2 text-fg'
-                    }`}
-                  >
-                    {id}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{WHEEL_POSITIONS[id].label}</span>
-                  {views[id].tire.tread.source === 'manual' || views[id].tire.sidewall.source === 'manual' ? (
-                    <Pencil className="size-3.5 text-fg-2" aria-label="Amb dades introduïdes a mà" />
-                  ) : null}
-                  <span className="num w-12 text-right text-sm text-fg">
-                    {formatMm(views[id].tire.tread.minimum_mm)}
-                    <span className="ml-0.5 text-[10px] text-muted">mm</span>
-                  </span>
-                  <StatusBadge status={wheels[id]} size="sm" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {(workshop.usesMockData || workshop.hasManualData) && (
-          <p className="text-xs text-muted">
-            {[workshop.usesMockData && 'Inclou resultats simulats', workshop.hasManualData && 'inclou dades introduïdes a mà']
-              .filter(Boolean)
-              .join(' · ')}
-            .
-          </p>
-        )}
-      </ScenePanel>
+      />
 
       <TireDetailPanel
         open={wheel !== null}

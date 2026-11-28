@@ -79,8 +79,11 @@ export function CameraRig({ focus, reducedMotion }: CameraRigProps) {
       const side = Math.sign(fx) || 1
       const front = Math.sign(fz) || 1
       const wheelDir = new Vector3(side * 1.4, 0.75, front * 1).normalize()
-      pos = new Vector3(fx, fy, fz).addScaledVector(wheelDir, Math.max(2.6, fitDistance(camera, aspect) * 0.5))
-      target = new Vector3(fx * 0.5, 0.35, fz * 0.7)
+      // En vertical, el full del detall tapa la meitat inferior: la càmera mira per sota de la roda
+      // perquè quedi al terç superior del visor, i s'allunya prou per veure-hi el pas de roda.
+      const portrait = aspect < 1
+      pos = new Vector3(fx, fy, fz).addScaledVector(wheelDir, portrait ? 3.8 : Math.max(2.6, fitDistance(camera, aspect) * 0.5))
+      target = new Vector3(fx * 0.6, portrait ? -0.45 : 0.35, fz * 0.75)
     }
     tween.current = {
       pos,
