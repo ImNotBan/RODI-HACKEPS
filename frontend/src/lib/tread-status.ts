@@ -86,7 +86,7 @@ const MM_FORMAT = new Intl.NumberFormat('ca', { minimumFractionDigits: 1, maximu
 
 /**
  * Profunditat en mm amb coma decimal: 4.6 → «4,6», 4.25 → «4,25».
- * Dos decimals com a màxim perquè la sonda experimental mesura en passos de 0,5 mm centrats
- * (x,25 / x,75): arrodonir a un decimal en canviaria el valor.
+ * Dos decimals com a màxim perquè l'algoritme calibrat amb la moneda pot retornar centèsimes;
+ * arrodonir sempre a un decimal en canviaria el valor mostrat.
  */
 export const formatTreadMm = (value: number): string => MM_FORMAT.format(value)

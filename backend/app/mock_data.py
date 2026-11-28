@@ -4,7 +4,6 @@ from pathlib import Path
 
 from .contracts import InspectionResult
 
-
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "inspection.json"
 
 

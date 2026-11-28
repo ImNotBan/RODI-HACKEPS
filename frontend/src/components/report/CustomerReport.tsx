@@ -62,7 +62,7 @@ export interface ReportDamage {
   /** Número del marcador al visor. */
   number: number
   damage: DamageResult
-  /** Foto d'evidència que guarda el frontend (no és al contracte). */
+  /** URL efímera construïda amb l'evidència JPEG inline del contracte. */
   photoUrl?: string
   /** Etiquetes en català de location i damage_type (lib/vehicle-zones.ts, Q-09). Si no n'hi ha, es mostra el valor del contracte. */
   zoneLabel?: string

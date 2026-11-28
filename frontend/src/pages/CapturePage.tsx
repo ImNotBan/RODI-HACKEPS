@@ -260,7 +260,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
               mode={tab}
               hint={
                 tab === 'dibuix'
-                  ? `Zona ${ZONE_LABEL[zone].toLowerCase()}: sonda fins al fons del solc, càmera de cara i sense zoom`
+                  ? `Zona ${ZONE_LABEL[zone].toLowerCase()}: moneda d'1 € vertical dins del solc, càmera de cara i sense zoom`
                   : undefined
               }
               className="max-h-[52dvh] lg:max-h-none"

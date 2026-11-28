@@ -13,7 +13,7 @@ import { useClosePanelOnLeave } from '../hooks/useClosePanelOnLeave'
 import { useVideoCapture } from '../hooks/useVideoCapture'
 import { useAnalysisQueue } from '../store/analysis-queue.store'
 import { useInspectionStore } from '../store/inspection.store'
-import { errorMessage, useDamagesView, useWheelViews, wheelStatuses } from '../store/selectors'
+import { damageEvidenceUrl, errorMessage, useDamagesView, useWheelViews, wheelStatuses } from '../store/selectors'
 import { useUiStore } from '../store/ui.store'
 
 const HOW_TO = [
@@ -289,6 +289,8 @@ export function ExteriorPage() {
         zone={current?.zoneLabel}
         category={current ? `${current.typeLabel} · ${current.severityLabel}` : undefined}
         origin={current?.origin}
+        evidenceUrl={current ? damageEvidenceUrl(current.damage) : undefined}
+        evidenceTimestampSeconds={current?.damage.evidence?.timestamp_seconds}
         actions={
           current && (
             <div className="flex gap-2 [&>*]:flex-1">

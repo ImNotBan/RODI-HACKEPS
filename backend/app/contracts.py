@@ -1,7 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
-
+from pydantic import BaseModel, Field, model_validator
 
 TirePosition = Literal[
     "front_left",
@@ -27,10 +26,10 @@ class SidewallResult(BaseModel):
 
 
 class TreadResult(BaseModel):
-    inner_mm: float
-    center_mm: float
-    outer_mm: float
-    minimum_mm: float
+    inner_mm: float = Field(ge=0)
+    center_mm: float = Field(ge=0)
+    outer_mm: float = Field(ge=0)
+    minimum_mm: float = Field(ge=0)
     status: TreadStatus
     confidence: float = Field(ge=0, le=1)
 
@@ -42,6 +41,12 @@ class TireResult(BaseModel):
     recommendation: str
 
 
+class DamageEvidence(BaseModel):
+    timestamp_seconds: float = Field(ge=0)
+    mime_type: Literal["image/jpeg"]
+    image_base64: str = Field(min_length=1)
+
+
 class DamageResult(BaseModel):
     id: str
     damage_type: str
@@ -49,7 +54,16 @@ class DamageResult(BaseModel):
     severity: Literal["low", "medium", "high"]
     description: str
     evidence_available: bool
+    evidence: DamageEvidence | None = None
     confidence: float = Field(ge=0, le=1)
+
+    @model_validator(mode="after")
+    def evidence_flag_matches_payload(self) -> "DamageResult":
+        if self.evidence_available != (self.evidence is not None):
+            raise ValueError(
+                "evidence_available must match whether evidence is present"
+            )
+        return self
 
 
 class ReportResult(BaseModel):
@@ -78,4 +92,28 @@ class InspectionResult(BaseModel):
     inspection: InspectionMetadata
     tires: list[TireResult]
     damages: list[DamageResult]
+    report: ReportResult
+
+
+class HealthResponse(BaseModel):
+    status: Literal["ok"]
+    mock: bool
+
+
+class SidewallAnalysisResponse(BaseModel):
+    mock: bool
+    filename: str | None
+    result: SidewallResult
+
+
+class TreadAnalysisResponse(BaseModel):
+    mock: bool
+    filenames: list[str | None] = Field(min_length=3, max_length=3)
+    result: TreadResult
+
+
+class DamagesAnalysisResponse(BaseModel):
+    mock: bool
+    filename: str | None
+    result: list[DamageResult]
     report: ReportResult
