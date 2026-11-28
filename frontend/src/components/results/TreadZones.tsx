@@ -26,7 +26,11 @@ interface TreadZonesProps {
 
 /** Mesures del contracte → mm per zona. No calcula cap estat: només col·loca els valors. */
 export function treadZonesMm(tread?: TreadResult): Record<TreadZoneId, number | undefined> {
-  return { interior: tread?.inner_mm, centre: tread?.center_mm, exterior: tread?.outer_mm }
+  return {
+    interior: tread?.inner_mm ?? undefined,
+    centre: tread?.center_mm ?? undefined,
+    exterior: tread?.outer_mm ?? undefined,
+  }
 }
 
 export const TREAD_ZONES: readonly { id: TreadZoneId; label: string }[] = [

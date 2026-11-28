@@ -65,7 +65,14 @@ export interface TreadReport {
   source: BlockSource
   aiConfidence: number | null
   mock: boolean
+  /** Zones que l'anàlisi no ha pogut llegir i encara no tenen valor, amb el motiu de l'API. */
+  failedZones: Partial<Record<TreadApiZone, string>>
 }
+
+/** Nom de la zona a l'API (failed_zones). */
+export type TreadApiZone = 'inner' | 'center' | 'outer'
+
+const API_ZONE: Record<TreadZone, TreadApiZone> = { inner_mm: 'inner', center_mm: 'center', outer_mm: 'outer' }
 
 export interface TireReport {
   wheel: WheelId
@@ -219,6 +226,13 @@ export function buildTreadReport(
     }
   }
 
+  const failedZones: TreadReport['failedZones'] = {}
+  for (const zone of TREAD_ZONES) {
+    const reason = ai?.result.failed_zones?.[API_ZONE[zone]]
+    // Un cop la zona té valor (repetida o entrada a mà), el motiu ja no compta.
+    if (reason && zones[zone].value === null) failedZones[API_ZONE[zone]] = reason
+  }
+
   return {
     zones,
     minimum_mm,
@@ -227,6 +241,7 @@ export function buildTreadReport(
     source,
     aiConfidence: usesAi && ai ? ai.result.confidence : null,
     mock: usesAi && Boolean(ai?.mock),
+    failedZones,
   }
 }
 

@@ -46,13 +46,17 @@ export interface SidewallResult {
 
 /** contracts.py · TreadResult */
 export interface TreadResult {
-  inner_mm: number
-  center_mm: number
-  outer_mm: number
+  /** null quan la zona no s'ha pogut llegir; failed_zones en diu el motiu. */
+  inner_mm: number | null
+  center_mm: number | null
+  outer_mm: number | null
+  /** Mínim i estat de les zones mesurades. */
   minimum_mm: number
   status: TreadStatus
   /** 0 ≤ confidence ≤ 1 */
   confidence: number
+  /** Zona (inner, center, outer) → motiu, per a les zones que no s'han pogut llegir. */
+  failed_zones?: Partial<Record<'inner' | 'center' | 'outer', string>>
 }
 
 /** contracts.py · TireResult */

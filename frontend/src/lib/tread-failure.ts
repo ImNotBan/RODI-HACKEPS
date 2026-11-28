@@ -50,6 +50,18 @@ interface TreadError {
   detail?: Readonly<Record<string, unknown>> | null
 }
 
+/**
+ * Indicació per a cada zona d'un mapa zona → motiu, en ordre interior, centre, exterior.
+ * Serveix per a detail.zones (cap zona llegida) i per a failed_zones (resultat parcial).
+ */
+export function zoneFailures(byZone: Readonly<Record<string, unknown>> | null | undefined): TreadFailure[] {
+  if (!byZone) return []
+  return TREAD_ZONES.filter((zone) => typeof byZone[zone] === 'string').map((zone) => ({
+    zone,
+    advice: adviceFor(byZone[zone] as string),
+  }))
+}
+
 /** Motiu de l'error del dibuix, o null si l'error no és de l'anàlisi del dibuix. */
 export function treadFailure(error: TreadError | null | undefined): TreadFailure | null {
   return treadFailures(error)[0] ?? null
@@ -63,11 +75,7 @@ export function treadFailures(error: TreadError | null | undefined): TreadFailur
   if (!error || !TREAD_FAILURE_CODES.has(error.code)) return []
   const zones = error.detail?.zones
   if (typeof zones === 'object' && zones !== null) {
-    const byZone = zones as Record<string, unknown>
-    const failures = TREAD_ZONES.filter((zone) => typeof byZone[zone] === 'string').map((zone) => ({
-      zone,
-      advice: adviceFor(byZone[zone] as string),
-    }))
+    const failures = zoneFailures(zones as Record<string, unknown>)
     if (failures.length > 0) return failures
   }
   const match = ZONE_PREFIX.exec(error.message)

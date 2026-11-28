@@ -47,6 +47,7 @@ def test_mock_inspection_contains_complete_visual_contract() -> None:
         "minimum_mm": 4.6,
         "status": "ok",
         "confidence": 0.91,
+        "failed_zones": {},
     }
     assert len(payload["damages"]) == 2
     assert payload["damages"][0]["evidence_available"] is False
@@ -210,9 +211,31 @@ def test_tread_reports_when_coin_is_not_detected() -> None:
         ],
     )
 
+    # The readable zones are returned; the unreadable one is null with its reason.
+    assert response.status_code == 200
+    result = response.json()["result"]
+    assert result["center_mm"] is None
+    assert result["inner_mm"] == pytest.approx(4.5, abs=0.6)
+    assert result["outer_mm"] == pytest.approx(2.5, abs=0.6)
+    assert result["minimum_mm"] == pytest.approx(result["outer_mm"])
+    assert list(result["failed_zones"]) == ["center"]
+
+
+def test_tread_fails_only_when_no_zone_can_be_read() -> None:
+    response = client.post("/api/analyze/tread", files=_blank_tread_upload())
+
     assert response.status_code == 422
-    assert response.json()["detail"]["code"] == "TREAD_ANALYSIS_FAILED"
-    assert "center" in response.json()["detail"]["message"]
+    detail = response.json()["detail"]
+    assert detail["code"] == "TREAD_ANALYSIS_FAILED"
+    assert sorted(detail["zones"]) == ["center", "inner", "outer"]
+    assert detail["message"].startswith("inner: ")
+
+
+def _blank_tread_upload() -> list:
+    blank_image = np.zeros((256, 80, 3), dtype=np.uint8)
+    encoded, buffer = cv2.imencode(".png", blank_image)
+    assert encoded
+    return [("files", (f"{zone}.png", buffer.tobytes(), "image/png")) for zone in ("inner", "center", "outer")]
 
 
 def test_damage_analysis_accepts_video() -> None:
@@ -240,7 +263,7 @@ def _failing_tread_upload() -> list:
 def test_tread_debug_saves_failed_uploads_only_when_enabled(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("TREAD_DEBUG_DIR", str(tmp_path))
 
-    response = client.post("/api/analyze/tread", files=_failing_tread_upload())
+    response = client.post("/api/analyze/tread", files=_blank_tread_upload())
 
     assert response.status_code == 422
     [saved] = list(tmp_path.iterdir())
@@ -250,7 +273,7 @@ def test_tread_debug_saves_failed_uploads_only_when_enabled(tmp_path, monkeypatc
         "outer.png",
         "reason.txt",
     ]
-    assert (saved / "reason.txt").read_text(encoding="utf-8").startswith("center:")
+    assert (saved / "reason.txt").read_text(encoding="utf-8").startswith("inner:")
 
 
 def test_tread_debug_stores_nothing_by_default(tmp_path, monkeypatch) -> None:
@@ -259,11 +282,11 @@ def test_tread_debug_stores_nothing_by_default(tmp_path, monkeypatch) -> None:
 
     response = client.post("/api/analyze/tread", files=_failing_tread_upload())
 
-    assert response.status_code == 422
+    assert response.status_code == 200
     assert list(tmp_path.iterdir()) == []
 
 
-def test_tread_error_lists_each_failing_zone() -> None:
+def test_tread_partial_result_lists_each_unreadable_zone() -> None:
     blank_image = np.zeros((256, 80, 3), dtype=np.uint8)
     encoded, buffer = cv2.imencode(".png", blank_image)
     assert encoded
@@ -277,11 +300,12 @@ def test_tread_error_lists_each_failing_zone() -> None:
         ],
     )
 
-    assert response.status_code == 422
-    detail = response.json()["detail"]
-    assert detail["code"] == "TREAD_ANALYSIS_FAILED"
-    assert sorted(detail["zones"]) == ["inner", "outer"]
-    assert detail["message"].startswith("inner: ")
+    assert response.status_code == 200
+    result = response.json()["result"]
+    assert sorted(result["failed_zones"]) == ["inner", "outer"]
+    assert result["inner_mm"] is None and result["outer_mm"] is None
+    assert result["center_mm"] == pytest.approx(3.5, abs=0.6)
+    assert result["minimum_mm"] == result["center_mm"]
 
 
 def test_tread_debug_also_saves_measured_uploads(tmp_path, monkeypatch) -> None:

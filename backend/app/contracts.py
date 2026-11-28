@@ -26,12 +26,15 @@ class SidewallResult(BaseModel):
 
 
 class TreadResult(BaseModel):
-    inner_mm: float = Field(ge=0)
-    center_mm: float = Field(ge=0)
-    outer_mm: float = Field(ge=0)
+    # null when that zone could not be read; failed_zones then says why.
+    inner_mm: float | None = Field(default=None, ge=0)
+    center_mm: float | None = Field(default=None, ge=0)
+    outer_mm: float | None = Field(default=None, ge=0)
+    # Minimum and status of the zones that were measured.
     minimum_mm: float = Field(ge=0)
     status: TreadStatus
     confidence: float = Field(ge=0, le=1)
+    failed_zones: dict[str, str] = Field(default_factory=dict)
 
 
 class TireResult(BaseModel):

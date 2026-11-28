@@ -423,16 +423,25 @@ def test_measures_large_phone_rolls_by_rotating_the_photo(roll_deg: float) -> No
     assert estimate.rotation_deg != 0.0
 
 
-def test_reports_every_failing_zone_not_only_the_first() -> None:
+def test_returns_the_readable_zones_and_why_the_others_failed() -> None:
+    blank = np.zeros((300, 300, 3), dtype=np.uint8)
+
+    result = measure_tread({"inner": blank, "center": synthetic_coin(depth_mm=3.5), "outer": blank})
+
+    assert result.inner_mm is None and result.outer_mm is None
+    assert result.center_mm == pytest.approx(3.5, abs=0.6)
+    assert result.minimum_mm == result.center_mm
+    assert list(result.failed_zones) == ["inner", "outer"]
+
+
+def test_reports_every_failing_zone_when_none_can_be_read() -> None:
     blank = np.zeros((300, 300, 3), dtype=np.uint8)
 
     with pytest.raises(CoinNotDetectedError) as caught:
-        measure_tread({"inner": blank, "center": synthetic_coin(depth_mm=3.5), "outer": blank})
+        measure_tread({"inner": blank, "center": blank, "outer": blank})
 
-    failures = caught.value.failures
-    assert list(failures) == ["inner", "outer"]
+    assert list(caught.value.failures) == ["inner", "center", "outer"]
     assert str(caught.value).startswith("inner: ")
-    assert "outer: " in str(caught.value)
 
 
 SKIN = (120, 150, 215)

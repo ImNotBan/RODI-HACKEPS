@@ -199,12 +199,15 @@ Resposta:
     "outer_mm": 2.75,
     "minimum_mm": 2.75,
     "status": "replace",
-    "confidence": 0.82
+    "confidence": 0.82,
+    "failed_zones": {}
   }
 }
 ```
 
-`filenames` té tipus `Array<string | null>`. Cada posició correspon al fitxer rebut en ordre interior, centre i exterior. `minimum_mm` és el mínim de les tres mesures; `confidence` és la menor confiança de les tres deteccions.
+`filenames` té tipus `Array<string | null>`. Cada posició correspon al fitxer rebut en ordre interior, centre i exterior. `minimum_mm` és el mínim de les mesures; `confidence` és la menor confiança de les deteccions.
+
+Resultat parcial: si alguna zona es pot llegir però una altra no, la resposta continua sent `200`. La zona no llegida val `null` i `failed_zones` en dona el motiu (`{ "inner": "Tread surface edge is not visible on both sides of the coin." }`). `minimum_mm`, `status` i `confidence` corresponen només a les zones mesurades, de manera que l'estat és, com a mínim, el que indiquen. El frontend mostra les zones mesurades i demana repetir o entrar a mà les que falten; l'estat final no es calcula fins que hi són les tres. Només si no es pot llegir cap zona es retorna l'error `TREAD_ANALYSIS_FAILED`.
 
 Valors possibles de `status`:
 
@@ -291,7 +294,7 @@ Moneda o superfície del dibuix no detectada (`422`):
 }
 ```
 
-Es comproven les tres zones: `detail.zones` conté una entrada per cada zona que no s'ha pogut llegir, amb el motiu, i `detail.message` les uneix amb `; `. El frontend en mostra una indicació per zona perquè només calgui repetir aquelles fotos.
+Aquest error només es retorna quan no es pot llegir cap zona: `detail.zones` conté el motiu de cadascuna i `detail.message` les uneix amb `; `. El frontend en mostra una indicació per zona perquè només calgui repetir aquelles fotos.
 
 Fitxer declarat com a imatge però no descodificable (`422`):
 

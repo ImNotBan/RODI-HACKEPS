@@ -133,3 +133,30 @@ describe('toCustomerReport', () => {
     expect(customer.usesMockData).toBe(true)
   })
 })
+
+describe('buildTreadReport with a partial analysis', () => {
+  const PARTIAL: TreadResult = {
+    inner_mm: null,
+    center_mm: 3.01,
+    outer_mm: 0.43,
+    minimum_mm: 0.43,
+    status: 'illegal',
+    confidence: 0.38,
+    failed_zones: { inner: 'Tread surface edge is not visible on both sides of the coin.' },
+  }
+
+  it('keeps the measured zones and says why the missing one failed', () => {
+    const report = buildTreadReport({ result: PARTIAL, mock: false }, null)
+    expect(report.zones.center_mm).toEqual({ value: 3.01, source: 'ai' })
+    expect(report.zones.inner_mm.value).toBeNull()
+    expect(report.failedZones).toEqual({ inner: PARTIAL.failed_zones?.inner })
+    // Without the three zones there is no final status yet.
+    expect(report.status).toBeNull()
+  })
+
+  it('drops the reason once the zone is entered by hand', () => {
+    const report = buildTreadReport({ result: PARTIAL, mock: false }, { inner_mm: 4.4, center_mm: 3.01, outer_mm: 0.43 })
+    expect(report.failedZones).toEqual({})
+    expect(report.status).not.toBeNull()
+  })
+})

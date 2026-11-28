@@ -16,7 +16,7 @@ import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../components/vehicle/capture-order'
 import { useObjectUrl } from '../hooks/useObjectUrl'
-import { treadFailures } from '../lib/tread-failure'
+import { treadFailures, zoneFailures } from '../lib/tread-failure'
 import { usePhotoCapture } from '../hooks/usePhotoCapture'
 import type { SidewallCorrectionRequiredDetail } from '../services/api-types'
 import {
@@ -154,22 +154,37 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const treadCapturing = !treadComplete && (treadCount > 0 || !view.treadCaptured)
 
   const job = tab === 'flanc' ? view.sidewallJob : view.treadJob
-  const hasData = tab === 'flanc' ? view.tire.sidewall.source !== 'missing' : view.tire.tread.status !== null
+  const treadZoneValues = Object.values(view.tire.tread.zones).filter((zone) => zone.value !== null).length
+  /** Resultat parcial: alguna zona llegida però no totes (la resta, a repetir o a mà). */
+  const treadPartial = view.tire.tread.status === null && treadZoneValues > 0
+  const hasData =
+    tab === 'flanc' ? view.tire.sidewall.source !== 'missing' : view.tire.tread.status !== null || treadPartial
   const sidewallLabel = view.tire.sidewall.source === 'manual' ? 'Introduït a mà' : 'Llegit'
   const badge =
     tab === 'flanc'
       ? analysisBadge(job, hasData, 'correcte', sidewallLabel)
-      : analysisBadge(job, hasData, view.status, undefined, treadCount > 0 ? `${treadCount}/${TREAD_IMAGE_COUNT} fotos` : undefined)
+      : treadPartial
+        ? analysisBadge(job, true, 'pendent', `${treadZoneValues}/${TREAD_IMAGE_COUNT} zones`)
+        : analysisBadge(job, hasData, view.status, undefined, treadCount > 0 ? `${treadCount}/${TREAD_IMAGE_COUNT} fotos` : undefined)
   const blockSource = tab === 'flanc' ? view.tire.sidewall.source : view.tire.tread.source
   // Un cop corregit a mà, l'error de l'anàlisi ja no bloqueja res: no cal mostrar-lo.
   const corrected = blockSource === 'manual' || blockSource === 'mixed'
   const jobError = job?.status === 'error' && !corrected ? job.error : null
   const error = errorMessage(jobError)
   const review = tab === 'flanc' ? correctionRequiredDetail(jobError) : null
-  /** Zona i motiu concret de cada zona que falla en la mesura amb la moneda. */
-  const failures = tab === 'dibuix' ? treadFailures(jobError) : []
-  const failure = failures[0] ?? null
   const analyzing = job?.status === 'pending' || job?.status === 'processing'
+  /**
+   * Zona i motiu concret de cada zona que falla en la mesura amb la moneda: de l'error, si
+   * no s'ha llegit cap zona, o del resultat parcial, si n'hi ha alguna de llegida.
+   */
+  const failures =
+    tab !== 'dibuix' || analyzing
+      ? []
+      : jobError
+        ? treadFailures(jobError)
+        : zoneFailures(view.tire.tread.failedZones)
+  const failure = failures[0] ?? null
+  const showProblem = Boolean(jobError) || failures.length > 0
 
   const openCorrection = (withReview: SidewallCorrectionRequiredDetail | null = null) => {
     setSidewallReview(withReview)
@@ -321,10 +336,18 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
               <p className="label-caps">Anàlisi · {tab === 'flanc' ? 'flanc' : 'dibuix'}</p>
               <StatusBadge status={badge.status} label={badge.label} size="sm" />
             </div>
-            {jobError ? (
+            {showProblem ? (
               <StateMessage
                 tone="error"
-                title={review ? 'Falten camps del flanc' : "L'anàlisi no s'ha completat"}
+                title={
+                  review
+                    ? 'Falten camps del flanc'
+                    : jobError
+                      ? "L'anàlisi no s'ha completat"
+                      : failures.length > 1
+                        ? 'Falten zones per llegir'
+                        : 'Falta llegir una zona'
+                }
                 className="mt-3"
                 action={
                   review ? (
@@ -342,7 +365,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                     >
                       {`Repetir ${ZONE_LABEL[failure.zone].toLowerCase()}`}
                     </Button>
-                  ) : isTransientError(jobError) ? (
+                  ) : jobError && isTransientError(jobError) ? (
                     <Button
                       variant="secondary"
                       icon={<RotateCcw className="size-4" aria-hidden />}

@@ -44,7 +44,7 @@ export type SidewallCorrection = {
  * Correcció manual de la profunditat (FR-09): les tres zones mesurades.
  * minimum_mm i status no es guarden: el mínim es deriva, i la classificació a 4,0 mm està pendent (Q-06).
  */
-export type TreadCorrection = Pick<TreadResult, 'inner_mm' | 'center_mm' | 'outer_mm'>
+export type TreadCorrection = { [K in 'inner_mm' | 'center_mm' | 'outer_mm']: number }
 
 export interface WheelState {
   sidewall: AnalysisRecord<SidewallResult> | null

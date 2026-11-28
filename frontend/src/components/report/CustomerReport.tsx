@@ -180,9 +180,9 @@ function Recommendation({ report, mock }: { report?: ReportResult; mock?: boolea
 function TireCard({ id, data }: { id: WheelId; data: ReportTire }) {
   const { tire, status, zoneStatus, source, mock } = data
   const mm: Record<TreadZoneId, number | undefined> = {
-    interior: tire?.tread?.inner_mm,
-    centre: tire?.tread?.center_mm,
-    exterior: tire?.tread?.outer_mm,
+    interior: tire?.tread?.inner_mm ?? undefined,
+    centre: tire?.tread?.center_mm ?? undefined,
+    exterior: tire?.tread?.outer_mm ?? undefined,
   }
   const zones = Object.fromEntries(
     TREAD_ZONES.map(({ id: z }) => [z, { status: zoneStatus?.[z] ?? 'pendent', mm: mm[z] }]),

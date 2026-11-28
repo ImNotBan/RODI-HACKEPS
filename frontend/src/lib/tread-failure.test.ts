@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { treadFailure, treadFailures } from './tread-failure'
+import { treadFailure, treadFailures, zoneFailures } from './tread-failure'
 
 describe('treadFailure', () => {
   it('extracts the failing zone and translates the reason', () => {
@@ -66,5 +66,19 @@ describe('treadFailures', () => {
 
   it('is empty for other errors', () => {
     expect(treadFailures({ code: 'TIMEOUT', message: 'slow' })).toEqual([])
+  })
+})
+
+describe('zoneFailures', () => {
+  it('turns a partial result into advice per missing zone', () => {
+    expect(zoneFailures({ outer: 'No readable coin ring detected.', inner: 'Tread surface edge is not visible on both sides of the coin.' })).toEqual([
+      { zone: 'inner', advice: expect.stringMatching(/vora de la goma/) },
+      { zone: 'outer', advice: expect.stringMatching(/vora daurada/) },
+    ])
+  })
+
+  it('is empty without failed zones', () => {
+    expect(zoneFailures({})).toEqual([])
+    expect(zoneFailures(undefined)).toEqual([])
   })
 })

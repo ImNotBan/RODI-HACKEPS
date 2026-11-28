@@ -65,8 +65,10 @@ class TreadZonesError(CoinNotDetectedError):
 def measure_tread(images: Mapping[Zone, np.ndarray]) -> TreadResult:
     """Measure inner, center and outer grooves from three one-euro coin photos.
 
-    Every zone is analysed, so a failure reports all the zones to retake, not only the
-    first one.
+    Every zone is analysed. The zones that can be read are returned even when another
+    one cannot; that one is null and failed_zones says why, so only its photo has to be
+    retaken or entered by hand. The minimum and status then cover the measured zones.
+    Raises TreadZonesError only when no zone can be read.
     """
     missing = [zone for zone in REQUIRED_ZONES if zone not in images]
     if missing:
@@ -79,6 +81,19 @@ def measure_tread(images: Mapping[Zone, np.ndarray]) -> TreadResult:
             measurements[zone] = estimate_coin_depth(images[zone])
         except CoinNotDetectedError as error:
             failures[zone] = str(error)
-    if failures:
+    if not measurements:
         raise TreadZonesError(failures)
-    return assemble_tread_result(measurements)
+    if not failures:
+        return assemble_tread_result(measurements)
+
+    depths = {zone: measurements[zone].depth_mm if zone in measurements else None for zone in REQUIRED_ZONES}
+    minimum_mm = min(estimate.depth_mm for estimate in measurements.values())
+    return TreadResult(
+        inner_mm=depths["inner"],
+        center_mm=depths["center"],
+        outer_mm=depths["outer"],
+        minimum_mm=minimum_mm,
+        status=classify_tread_depth(minimum_mm),
+        confidence=min(estimate.confidence for estimate in measurements.values()),
+        failed_zones=dict(failures),
+    )
