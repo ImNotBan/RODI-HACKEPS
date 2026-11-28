@@ -3,7 +3,7 @@
  * VISUALS dels components de l'Edmon. És l'única capa que coneix tots dos mons:
  * els components no importen stores, i els stores no coneixen els estats visuals.
  *
- * Substitueix pages/visual-preview.ts a les pàgines connectades.
+ * Ha substituït les dades de prova de pages/visual-preview.ts (eliminat).
  */
 
 import { useMemo } from 'react'
@@ -12,7 +12,8 @@ import type { SidewallFieldVisual } from '../components/results/TireDetailPanel'
 import type { VisualStatus } from '../components/ui/status'
 import type { DamageMarkerVisual } from '../components/vehicle/types'
 import { useReportData } from '../hooks/useReportData'
-import type { SidewallReport, TireReport, TreadReport, TreadZone } from '../lib/report-data'
+import type { BlockSource, ReportData, SidewallReport, TireReport, TreadReport, TreadZone } from '../lib/report-data'
+import type { ReportDamageVisual, ReportTireVisual } from '../components/report/CustomerReport'
 import { tryClassifyTread } from '../lib/tread-status'
 import { WHEEL_IDS, type WheelId } from '../lib/wheel-positions'
 import type { DamageResult, TreadStatus } from '../services/api-types'
@@ -259,6 +260,22 @@ export interface DamageView {
   review: DamageReview | undefined
 }
 
+/** Etiquetes i marcador d'un dany. `number` és la posició a la llista (1, 2, 3…), la mateixa a tot arreu. */
+export function describeDamage(
+  damage: DamageResult,
+  number: number,
+): Pick<DamageView, 'damage' | 'number' | 'marker' | 'zoneLabel' | 'typeLabel' | 'severityLabel'> {
+  const location = LOCATIONS[damage.location]
+  return {
+    damage,
+    number,
+    marker: location ? { id: damage.id, number, x: location.x, y: location.y } : null,
+    zoneLabel: location?.label ?? humanize(damage.location),
+    typeLabel: DAMAGE_TYPES[damage.damage_type] ?? humanize(damage.damage_type),
+    severityLabel: SEVERITY_LABELS[damage.severity],
+  }
+}
+
 export interface DamagesView {
   items: DamageView[]
   markers: DamageMarkerVisual[]
@@ -274,20 +291,9 @@ export function useDamagesView(): DamagesView {
 
   return useMemo(() => {
     const origin = workshop.damages.mock ? 'IA · simulat' : 'IA'
-    const items = workshop.damages.items.map((damage, index): DamageView => {
-      const location = LOCATIONS[damage.location]
-      const number = index + 1
-      return {
-        damage,
-        number,
-        marker: location ? { id: damage.id, number, x: location.x, y: location.y } : null,
-        zoneLabel: location?.label ?? humanize(damage.location),
-        typeLabel: DAMAGE_TYPES[damage.damage_type] ?? humanize(damage.damage_type),
-        severityLabel: SEVERITY_LABELS[damage.severity],
-        origin,
-        review: review[damage.id],
-      }
-    })
+    const items = workshop.damages.items.map(
+      (damage, index): DamageView => ({ ...describeDamage(damage, index + 1), origin, review: review[damage.id] }),
+    )
     return {
       items,
       markers: items.flatMap((item) => (item.marker ? [item.marker] : [])),
@@ -296,4 +302,140 @@ export function useDamagesView(): DamagesView {
       analyzed: workshop.damages.analyzed,
     }
   }, [workshop, review, job])
+}
+
+// --- Informe ------------------------------------------------------------------
+
+const percent = (value: number | null) => (value === null ? undefined : `${Math.round(value * 100)} %`)
+const isManual = (source: BlockSource) => source === 'manual' || source === 'mixed'
+
+/** Props de CustomerReport (Edmon) a partir de les dades de l'informe. */
+export function customerReportVisual(data: ReportData): {
+  plate?: string
+  tires: Record<WheelId, ReportTireVisual>
+  damages: ReportDamageVisual[]
+} {
+  const tires = Object.fromEntries(
+    data.tires.map((tire): [WheelId, ReportTireVisual] => [
+      tire.wheel,
+      {
+        status: tire.tread.status ? TREAD_TO_VISUAL[tire.tread.status] : 'pendent',
+        zones: {
+          interior: formatMm(tire.tread.zones.inner_mm.value),
+          centre: formatMm(tire.tread.zones.center_mm.value),
+          exterior: formatMm(tire.tread.zones.outer_mm.value),
+        },
+        manual: isManual(tire.tread.source) || isManual(tire.sidewall.source),
+      },
+    ]),
+  ) as Record<WheelId, ReportTireVisual>
+
+  return {
+    plate: data.vehicle?.plate || undefined,
+    tires,
+    damages: data.damages.items.map((damage, index) => {
+      const described = describeDamage(damage, index + 1)
+      return {
+        id: damage.id,
+        number: described.number,
+        zone: described.zoneLabel,
+        category: `${described.typeLabel} · ${described.severityLabel}`,
+        // L'API no té danys afegits a mà; «Afegir dany» encara no existeix.
+        manual: false,
+      }
+    }),
+  }
+}
+
+export interface WorkshopTireRow {
+  wheel: WheelId
+  label: string
+  status: VisualStatus
+  /** «IA», «Calculat (valors a mà)» o «—». */
+  statusOrigin: string
+  minimum?: string
+  zones: { label: string; value?: string; manual: boolean }[]
+  sidewall: SidewallFieldVisual[]
+  aiConfidence?: string
+  mock: boolean
+}
+
+export interface WorkshopDamageRow {
+  id: string
+  number: number
+  zone: string
+  type: string
+  severity: string
+  description: string
+  confidence: string
+  review: string
+  evidence: string
+}
+
+export interface WorkshopSheetVisual {
+  plate?: string
+  make?: string
+  model?: string
+  missing: string[]
+  usesMockData: boolean
+  hasManualData: boolean
+  tires: WorkshopTireRow[]
+  damagesAnalyzed: boolean
+  damagesMock: boolean
+  discardedCount: number
+  damages: WorkshopDamageRow[]
+}
+
+/** Dades de la fitxa del taller: tot el detall, amb l'origen de cada valor. */
+export function workshopSheetVisual(data: ReportData, reference = new Date()): WorkshopSheetVisual {
+  const missing: string[] = []
+  if (!data.completeness.vehicleIdentified) missing.push('Matrícula no introduïda')
+  const missingTires = data.tires.filter((tire) => !tire.complete)
+  if (missingTires.length > 0) missing.push(`Sense resultat complet: ${missingTires.map((tire) => tire.wheel).join(', ')}`)
+  if (!data.completeness.damagesAnalyzed) missing.push('Volta de 360° no analitzada')
+
+  const confirmed = new Set(data.damages.confirmedIds)
+
+  return {
+    plate: data.vehicle?.plate || undefined,
+    make: data.vehicle?.make || undefined,
+    model: data.vehicle?.model || undefined,
+    missing,
+    usesMockData: data.usesMockData,
+    hasManualData: data.hasManualData,
+    tires: data.tires.map((tire) => ({
+      wheel: tire.wheel,
+      label: tire.label,
+      status: tire.tread.status ? TREAD_TO_VISUAL[tire.tread.status] : 'pendent',
+      statusOrigin:
+        tire.tread.statusSource === 'ai' ? 'IA' : tire.tread.statusSource === 'computed' ? 'Calculat (valors a mà)' : '—',
+      minimum: formatMm(tire.tread.minimum_mm),
+      zones: [
+        { label: 'Interior', value: formatMm(tire.tread.zones.inner_mm.value), manual: tire.tread.zones.inner_mm.source === 'manual' },
+        { label: 'Centre', value: formatMm(tire.tread.zones.center_mm.value), manual: tire.tread.zones.center_mm.source === 'manual' },
+        { label: 'Exterior', value: formatMm(tire.tread.zones.outer_mm.value), manual: tire.tread.zones.outer_mm.source === 'manual' },
+      ],
+      sidewall: sidewallFieldsVisual(tire.sidewall, reference),
+      aiConfidence: percent(tire.tread.aiConfidence ?? tire.sidewall.aiConfidence),
+      mock: tire.tread.mock || tire.sidewall.mock,
+    })),
+    damagesAnalyzed: data.damages.analyzed,
+    damagesMock: data.damages.mock,
+    discardedCount: data.damages.discardedCount,
+    damages: data.damages.items.map((damage, index) => {
+      const described = describeDamage(damage, index + 1)
+      return {
+        id: damage.id,
+        number: described.number,
+        zone: described.zoneLabel,
+        type: described.typeLabel,
+        severity: described.severityLabel,
+        description: damage.description,
+        confidence: percent(damage.confidence) ?? '—',
+        review: confirmed.has(damage.id) ? 'Confirmat' : 'Pendent de revisar',
+        // evidence_available indica que n'hi ha, però l'API no té cap endpoint per obtenir-la (Q-09).
+        evidence: damage.evidence_available ? 'Sí (encara no es pot mostrar)' : 'No',
+      }
+    }),
+  }
 }

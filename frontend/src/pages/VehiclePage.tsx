@@ -4,57 +4,69 @@ import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { Input } from '../components/ui/Input'
-import { Select } from '../components/ui/Select'
+import { VehicleIdForm } from '../components/forms/VehicleIdForm'
+import { useInspectionStore, type VehicleDraft } from '../store/inspection.store'
+
+const FORM_ID = 'vehicle-form'
 
 /**
- * 2 · Dades del vehicle. Només l'aspecte dels camps.
- * TODO(Laia): VehicleIdForm (validació, desar a l'estat). Camps definitius segons el contracte (docs/api.md).
+ * 2 · Dades del vehicle.
+ * - «Començar pneumàtics» valida i desa la matrícula (obligatòria), la marca i el model.
+ * - «Ometre» continua sense dades del vehicle: la inspecció no queda bloquejada.
+ * Marca i model són text lliure: el contracte (VehicleResult) els té com a string i no hi ha catàleg.
  */
 export function VehiclePage() {
   const navigate = useNavigate()
-  const goTires = () => navigate(ROUTES.tires)
+  const vehicle = useInspectionStore((state) => state.vehicle)
+  const setVehicle = useInspectionStore((state) => state.setVehicle)
+  const startInspection = useInspectionStore((state) => state.startInspection)
+
+  /** Si s'arriba aquí sense passar per Inici, es comença la inspecció (no esborra res si ja n'hi ha una). */
+  const ensureStarted = () => {
+    if (useInspectionStore.getState().startedAt === null) startInspection()
+  }
+
+  const onSubmit = (draft: VehicleDraft) => {
+    ensureStarted()
+    setVehicle(draft)
+    navigate(ROUTES.tires)
+  }
+
+  const skip = () => {
+    ensureStarted()
+    navigate(ROUTES.tires)
+  }
 
   return (
     <AppShell
       route="vehicle"
       title="Nou vehicle"
       primary={
-        <Button variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />} onClick={goTires}>
+        <Button type="submit" form={FORM_ID} variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />}>
           Començar pneumàtics
         </Button>
       }
       secondary={
-        <Button variant="ghost" onClick={goTires}>
+        <Button variant="ghost" onClick={skip}>
           Ometre
         </Button>
       }
     >
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 lg:pt-6">
         <Card>
-          <Input
-            label="Matrícula"
-            placeholder="____ ___"
-            mono
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            hint="Es pot ometre: la inspecció no queda bloquejada."
-            className="[&_input]:min-h-14 [&_input]:text-center [&_input]:text-xl"
+          <VehicleIdForm
+            id={FORM_ID}
+            hideSubmit
+            defaultValues={vehicle}
+            onSubmit={onSubmit}
+            plateHint="Obligatòria per continuar. Si no la tens a mà, fes «Ometre»."
           />
         </Card>
 
-        {/* TODO(Laia): només si backend ofereix lectura de matrícula */}
+        {/* TODO(Laia): només si backend ofereix lectura de matrícula (no hi ha endpoint a docs/api.md) */}
         <Button variant="secondary" icon={<ScanLine className="size-4" aria-hidden />} pending>
           Llegir amb la càmera · opcional
         </Button>
-
-        <Card heading="Altres camps · a acordar amb backend">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Select label="Marca" options={[]} disabled />
-            <Select label="Model" options={[]} disabled />
-          </div>
-        </Card>
       </div>
     </AppShell>
   )

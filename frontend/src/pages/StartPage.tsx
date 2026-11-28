@@ -5,8 +5,13 @@ import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
-import { ALL_PENDING } from './visual-preview'
 import { useInspectionStore } from '../store/inspection.store'
+
+import type { VisualStatus } from '../components/ui/status'
+import type { WheelId } from '../lib/wheel-positions'
+
+/** Il·lustració de portada: el cotxe sense cap estat (no són dades). */
+const ILLUSTRATION: Record<WheelId, VisualStatus> = { DE: 'pendent', DD: 'pendent', PE: 'pendent', PD: 'pendent' }
 
 /** 1 · Inici. Una sola acció principal. */
 export function StartPage() {
@@ -59,7 +64,7 @@ export function StartPage() {
 
         {/* Il·lustració estàtica: no cal carregar el 3D a la portada */}
         <div className="order-1 h-56 sm:h-72 lg:order-2 lg:h-[460px]" aria-hidden>
-          <VehicleViewer wheels={ALL_PENDING} showLabels={false} />
+          <VehicleViewer wheels={ILLUSTRATION} showLabels={false} />
         </div>
       </div>
     </AppShell>

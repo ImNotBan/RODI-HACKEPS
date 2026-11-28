@@ -21,9 +21,21 @@ export interface VehicleIdFormProps {
   defaultValues?: Partial<VehicleDraft> | null
   onSubmit: (vehicle: VehicleDraft) => void
   submitLabel?: string
+  /** Permet enviar-lo des d'un botó de fora amb `<Button type="submit" form={id}>`. */
+  id?: string
+  /** Amaga el botó propi (quan l'envia el botó principal de la pantalla). */
+  hideSubmit?: boolean
+  plateHint?: string
 }
 
-export function VehicleIdForm({ defaultValues, onSubmit, submitLabel = 'Continuar' }: VehicleIdFormProps) {
+export function VehicleIdForm({
+  defaultValues,
+  onSubmit,
+  submitLabel = 'Continuar',
+  id,
+  hideSubmit = false,
+  plateHint = 'Obligatòria.',
+}: VehicleIdFormProps) {
   const [values, setValues] = useState<VehicleFormValues>({
     plate: defaultValues?.plate ?? '',
     make: defaultValues?.make ?? '',
@@ -48,7 +60,7 @@ export function VehicleIdForm({ defaultValues, onSubmit, submitLabel = 'Continua
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form id={id} noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <Input
         label="Matrícula *"
         name="plate"
@@ -61,7 +73,8 @@ export function VehicleIdForm({ defaultValues, onSubmit, submitLabel = 'Continua
         spellCheck={false}
         placeholder="0000 XXX"
         mono
-        hint="Obligatòria."
+        hint={plateHint}
+        className="[&_input]:min-h-14 [&_input]:text-center [&_input]:text-xl"
       />
       <Input
         label="Marca"
@@ -80,9 +93,11 @@ export function VehicleIdForm({ defaultValues, onSubmit, submitLabel = 'Continua
         autoComplete="off"
       />
       <ErrorSummary count={Object.values(errors).filter(Boolean).length} />
-      <Button type="submit" variant="primary" size="lg" block>
-        {submitLabel}
-      </Button>
+      {!hideSubmit && (
+        <Button type="submit" variant="primary" size="lg" block>
+          {submitLabel}
+        </Button>
+      )}
     </form>
   )
 }

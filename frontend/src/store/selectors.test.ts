@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { buildSidewallReport, buildTreadReport } from '../lib/report-data'
+import { buildReportData, buildSidewallReport, buildTreadReport } from '../lib/report-data'
 import type { SidewallResult, TreadResult } from '../services/api-types'
 import {
+  customerReportVisual,
   formatMm,
   formatTireAge,
   nextUncapturedWheel,
   sidewallFieldsVisual,
   treadZonesVisual,
+  workshopSheetVisual,
   type WheelView,
 } from './selectors'
 import type { WheelId } from '../lib/wheel-positions'
@@ -99,5 +101,45 @@ describe('nextUncapturedWheel', () => {
 
   it('null quan totes estan capturades', () => {
     expect(nextUncapturedWheel(views(ORDER), ORDER, 'DD')).toBeNull()
+  })
+})
+
+describe("visuals de l'informe", () => {
+  const input = (damages: boolean) => ({
+    startedAt: '2026-11-28T12:30:00+01:00',
+    vehicle: { plate: '0000 XXX', make: 'SEAT', model: '' },
+    wheels: {
+      DE: { sidewall: { result: SIDEWALL, mock: true }, tread: { result: TREAD, mock: true }, sidewallCorrection: null, treadCorrection: null },
+      DD: { sidewall: null, tread: null, sidewallCorrection: null, treadCorrection: { inner_mm: 5, center_mm: 5, outer_mm: 5 } },
+      PE: { sidewall: null, tread: null, sidewallCorrection: null, treadCorrection: null },
+      PD: { sidewall: null, tread: null, sidewallCorrection: null, treadCorrection: null },
+    },
+    damages: damages
+      ? {
+          result: [
+            { id: 'd1', damage_type: 'dent', location: 'rear_right_door', severity: 'medium' as const, description: 'Cop', evidence_available: true, confidence: 0.82 },
+          ],
+          mock: true,
+        }
+      : null,
+  })
+
+  it('informe del client: estat, zones formatades, marca manual i danys', () => {
+    const visual = customerReportVisual(buildReportData(input(true)))
+    expect(visual.plate).toBe('0000 XXX')
+    expect(visual.tires.DE).toEqual({ status: 'canviar', zones: { interior: '4,7', centre: '3,5', exterior: '2,6' }, manual: false })
+    expect(visual.tires.DD).toMatchObject({ status: 'correcte', manual: true })
+    expect(visual.tires.PE.status).toBe('pendent')
+    expect(visual.damages).toEqual([{ id: 'd1', number: 1, zone: 'Porta posterior dreta', category: 'Cop · Moderat', manual: false }])
+  })
+
+  it('fitxa del taller: origen de l\'estat, confiança, mancances i danys', () => {
+    const sheet = workshopSheetVisual(buildReportData(input(false)), new Date('2026-11-28T12:00:00Z'))
+    expect(sheet.tires[0]).toMatchObject({ wheel: 'DE', statusOrigin: 'IA', minimum: '2,6', aiConfidence: '90 %', mock: true })
+    expect(sheet.tires[1]).toMatchObject({ wheel: 'DD', statusOrigin: 'Calculat (valors a mà)', minimum: '5,0', mock: false })
+    expect(sheet.tires[1].zones[0]).toEqual({ label: 'Interior', value: '5,0', manual: true })
+    expect(sheet.missing).toEqual(['Sense resultat complet: DD, PE, PD', 'Volta de 360° no analitzada'])
+    expect(sheet.make).toBe('SEAT')
+    expect(sheet.model).toBeUndefined()
   })
 })
