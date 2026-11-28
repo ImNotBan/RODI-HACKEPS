@@ -23,7 +23,10 @@ import { WHEEL_IDS, wheelIdFromApiPosition, type WheelId } from '../lib/wheel-po
 // --- Tipus ------------------------------------------------------------------
 
 /** Dades del vehicle que recull VehicleIdForm (subconjunt de VehicleResult del contracte). */
-export type VehicleDraft = Pick<VehicleResult, 'plate' | 'make' | 'model'>
+export type VehicleDraft = Pick<VehicleResult, 'plate' | 'make' | 'model'> & {
+  /** Edmon: quilòmetres del comptador (VehicleResult.mileage_km), opcionals; l'informe ja els mostra. */
+  mileage_km?: VehicleResult['mileage_km']
+}
 
 /** Resultat rebut de l'API, amb la seva marca mock per no presentar-lo mai com a real. */
 export interface AnalysisRecord<T> {
@@ -199,7 +202,8 @@ export const useInspectionStore = create<InspectionState>()(
               ...initialData(),
               startedAt: new Date().toISOString(),
               generation: state.generation + 1,
-              vehicle: { plate: demo.vehicle.plate, make: demo.vehicle.make, model: demo.vehicle.model },
+              // Edmon: també els km de la resposta simulada, perquè l'informe de la demo no surti amb «—».
+              vehicle: { plate: demo.vehicle.plate, make: demo.vehicle.make, model: demo.vehicle.model, mileage_km: demo.vehicle.mileage_km },
               wheels,
               damages: { result: demo.damages, mock: demo.mock },
             }

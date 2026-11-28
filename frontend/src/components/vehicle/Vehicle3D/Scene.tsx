@@ -1,9 +1,11 @@
-import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from '@react-three/drei'
+import { ContactShadows, Environment, Html, Lightformer, MeshReflectorMaterial, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Component, Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { CanvasTexture } from 'three'
 import type { VehicleViewerProps } from '../types'
 import { CarModel } from './CarModel'
 import { OVERVIEW_POSITION, OVERVIEW_TARGET } from './model'
+import { getSceneColors } from './colors'
 
 export type SceneFailure = 'load-error' | 'context-lost' | 'slow'
 
@@ -124,7 +126,7 @@ function LabelDeclutter({ portal }: { portal: RefObject<HTMLElement> }) {
       const r = el.getBoundingClientRect()
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, fixed: true }
     })
-    const items = [...root.querySelectorAll<HTMLElement>('[data-wheel-label]')]
+    const items = [...root.querySelectorAll<HTMLElement>('[data-wheel-label]:not([data-far="true"])')]
       .map((el) => {
         const sx = Number(el.dataset.sx ?? 0)
         const sy = Number(el.dataset.sy ?? 0)
@@ -184,6 +186,56 @@ function Loading({ portal }: { portal: RefObject<HTMLElement> }) {
 }
 
 /**
+ * Terra d'estudi negre amb un reflex molt suau del cotxe; la boira l'esvaeix cap al fons.
+ * Resolució del reflex baixa al mòbil (256) per rendiment.
+ */
+function Floor() {
+  const colors = getSceneColors()
+  const fade = useMemo(() => {
+    const size = 256
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size
+    const ctx = canvas.getContext('2d')!
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+    g.addColorStop(0, '#000')
+    g.addColorStop(0.2, '#000')
+    g.addColorStop(0.5, '#fff')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, size, size)
+    return new CanvasTexture(canvas)
+  }, [])
+  useEffect(() => () => fade.dispose(), [fade])
+  const small = typeof window !== 'undefined' && window.innerWidth < 768
+  return (
+    <>
+      <fog attach="fog" args={[colors.bg, 5, 11]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
+        <circleGeometry args={[10, 64]} />
+        <MeshReflectorMaterial
+          resolution={small ? 256 : 512}
+          blur={[400, 120]}
+          mixBlur={1}
+          mixStrength={small ? 2.2 : 3}
+          mirror={0}
+          roughness={0.95}
+          metalness={0}
+          envMapIntensity={0.08}
+          depthScale={0.8}
+          minDepthThreshold={0.3}
+          maxDepthThreshold={1.2}
+          color={colors.floor}
+        />
+      </mesh>
+      {/* Vel radial: transparent sota el cotxe i opac cap a les vores (el reflex no aplica la boira) */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.002, 0]} renderOrder={1}>
+        <circleGeometry args={[10, 64]} />
+        <meshBasicMaterial color={colors.bg} alphaMap={fade} transparent depthWrite={false} fog={false} toneMapped={false} />
+      </mesh>
+    </>
+  )
+}
+
+/**
  * Escena 3D: Canvas amb frameloop="demand" (només dibuixa quan cal), sense ombres en temps
  * real (ContactShadows es calcula un sol cop) i sense HDR d'internet (llums locals).
  */
@@ -210,33 +262,40 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
         dpr={dpr}
         shadows={false}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        camera={{ position: OVERVIEW_POSITION, fov: 35, near: 0.1, far: 50 }}
+        camera={{ position: OVERVIEW_POSITION, fov: 32, near: 0.1, far: 50 }}
+        onCreated={({ gl }) => {
+          // ACES Filmic (per defecte a R3F) amb l'exposició ajustada a l'estudi fosc
+          gl.toneMappingExposure = 1.05
+        }}
         onPointerMissed={() => document.body.style.removeProperty('cursor')}
         aria-hidden
       >
         {/* Llum d'estudi local (sense HDR d'internet): clau suau, contorn fred i farciment baix */}
-        <hemisphereLight args={['#cfd6df', '#050608', 0.6]} />
-        <directionalLight position={[3, 6, 4]} intensity={0.8} />
-        <directionalLight position={[5, 2, 5]} intensity={0.9} color="#e9eef4" />
-        <directionalLight position={[-4, 3, -5]} intensity={2.2} color="#b4c6da" />
-        <directionalLight position={[5, 1.2, -2]} intensity={0.6} color="#dfe7f0" />
+        <hemisphereLight args={['#cfd6df', '#050608', 0.35]} />
+        <directionalLight position={[3, 6, 4]} intensity={0.6} />
+        <directionalLight position={[-4, 3, -5]} intensity={1.6} color="#b4c6da" />
         {/* Reflexos de la pintura i els vidres: caixes de llum renderitzades un sol cop a un cubemap */}
         <Environment resolution={256} frames={1}>
-          <color attach="background" args={['#050607']} />
-          {/* Softbox superior: la línia de llum llarga sobre el sostre i el capó */}
-          <Lightformer form="rect" intensity={2.4} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[3, 8, 1]} />
-          {/* Tires laterals: el reflex horitzontal que dibuixa la línia de cintura */}
-          <Lightformer form="rect" intensity={2} position={[-6, 1.6, 0]} rotation-y={Math.PI / 2} scale={[12, 0.35, 1]} />
-          <Lightformer form="rect" intensity={2} position={[6, 1.6, 0]} rotation-y={-Math.PI / 2} scale={[12, 0.35, 1]} />
-          <Lightformer form="rect" intensity={0.8} position={[-6, 0.6, 0]} rotation-y={Math.PI / 2} scale={[12, 0.15, 1]} />
-          <Lightformer form="rect" intensity={0.8} position={[6, 0.6, 0]} rotation-y={-Math.PI / 2} scale={[12, 0.15, 1]} />
-          {/* Contorn fred darrere i un punt de llum frontal discret */}
-          <Lightformer form="rect" intensity={1.4} position={[0, 2.5, -7]} scale={[8, 2, 1]} color="#c8d6e6" />
-          <Lightformer form="ring" intensity={0.7} position={[0, 2.2, 7]} scale={2.2} color="#e6ecf3" />
-          {/* Pantalles grans i suaus en diagonal: reflex llarg als laterals i cos a la pintura fosca */}
-          <Lightformer form="rect" intensity={1.3} position={[6, 1.4, -5]} rotation-y={-Math.PI * 0.75} scale={[8, 2, 1]} />
-          <Lightformer form="rect" intensity={1.3} position={[-6, 1.4, -5]} rotation-y={Math.PI * 0.75} scale={[8, 2, 1]} />
-          <Lightformer form="rect" intensity={0.9} position={[5, 2.5, 6]} rotation-y={Math.PI / 4} scale={[7, 3.5, 1]} />
+          <color attach="background" args={['#040506']} />
+          {/* Sostre d'estudi molt suau: els vidres i la pintura no queden negres plans */}
+          <Lightformer form="rect" intensity={0.14} position={[0, 7, 0]} rotation-x={Math.PI / 2} scale={[24, 24, 1]} color="#9aa6b4" />
+          {/* Softbox superior: una franja de llum llarga sobre el capó i el sostre */}
+          <Lightformer form="rect" intensity={1.5} position={[0, 6, 0.4]} rotation-x={Math.PI / 2} scale={[1.2, 7, 1]} />
+          {/* Dues tires laterals: el reflex horitzontal que dibuixa la línia de cintura a les portes */}
+          <Lightformer form="rect" intensity={2.4} position={[-6, 1.4, 0]} rotation-y={Math.PI / 2} scale={[14, 0.3, 1]} />
+          <Lightformer form="rect" intensity={2.4} position={[6, 1.4, 0]} rotation-y={-Math.PI / 2} scale={[14, 0.3, 1]} />
+          <Lightformer form="rect" intensity={0.9} position={[-6, 0.45, 0]} rotation-y={Math.PI / 2} scale={[14, 0.14, 1]} />
+          <Lightformer form="rect" intensity={0.9} position={[6, 0.45, 0]} rotation-y={-Math.PI / 2} scale={[14, 0.14, 1]} />
+          {/* Tires baixes darrere a banda i banda: el reflex llarg que recorre les portes des de la vista 3/4 */}
+          <Lightformer form="rect" intensity={2.2} position={[6, -0.6, -6]} rotation-y={-Math.PI * 0.75} scale={[12, 0.5, 1]} />
+          <Lightformer form="rect" intensity={2.2} position={[-6, -0.6, -6]} rotation-y={Math.PI * 0.75} scale={[12, 0.5, 1]} />
+          {/* Llum de contorn freda darrere */}
+          <Lightformer form="rect" intensity={1.6} position={[0, 2.4, -7]} scale={[9, 2.2, 1]} color="#c8d6e6" />
+          {/* Pantalles diagonals grans i suaus: cos a la pintura fosca */}
+          <Lightformer form="rect" intensity={0.9} position={[6, 2.2, 5]} rotation-y={Math.PI / 4} scale={[6, 3, 1]} />
+          <Lightformer form="rect" intensity={0.6} position={[-6, 2.2, 5]} rotation-y={-Math.PI / 4} scale={[6, 3, 1]} />
+          <Lightformer form="rect" intensity={1.1} position={[6, 1.4, -5]} rotation-y={-Math.PI * 0.75} scale={[8, 2, 1]} />
+          <Lightformer form="rect" intensity={1.1} position={[-6, 1.4, -5]} rotation-y={Math.PI * 0.75} scale={[8, 2, 1]} />
         </Environment>
 
         <InCanvasBoundary onError={() => onFailure('load-error')}>
@@ -244,7 +303,9 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
             <CarModel {...props} showLabels={ambient ? false : props.showLabels} reducedMotion={reducedMotion} portal={overlayRef} />
             {/* Després del model: es subscriu més tard i llegeix les etiquetes ja col·locades */}
             <LabelDeclutter portal={overlayRef} />
-            <ContactShadows position={[0, 0.003, 0]} opacity={0.8} scale={5.5} blur={2.6} far={1.2} resolution={512} frames={1} color="#000000" />
+            <Floor />
+            <ContactShadows position={[0, 0.003, 0]} opacity={0.75} scale={5} blur={2.8} far={1.4} resolution={256} frames={1} color="#000000" />
+            <ContactShadows position={[0, 0.004, 0]} opacity={0.9} scale={3.4} blur={0.9} far={0.22} resolution={256} frames={1} color="#000000" />
           </Suspense>
         </InCanvasBoundary>
 
@@ -255,11 +316,11 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
           enableRotate={!ambient}
           enableZoom={!ambient}
           autoRotate={ambient && !reducedMotion}
-          autoRotateSpeed={0.5}
+          autoRotateSpeed={0.3}
           enableDamping={!reducedMotion}
           dampingFactor={0.12}
           minDistance={2.4}
-          maxDistance={12}
+          maxDistance={9}
           minPolarAngle={0.25}
           maxPolarAngle={1.45}
         />

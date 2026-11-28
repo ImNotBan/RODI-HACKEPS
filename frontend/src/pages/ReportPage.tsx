@@ -53,31 +53,40 @@ export function ReportPage() {
   return (
     <AppShell
       route="report"
+      title="Informe"
       primary={
-        doc === 'client' ? (
-          <Button variant="primary" size="lg" icon={<ClipboardList className="size-5" aria-hidden />} onClick={() => setDoc('taller')}>
-            Veure fitxa del taller
-          </Button>
-        ) : (
-          <Button variant="primary" size="lg" icon={<FileText className="size-5" aria-hidden />} onClick={() => setDoc('client')}>
-            Veure informe del client
-          </Button>
-        )
+        <Button variant="primary" size="lg" icon={<Share2 className="size-5" aria-hidden />} onClick={() => void onShare()}>
+          {doc === 'client' ? "Compartir l'informe" : 'Compartir la fitxa'}
+        </Button>
       }
       secondary={
-        <>
-          <Button variant="secondary" icon={<Share2 className="size-4" aria-hidden />} onClick={() => void onShare()}>
-            Compartir
-          </Button>
-          <Button variant="secondary" icon={<Printer className="size-4" aria-hidden />} onClick={onPrint}>
-            Imprimir
-          </Button>
-        </>
+        <Button variant="link" icon={<Printer className="size-4" aria-hidden />} onClick={onPrint}>
+          Imprimir o desar en PDF
+        </Button>
       }
     >
-      <p className="sr-only" aria-live="polite">
-        {doc === 'client' ? 'Informe per al client' : 'Fitxa del taller'}
-      </p>
+      <div role="tablist" aria-label="Document" className="no-print mx-auto mb-5 grid w-full max-w-3xl grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-bg-2 p-1">
+        {(
+          [
+            ['client', 'Per al client', FileText],
+            ['taller', 'Fitxa del taller', ClipboardList],
+          ] as const
+        ).map(([id, label, Icon]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={doc === id}
+            onClick={() => setDoc(id)}
+            className={`pressable flex min-h-11 items-center justify-center gap-2 rounded-[9px] text-[15px] font-semibold ${
+              doc === id ? 'bg-surface-3 text-fg shadow-card' : 'text-muted hover:text-fg-2'
+            }`}
+          >
+            <Icon className="size-4" aria-hidden />
+            {label}
+          </button>
+        ))}
+      </div>
       {share !== 'idle' && (
         <p role="status" className={`no-print mx-auto mb-3 w-full max-w-3xl text-sm ${share === 'error' ? 'text-crit' : 'text-fg-2'}`}>
           {SHARE_MESSAGE[share]}
@@ -85,7 +94,7 @@ export function ReportPage() {
       )}
       {doc === 'client' ? <CustomerReport {...customer} /> : <WorkshopSheet data={sheet} date={date} />}
       {!data.completeness.isComplete && doc === 'client' && (
-        <p className="no-print mx-auto mt-3 w-full max-w-3xl text-xs text-fg-2">
+        <p className="no-print mx-auto mt-4 w-full max-w-3xl text-xs text-fg-2">
           Informe incomplet: la recomanació indica què no s'ha pogut revisar. La fitxa del taller en té el detall.
         </p>
       )}

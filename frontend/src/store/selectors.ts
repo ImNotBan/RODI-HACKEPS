@@ -384,7 +384,13 @@ export function customerReportVisual(data: ReportData): {
 
   return {
     vehicle: data.vehicle
-      ? { plate: data.vehicle.plate || undefined, make: data.vehicle.make || undefined, model: data.vehicle.model || undefined }
+      ? {
+          plate: data.vehicle.plate || undefined,
+          make: data.vehicle.make || undefined,
+          model: data.vehicle.model || undefined,
+          // Edmon: quilòmetres del formulari (opcionals)
+          mileage_km: data.vehicle.mileage_km,
+        }
       : undefined,
     inspection: data.startedAt ? { created_at: data.startedAt } : undefined,
     report: buildReportResult(data),

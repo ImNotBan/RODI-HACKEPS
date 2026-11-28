@@ -1,4 +1,5 @@
-import { ArrowRight, Play, Plus, RotateCcw } from 'lucide-react'
+import { ChevronRight, CircleDot, FileText, Plus, RotateCcw, ScanLine } from 'lucide-react'
+import { BrandLogo } from '../components/brand/BrandLogo'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
@@ -14,12 +15,17 @@ import type { VisualStatus } from '../components/ui/status'
 import type { WheelId } from '../lib/wheel-positions'
 import { useTheme } from '../hooks/useTheme'
 
+/** Què inclou el servei (sense xifres de resultats: només el que fa l'eina). */
+const FACTS = [
+  { icon: CircleDot, label: '4 rodes' },
+  { icon: ScanLine, label: 'Flanc i dibuix' },
+  { icon: FileText, label: 'Informe PDF' },
+]
+
 /** Fons de portada: el cotxe sense cap estat (no són dades). */
 const ILLUSTRATION: Record<WheelId, VisualStatus> = { DE: 'pendent', DD: 'pendent', PE: 'pendent', PD: 'pendent' }
 
-const STEPS = ['4 pneumàtics', 'Volta 360°', 'Informe']
-
-/** 1 · Inici. Portada amb una sola acció principal i, com a secundària, la demo. */
+/** 1 · Inici. Portada: marca, una frase i una sola acció principal; la demo, com a secundària. */
 export function StartPage() {
   const { theme } = useTheme()
   const navigate = useNavigate()
@@ -36,7 +42,7 @@ export function StartPage() {
     navigate(ROUTES.vehicle)
   }
 
-  /** Mode demo (Edmon): carrega la inspecció simulada del backend i obre els pneumàtics. */
+  /** Mode demo: carrega la inspecció simulada del backend i obre els pneumàtics. */
   const openDemo = async () => {
     setDemo('loading')
     try {
@@ -57,74 +63,65 @@ export function StartPage() {
         </Button>
       }
       secondary={
-        <Button
-          variant="secondary"
-          icon={<Play className="size-4" aria-hidden />}
-          onClick={() => void openDemo()}
-          disabled={demo === 'loading'}
-          className="min-h-12"
-        >
+        <Button variant="link" loading={demo === 'loading'} onClick={() => void openDemo()}>
           {demo === 'loading' ? 'Carregant la demo…' : 'Veure una demo'}
         </Button>
       }
     >
-      {/* Fons: el cotxe 3D girant lentament (quiet amb prefers-reduced-motion) */}
-      <div className="scene-bg absolute inset-0" />
-      <div className="pointer-events-none absolute inset-x-0 top-[22%] bottom-0 [mask-image:linear-gradient(to_bottom,transparent,black_18%)] sm:top-0 sm:left-[22%] sm:[mask-image:linear-gradient(to_right,transparent,black_22%)]" aria-hidden>
+      {/* Fons: gradient radial molt suau i el cotxe 3D protagonista (quiet amb reduced-motion) */}
+      <div className="absolute inset-0 bg-[radial-gradient(70%_45%_at_50%_42%,rgb(150_160_175/0.10),transparent_70%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-[8%] h-[50%] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_78%,transparent)] sm:[mask-image:linear-gradient(to_right,transparent,black_12%)] sm:inset-y-0 sm:top-0 sm:left-[38%] sm:h-auto" aria-hidden>
         <VehicleViewer key={theme} wheels={ILLUSTRATION} showLabels={false} ambient />
       </div>
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-bg/90 via-transparent to-bg/70 sm:bg-gradient-to-r sm:from-bg/95 sm:via-bg/40 sm:to-transparent" />
 
-      <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col px-5 pt-8 pb-6 sm:justify-center sm:px-8 lg:px-10">
-        <p className="label-caps">Recepció del taller · Rodi Motor Services</p>
-        <h1 className="mt-3 font-display text-[60px] leading-[0.86] font-semibold sm:text-[84px] lg:text-[104px]">
-          Inspecció
-          <br />
-          d'entrada
-        </h1>
-        <p className="mt-4 max-w-sm text-[15px] leading-[22px] text-fg-2">
-          Pneumàtics, carrosseria i informe per al client en menys de tres minuts.
-        </p>
-        <ol className="mt-5 flex flex-wrap gap-x-4 gap-y-1" aria-label="Passos de la inspecció">
-          {STEPS.map((step, i) => (
-            <li key={step} className="flex items-center gap-2 text-xs text-muted">
-              <span className="num text-fg-2">{String(i + 1).padStart(2, '0')}</span>
-              {step}
-            </li>
-          ))}
-        </ol>
+      <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col px-5 pt-1 pb-4 sm:justify-center sm:px-10">
+        <BrandLogo size="md" className="text-fg sm:absolute sm:top-2 sm:left-10" />
 
-        <div className="mt-auto flex max-w-sm flex-col gap-3 sm:mt-10">
+        <div className="mt-auto flex max-w-md flex-col sm:mt-0">
+          <h1 className="font-display text-[40px] leading-[0.95] font-semibold tracking-[0.01em] sm:text-[64px]">
+            Inspecció de pneumàtics
+          </h1>
+          <p className="mt-3 text-[16px] leading-6 text-fg-2">Les quatre rodes mesurades i l'informe per al client, abans que el cotxe entri al taller.</p>
+          <ul className="mt-5 grid grid-cols-3 border-y border-line/80 py-3" aria-label="Què inclou">
+            {FACTS.map(({ icon: Icon, label }, i) => (
+              <li key={label} className={`flex min-w-0 flex-col gap-1.5 ${i > 0 ? 'border-l border-line/80 pl-3' : ''}`}>
+                <Icon className="size-4 text-fg-2" aria-hidden />
+                <span className="text-[11px] leading-4 font-semibold tracking-[0.08em] text-muted uppercase">{label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mt-4 flex w-full max-w-md flex-col gap-3 empty:hidden">
           {hasSavedInspection && (
             <button
               type="button"
               onClick={() => navigate(ROUTES.tires)}
-              className="glass-panel flex min-h-14 items-center gap-3 rounded-[var(--radius-card)] px-4 text-left transition-[filter] duration-200 hover:brightness-125"
+              className="glass-panel pressable flex min-h-14 items-center gap-3 rounded-[var(--radius-card)] px-4 text-left"
             >
-              <span className="size-2 shrink-0 rounded-full bg-fg-2" aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">Inspecció en curs</span>
-                <span className="block text-xs text-muted">Continuar on ho vas deixar</span>
+                <span className="block text-[15px] font-semibold">Continuar la inspecció</span>
+                <span className="block text-xs text-muted">La que tens a mig fer en aquest dispositiu</span>
               </span>
-              <ArrowRight className="size-4 shrink-0 text-fg-2" aria-hidden />
+              <ChevronRight className="size-5 shrink-0 text-fg-2" aria-hidden />
             </button>
           )}
           {backend.status === 'down' && (
             <StateMessage
               tone="error"
-              title="No hi ha connexió amb el servidor d'anàlisi"
+              title="Sense connexió amb el servidor d'anàlisi"
               action={
                 <Button variant="secondary" icon={<RotateCcw className="size-4" aria-hidden />} onClick={backend.retry}>
                   Tornar a comprovar
                 </Button>
               }
             >
-              Les fotos no es podran analitzar fins que torni. Pots començar igualment i introduir les dades a mà.
+              Pots començar igualment i introduir les mesures a mà.
             </StateMessage>
           )}
           {demo === 'error' && backend.status !== 'down' && (
             <StateMessage tone="error" title="No s'ha pogut carregar la demo">
-              Comprova que el backend està en marxa i torna-ho a provar.
+              Comprova que el servidor està en marxa i torna-ho a provar.
             </StateMessage>
           )}
         </div>
