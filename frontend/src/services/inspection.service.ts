@@ -10,6 +10,9 @@ import type {
   HealthResponse,
   InspectionResult,
   SidewallAnalysisResponse,
+  SidewallCorrectionRequiredDetail,
+  SidewallManualRequest,
+  SidewallManualResponse,
   TreadAnalysisResponse,
 } from './api-types'
 import { ApiError, request } from './http/client'
@@ -22,9 +25,14 @@ export interface CallOptions {
 /** Les pujades (sobretot el vídeo de 360°) necessiten més marge que les consultes. */
 const UPLOAD_TIMEOUT_MS = 60_000
 
-/** docs/api.md · POST /api/analyze/tread: entre una i tres imatges. */
-export const TREAD_MIN_IMAGES = 1
-export const TREAD_MAX_IMAGES = 3
+/**
+ * docs/api.md · POST /api/analyze/tread: exactament tres imatges, en aquest ordre.
+ * (A main encara diu «entre una i tres»; la versió de Wheel_Structure en demana tres ordenades.
+ * Enviar-ne sempre tres funciona amb totes dues.)
+ */
+export const TREAD_ZONE_ORDER = ['inner', 'center', 'outer'] as const
+export type TreadZoneKey = (typeof TREAD_ZONE_ORDER)[number]
+export const TREAD_IMAGE_COUNT = TREAD_ZONE_ORDER.length
 
 /** GET /api/health */
 export function health(options: CallOptions = {}): Promise<HealthResponse> {
@@ -48,12 +56,12 @@ export function analyzeSidewall(file: File, options: CallOptions = {}): Promise<
   })
 }
 
-/** POST /api/analyze/tread: camp `files` repetit, entre una i tres imatges. */
+/** POST /api/analyze/tread: camp `files` repetit, tres imatges en ordre inner, center, outer. */
 export function analyzeTread(files: readonly File[], options: CallOptions = {}): Promise<TreadAnalysisResponse> {
   // Es valida abans d'enviar amb el mateix codi i missatge que el backend (docs/api.md · Errors).
-  if (files.length < TREAD_MIN_IMAGES || files.length > TREAD_MAX_IMAGES) {
+  if (files.length !== TREAD_IMAGE_COUNT) {
     return Promise.reject(
-      new ApiError('INVALID_IMAGE_COUNT', 'Upload between one and three tread images.'),
+      new ApiError('INVALID_IMAGE_COUNT', 'Upload exactly three tread images in inner, center, outer order.'),
     )
   }
   const body = new FormData()
@@ -64,6 +72,37 @@ export function analyzeTread(files: readonly File[], options: CallOptions = {}):
     timeoutMs: UPLOAD_TIMEOUT_MS,
     ...options,
   })
+}
+
+/**
+ * POST /api/analyze/sidewall/manual: valida una correcció del flanc al servidor, que en
+ * recalcula load_kg i speed_kmh. No desa res (docs/api.md · Operacions sense contracte HTTP).
+ * Si falten camps, rebutja amb SIDEWALL_CORRECTION_REQUIRED (vegeu correctionRequiredDetail).
+ */
+export function submitSidewallManual(
+  input: SidewallManualRequest,
+  options: CallOptions = {},
+): Promise<SidewallManualResponse> {
+  return request<SidewallManualResponse>('/api/analyze/sidewall/manual', {
+    method: 'POST',
+    json: input,
+    ...options,
+  })
+}
+
+/** El detail del 422 SIDEWALL_CORRECTION_REQUIRED, o null si l'error és un altre. */
+export function correctionRequiredDetail(error: unknown): SidewallCorrectionRequiredDetail | null {
+  if (!(error instanceof ApiError) || error.code !== 'SIDEWALL_CORRECTION_REQUIRED' || !error.detail) return null
+  const { readable_values, fields } = error.detail
+  return {
+    code: 'SIDEWALL_CORRECTION_REQUIRED',
+    message: error.message,
+    readable_values:
+      typeof readable_values === 'object' && readable_values !== null
+        ? (readable_values as SidewallCorrectionRequiredDetail['readable_values'])
+        : {},
+    fields: Array.isArray(fields) ? (fields as SidewallCorrectionRequiredDetail['fields']) : [],
+  }
 }
 
 /** POST /api/analyze/damages: camp `file`, una imatge o un vídeo. */
@@ -83,5 +122,6 @@ export const inspectionService = {
   getMockInspection,
   analyzeSidewall,
   analyzeTread,
+  submitSidewallManual,
   analyzeDamages,
 }

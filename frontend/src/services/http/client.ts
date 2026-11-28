@@ -28,12 +28,23 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode
   /** Estat HTTP, o null si la petició no ha arribat a tenir resposta. */
   readonly status: number | null
+  /**
+   * Objecte `detail` complet del backend, quan n'hi ha. Alguns errors hi afegeixen camps
+   * (p. ex. SIDEWALL_CORRECTION_REQUIRED porta readable_values i fields).
+   */
+  readonly detail: Readonly<Record<string, unknown>> | null
 
-  constructor(code: ApiErrorCode, message: string, status: number | null = null) {
+  constructor(
+    code: ApiErrorCode,
+    message: string,
+    status: number | null = null,
+    detail: Readonly<Record<string, unknown>> | null = null,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.status = status
+    this.detail = detail
   }
 
   /** Forma { code, message } del backend, útil per mostrar o registrar l'error. */
@@ -59,6 +70,8 @@ export interface RequestOptions {
   method?: 'GET' | 'POST'
   /** FormData per a multipart; el navegador hi posa el Content-Type amb el boundary. */
   body?: FormData
+  /** Cos JSON (alternativa a body). S'envia amb Content-Type: application/json. */
+  json?: unknown
   timeoutMs?: number
   /** Senyal extern per cancel·lar (canvi de pantalla, nova captura...). */
   signal?: AbortSignal
@@ -69,7 +82,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError('INVALID_PATH', `API paths must be relative and start with /api/: ${path}`)
   }
 
-  const { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = options
+  const { method = 'GET', body, json, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = options
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (json !== undefined) headers['Content-Type'] = 'application/json'
   const controller = new AbortController()
   let timedOut = false
   const timer = setTimeout(() => {
@@ -87,8 +102,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     try {
       response = await fetch(path, {
         method,
-        body,
-        headers: { Accept: 'application/json' },
+        body: json !== undefined ? JSON.stringify(json) : body,
+        headers,
         signal: controller.signal,
       })
     } catch (error) {
@@ -135,7 +150,7 @@ function errorFromResponse(status: number, payload: unknown): ApiError {
 
   // Format documentat a docs/api.md: { detail: { code, message } }
   if (isRecord(detail) && typeof detail.code === 'string' && typeof detail.message === 'string') {
-    return new ApiError(detail.code, detail.message, status)
+    return new ApiError(detail.code, detail.message, status, detail)
   }
 
   // Validació automàtica de FastAPI: { detail: [{ loc, msg, type }, ...] }

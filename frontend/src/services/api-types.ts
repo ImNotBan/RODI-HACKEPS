@@ -143,8 +143,20 @@ export interface DamagesAnalysisResponse {
 
 // --- Errors (docs/api.md · «Errors») ----------------------------------------
 
-/** Codis d'error documentats a docs/api.md. */
-export type DocumentedApiErrorCode = 'UNSUPPORTED_MEDIA_TYPE' | 'INVALID_IMAGE_COUNT'
+/**
+ * Codis d'error documentats a docs/api.md.
+ * Els del flanc i la profunditat experimental vénen de la versió de docs/api.md de la branca
+ * Wheel_Structure (Oriol), encara no fusionada a main.
+ */
+export type DocumentedApiErrorCode =
+  | 'UNSUPPORTED_MEDIA_TYPE'
+  | 'INVALID_IMAGE_COUNT'
+  | 'SIDEWALL_CORRECTION_REQUIRED' // 422: cal completar camps del flanc a mà
+  | 'SIDEWALL_IMAGE_TOO_LARGE' // 413
+  | 'SIDEWALL_ANALYSIS_UNAVAILABLE' // 503: Gemini no disponible; repetir o entrada manual
+  | 'TREAD_ANALYSIS_FAILED' // 422: no s'ha trobat la sonda
+  | 'INVALID_TREAD_IMAGE' // 422: imatge no descodificable
+  | 'TREAD_CLASSIFICATION_PENDING' // 409: mínim exactament a 4,0 mm (Q-06)
 
 /** Cos d'error documentat: { "detail": { "code", "message" } }. */
 export interface ApiErrorBody {
@@ -152,4 +164,37 @@ export interface ApiErrorBody {
     code: string
     message: string
   }
+}
+
+// --- Flanc manual (POST /api/analyze/sidewall/manual) ------------------------
+// Font: docs/api.md de la branca Wheel_Structure (pendent de fusionar a main).
+
+/** Camps que accepta el backend com a text. dot_date = 4 dígits SSAA (setmana i any). */
+export type SidewallManualField =
+  | 'width_mm'
+  | 'aspect_ratio'
+  | 'construction'
+  | 'rim_inches'
+  | 'load_index'
+  | 'speed_index'
+  | 'dot_date'
+
+/** Cos JSON. Els valors de `values` tenen prioritat sobre els de `transcript`. */
+export interface SidewallManualRequest {
+  filename?: string | null
+  transcript?: string
+  values?: Partial<Record<SidewallManualField, string>>
+}
+
+/** Mateixa forma que l'anàlisi de foto; un resultat complet porta mock: false. */
+export type SidewallManualResponse = SidewallAnalysisResponse
+
+/** detail del 422 SIDEWALL_CORRECTION_REQUIRED (tant de la foto com de la ruta manual). */
+export interface SidewallCorrectionRequiredDetail {
+  code: 'SIDEWALL_CORRECTION_REQUIRED'
+  message: string
+  /** Valors que el servidor ha pogut llegir, com a text. */
+  readable_values: Partial<Record<SidewallManualField, string>>
+  /** Camps que cal revisar, amb una indicació (en anglès) del servidor. */
+  fields: { field: SidewallManualField; message: string }[]
 }

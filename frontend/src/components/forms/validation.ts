@@ -5,6 +5,11 @@
  * Els camps obligatoris del flanc estan pendents de confirmació (Q-07).
  */
 
+import type {
+  SidewallCorrectionRequiredDetail,
+  SidewallManualField,
+  SidewallResult,
+} from '../../services/api-types'
 import type { SidewallCorrection, TreadCorrection, VehicleDraft } from '../../store/inspection.store'
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>
@@ -129,6 +134,88 @@ export function validateSidewall(
       dot_year: numbers.dot_year ?? null,
     },
   }
+}
+
+// --- Flanc validat al servidor (POST /api/analyze/sidewall/manual) ----------------
+
+/** Camps que el servidor rep tal qual (com a text). DOT va a part, com a dot_date. */
+const MANUAL_DIRECT_FIELDS = [
+  'width_mm',
+  'aspect_ratio',
+  'construction',
+  'rim_inches',
+  'load_index',
+  'speed_index',
+] as const satisfies readonly (SidewallField & SidewallManualField)[]
+
+const pad2 = (value: number) => String(value).padStart(2, '0')
+
+/**
+ * Correcció del formulari → `values` del servidor. dot_date són 4 dígits SSAA (setmana i any),
+ * així que només es pot enviar per a anys a partir del 2000. load_kg i speed_kmh no s'envien:
+ * el servidor els calcula a partir dels índexs.
+ */
+export function toManualValues(correction: SidewallCorrection): Partial<Record<SidewallManualField, string>> {
+  const values: Partial<Record<SidewallManualField, string>> = {}
+  for (const field of MANUAL_DIRECT_FIELDS) {
+    const value = correction[field]
+    if (value !== null && value !== '') values[field] = String(value)
+  }
+  const { dot_week: week, dot_year: year } = correction
+  if (week !== null && year !== null && year >= 2000 && year <= 2099) {
+    values.dot_date = `${pad2(week)}${pad2(year % 100)}`
+  }
+  return values
+}
+
+/** Valors llegits pel servidor (readable_values) → text del formulari. */
+export function fromReadableValues(
+  readable: SidewallCorrectionRequiredDetail['readable_values'],
+): Partial<SidewallFormValues> {
+  const values: Partial<SidewallFormValues> = {}
+  for (const field of MANUAL_DIRECT_FIELDS) {
+    const value = readable[field]
+    if (value) values[field] = value
+  }
+  const dot = readable.dot_date
+  if (dot && /^\d{4}$/.test(dot)) {
+    values.dot_week = String(Number(dot.slice(0, 2)))
+    values.dot_year = String(2000 + Number(dot.slice(2)))
+  }
+  return values
+}
+
+/** Indicacions en català per als camps que el servidor marca (les seves són en anglès). */
+const SERVER_FIELD_MESSAGES: Record<SidewallManualField, string> = {
+  width_mm: 'Revisa l\'amplada: el número abans de la barra (p. ex. 205 a 205/55).',
+  aspect_ratio: 'Revisa el perfil: el número després de la barra (p. ex. 55 a 205/55).',
+  construction: 'Revisa la construcció: la lletra després del perfil (p. ex. R a R16).',
+  rim_inches: 'Revisa la llanta: el número després de la construcció (p. ex. 16 a R16).',
+  load_index: 'Revisa l\'índex de càrrega: el número després de la mida (p. ex. 91 a 91V).',
+  speed_index: 'Revisa l\'índex de velocitat: la lletra després de la càrrega (p. ex. V a 91V).',
+  dot_date: 'Revisa el DOT: els 4 últims dígits (setmana i any). Si no hi són, mira l\'altre costat.',
+}
+
+/** Camps marcats pel servidor → errors del formulari. dot_date es mostra a setmana i any. */
+export function serverFieldErrors(fields: SidewallCorrectionRequiredDetail['fields']): FieldErrors<SidewallField> {
+  const errors: FieldErrors<SidewallField> = {}
+  for (const { field } of fields) {
+    const message = SERVER_FIELD_MESSAGES[field]
+    if (!message) continue
+    if (field === 'dot_date') {
+      errors.dot_week = message
+      errors.dot_year = message
+    } else {
+      errors[field] = message
+    }
+  }
+  return errors
+}
+
+/** Resultat validat pel servidor → correcció manual (sense confidence, que no aplica). */
+export function correctionFromResult(result: SidewallResult): SidewallCorrection {
+  const { confidence: _confidence, ...correction } = result
+  return correction
 }
 
 // --- Correcció de la profunditat ------------------------------------------------

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OK_AT_4MM, classifyTread, worstTreadStatus } from './tread-status'
+import { OK_AT_4MM, classifyTread, formatTreadMm, worstTreadStatus } from './tread-status'
 
 // FR-05 · casos de frontera de docs/requirements.md
 describe('classifyTread', () => {
@@ -45,5 +45,14 @@ describe('worstTreadStatus', () => {
   })
   it('retorna null si no hi ha cap estat', () => {
     expect(worstTreadStatus([null, undefined])).toBeNull()
+  })
+})
+
+describe('formatTreadMm', () => {
+  it('mostra un decimal com a mínim i dos com a màxim, amb coma', () => {
+    expect(formatTreadMm(4.6)).toBe('4,6')
+    expect(formatTreadMm(4)).toBe('4,0')
+    expect(formatTreadMm(4.25)).toBe('4,25')
+    expect(formatTreadMm(1.55)).toBe('1,55')
   })
 })
