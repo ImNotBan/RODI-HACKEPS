@@ -1,5 +1,7 @@
 import { CircleCheck, FlaskConical, ImageOff, Pencil, ScanSearch } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+import { BrandLogo, BRAND_FOOTER } from '../brand/BrandLogo'
+import { STATUS_ICON } from '../ui/StatusBadge'
 import type {
   DamageResult,
   DamageSeverity,
@@ -18,6 +20,7 @@ import {
   OVERALL_STATUS_LABEL,
   OVERALL_STATUS_VISUAL,
   STATUS_COLOR,
+  STATUS_LABEL,
   type VisualStatus,
 } from '../ui/status'
 import { TREAD_ZONES, TreadZones, type TreadZoneId } from '../results/TreadZones'
@@ -271,9 +274,11 @@ function DamageCard({ d }: { d: ReportDamage }) {
  * Honestedat: cada dada indica si ve de l'anàlisi automàtica o s'ha introduït a mà,
  * i si és simulada (`mock: true`). Es pot imprimir (classe .print-area a styles/index.css).
  */
-/** Número de l'informe: l'id de la inspecció si n'hi ha; si no, la data i hora d'inici (local, no és cap dada nova). */
+const TIME = new Intl.DateTimeFormat('ca', { hour: '2-digit', minute: '2-digit' })
+const LEGEND: VisualStatus[] = ['correcte', 'planificar', 'canviar', 'critic']
+
+/** Número de l'informe RV-AAAAMMDD-HHMM: data i hora d'inici de la inspecció (local, no és cap dada nova). */
 export function reportNumber(inspection?: Partial<InspectionMetadata>): string {
-  if (inspection?.id) return inspection.id
   const d = inspection?.created_at ? new Date(inspection.created_at) : null
   if (!d || Number.isNaN(d.getTime())) return DASH
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -289,9 +294,17 @@ export function reportNumber(inspection?: Partial<InspectionMetadata>): string {
 export function CustomerReport({ vehicle, inspection, report, reportMock, tires, damages }: CustomerReportProps) {
   const anyMock = Boolean(reportMock || CAPTURE_ORDER.some((id) => tires[id].mock) || damages.some((d) => d.mock))
   const vehicleName = [vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || DASH
+  // Tècnic: camp lliure de la pantalla (no es desa ni s'envia); a l'imprès surt el text o «—».
+  const [technician, setTechnician] = useState('')
+  const techId = useId()
+  const started = inspection?.created_at ? new Date(inspection.created_at) : null
+  const time = started && !Number.isNaN(started.getTime()) ? TIME.format(started) : DASH
   const meta: [string, ReactNode][] = [
-    ['Matrícula', <span className="font-mono font-semibold tracking-wider">{vehicle?.plate || DASH}</span>],
     ['Data', <span className="font-mono whitespace-nowrap tabular-nums">{formatDate(inspection?.created_at)}</span>],
+    ['Hora', <span className="font-mono tabular-nums">{time}</span>],
+  ]
+  const vehicleRows: [string, ReactNode][] = [
+    ['Matrícula', <span className="font-mono font-semibold tracking-wider">{vehicle?.plate || DASH}</span>],
     ['Vehicle', <span className="font-semibold">{vehicleName}</span>],
     ['Quilòmetres', <span className="font-mono tabular-nums">{vehicle?.mileage_km != null ? `${vehicle.mileage_km.toLocaleString('ca')} km` : DASH}</span>],
   ]
@@ -300,25 +313,51 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
     <article className="report-document print-area mx-auto w-full max-w-3xl text-[var(--report-ink)] sm:rounded-[var(--radius-card)] sm:bg-[var(--report-paper)] sm:p-8 sm:shadow-raised sm:ring-1 sm:ring-white/10 print:max-w-none print:p-0 print:shadow-none">
       <header className="border-b border-[var(--report-line)] pb-5">
         <div className="flex items-start justify-between gap-4">
-          <p className="text-[12px] leading-4 font-semibold tracking-[0.08em] text-[var(--report-muted)] uppercase">
-            <span className="text-[var(--report-ink)]">Rodi Motor Services</span>
-            <span aria-hidden> · </span>
-            <span className="max-[380px]:block">Informe d'inspecció de pneumàtics</span>
+          <BrandLogo size="md" />
+          <p className="text-right font-mono text-[11px] leading-4 text-[var(--report-muted)]">
+            Núm. informe
+            <span className="block text-[13px] font-semibold text-[var(--report-ink)]">{reportNumber(inspection)}</span>
           </p>
-          <span aria-hidden className="mt-1 h-[2px] w-6 shrink-0 rounded-full bg-rodi" />
         </div>
-        <h1 className="mt-3 font-display text-[36px] leading-[0.95] font-semibold sm:text-[48px]">Estat del vehicle</h1>
-        <p className="mt-1.5 font-mono text-[12px] text-[var(--report-muted)]">Núm. {reportNumber(inspection)}</p>
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+        <h1 className="mt-6 font-display text-[30px] leading-[1] font-semibold sm:text-[40px]">Informe d'inspecció de pneumàtics</h1>
+        <dl className="mt-4 grid grid-cols-3 gap-x-4 text-sm">
           {meta.map(([k, v]) => (
             <div key={k} className="min-w-0">
               <dt className="text-[11px] font-semibold tracking-[0.1em] text-[var(--report-muted)] uppercase">{k}</dt>
               <dd className="mt-0.5 truncate">{v}</dd>
             </div>
           ))}
+          <div className="min-w-0">
+            <dt className="text-[11px] font-semibold tracking-[0.1em] text-[var(--report-muted)] uppercase">
+              <label htmlFor={techId}>Tècnic</label>
+            </dt>
+            <dd className="mt-0.5">
+              <input
+                id={techId}
+                value={technician}
+                onChange={(e) => setTechnician(e.target.value)}
+                placeholder={DASH}
+                autoComplete="name"
+                className="no-print -mx-1 w-full rounded-md border border-transparent bg-transparent px-1 text-sm text-[var(--report-ink)] placeholder:text-[var(--report-muted)] hover:border-[var(--report-line)] focus:border-[var(--report-line)] focus:outline-none"
+              />
+              <span className="hidden print:inline">{technician || DASH}</span>
+            </dd>
+          </div>
         </dl>
       </header>
 
+      <section aria-label="Vehicle" className="border-b border-[var(--report-line)] py-4">
+        <dl className="grid grid-cols-3 gap-x-4 text-sm">
+          {vehicleRows.map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-[11px] font-semibold tracking-[0.1em] text-[var(--report-muted)] uppercase">{k}</dt>
+              <dd className="mt-0.5 truncate">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <p className="mt-6 text-[11px] font-semibold tracking-[0.14em] text-[var(--report-muted)] uppercase">Resum</p>
       <Recommendation report={report} mock={reportMock} />
       {anyMock && (
         <p className="mt-5 flex items-start gap-2 text-[13px] leading-snug text-[var(--report-muted)]">
@@ -349,6 +388,18 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
             <TireCell key={id} id={id} data={tires[id]} index={i} />
           ))}
         </ul>
+        {/* Llegenda del semàfor: sempre icona + text (llindars a lib/tread-status, Q-06) */}
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px]" aria-label="Llegenda">
+          {LEGEND.map((st) => {
+            const Icon = STATUS_ICON[st]
+            return (
+              <li key={st} className="inline-flex items-center gap-1.5">
+                <Icon className="size-3.5" style={{ color: STATUS_COLOR[st] }} aria-hidden />
+                {STATUS_LABEL[st]}
+              </li>
+            )
+          })}
+        </ul>
       </section>
 
       <section className="mt-8">
@@ -370,17 +421,20 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
             <OriginTags source="auto" /> mesurat per la càmera
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <OriginTags source="manual" /> escrit pel recepcionista
+            <OriginTags source="manual" /> escrit pel tècnic
           </span>
           <span className="inline-flex items-center gap-1.5">
             <OriginTags mock /> dada de prova
           </span>
         </div>
         <p>
-          Cada pneumàtic es mostra en tall: l'altura de cada bloc és el dibuix que queda a l'interior, al centre i a l'exterior.
-          Per sota de la línia vermella, el pneumàtic no és legal.
+          Mesures orientatives obtingudes amb la càmera del mòbil. No substitueixen la comprovació amb profundímetre.
+          Per sota de 1,6 mm el pneumàtic no és legal.
         </p>
-        <p className="pt-2 text-[11px] tracking-[0.14em] uppercase">Rodi Motor Services</p>
+        <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--report-line)] pt-3">
+          <BrandLogo size="sm" className="text-[var(--report-ink)]" />
+          <p className="text-right text-[11px]">Generat amb {BRAND_FOOTER}</p>
+        </div>
       </footer>
     </article>
   )

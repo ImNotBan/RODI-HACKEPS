@@ -208,8 +208,6 @@ function Floor() {
   const small = typeof window !== 'undefined' && window.innerWidth < 768
   return (
     <>
-      {/* Fons i boira del mateix negre: el terra s'esvaeix sense línia d'horitzó */}
-      <color attach="background" args={[colors.bg]} />
       <fog attach="fog" args={[colors.bg, 5, 11]} />
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]}>
         <circleGeometry args={[10, 64]} />
@@ -219,8 +217,9 @@ function Floor() {
           mixBlur={1}
           mixStrength={small ? 2.2 : 3}
           mirror={0}
-          roughness={0.9}
-          metalness={0.2}
+          roughness={0.95}
+          metalness={0}
+          envMapIntensity={0.08}
           depthScale={0.8}
           minDepthThreshold={0.3}
           maxDepthThreshold={1.2}

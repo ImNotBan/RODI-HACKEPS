@@ -70,7 +70,7 @@ export function StartPage() {
     >
       {/* Fons: gradient radial molt suau i el cotxe 3D protagonista (quiet amb reduced-motion) */}
       <div className="absolute inset-0 bg-[radial-gradient(70%_45%_at_50%_42%,rgb(150_160_175/0.10),transparent_70%)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-[13%] h-[44%] sm:inset-y-0 sm:top-0 sm:left-[38%] sm:h-auto" aria-hidden>
+      <div className="pointer-events-none absolute inset-x-0 top-[8%] h-[50%] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_78%,transparent)] sm:[mask-image:linear-gradient(to_right,transparent,black_12%)] sm:inset-y-0 sm:top-0 sm:left-[38%] sm:h-auto" aria-hidden>
         <VehicleViewer key={theme} wheels={ILLUSTRATION} showLabels={false} ambient />
       </div>
 

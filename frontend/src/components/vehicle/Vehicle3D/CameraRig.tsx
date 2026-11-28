@@ -37,7 +37,7 @@ const easeOutQuart = (t: number) => 1 - (1 - t) ** 4
 function fitDistance(camera: PerspectiveCamera, aspect: number) {
   const vfov = MathUtils.degToRad(camera.fov)
   const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect)
-  return (aspect < 1 ? FRAME_RADIUS_PORTRAIT : FRAME_RADIUS) / Math.sin(Math.min(vfov, hfov) / 2)
+  return (aspect < 1.2 ? FRAME_RADIUS_PORTRAIT : FRAME_RADIUS) / Math.sin(Math.min(vfov, hfov) / 2)
 }
 
 interface Tween {

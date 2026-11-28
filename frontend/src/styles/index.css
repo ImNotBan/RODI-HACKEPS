@@ -382,7 +382,13 @@
 }
 
 /* L'informe s'imprimeix en blanc; la generació de PDF és de la Laia. */
-@page { size: A4; margin: 12mm; }
+@page {
+  size: A4;
+  margin: 12mm 12mm 16mm;
+  /* Paginació a l'imprès (Chrome i Edge) */
+  @bottom-right { content: "Pàgina " counter(page) " de " counter(pages); font: 9px sans-serif; color: #555; }
+  @bottom-left { content: "Rodi Vision · Rodi Motor Services"; font: 9px sans-serif; color: #555; }
+}
 @media print {
   .report-document {
     --report-paper: #fff;
@@ -413,6 +419,8 @@
   }
   *:has(.print-area) > *:not(.print-area):not(:has(.print-area)) { display: none !important; }
   .print-area {
+    /* Imprès en blanc i negre net: els estats es llegeixen per la icona i el text */
+    filter: grayscale(1);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-size: 12px;
