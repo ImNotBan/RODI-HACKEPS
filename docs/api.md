@@ -283,10 +283,15 @@ Moneda o superfície del dibuix no detectada (`422`):
 {
   "detail": {
     "code": "TREAD_ANALYSIS_FAILED",
-    "message": "center: No one-euro coin circle detected; crop closer and avoid glare."
+    "message": "center: No one-euro coin circle detected; crop closer and avoid glare.",
+    "zones": {
+      "center": "No one-euro coin circle detected; crop closer and avoid glare."
+    }
   }
 }
 ```
+
+Es comproven les tres zones: `detail.zones` conté una entrada per cada zona que no s'ha pogut llegir, amb el motiu, i `detail.message` les uneix amb `; `. El frontend en mostra una indicació per zona perquè només calgui repetir aquelles fotos.
 
 Fitxer declarat com a imatge però no descodificable (`422`):
 

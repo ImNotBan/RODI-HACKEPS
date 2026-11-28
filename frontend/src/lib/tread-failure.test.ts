@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { treadFailure } from './tread-failure'
+import { treadFailure, treadFailures } from './tread-failure'
 
 describe('treadFailure', () => {
   it('extracts the failing zone and translates the reason', () => {
@@ -38,5 +38,33 @@ describe('treadFailure', () => {
   it('ignores errors that are not about the tread analysis', () => {
     expect(treadFailure({ code: 'NETWORK_ERROR', message: 'offline' })).toBeNull()
     expect(treadFailure(null)).toBeNull()
+  })
+})
+
+describe('treadFailures', () => {
+  it('lists every failing zone from detail.zones, in tread order', () => {
+    const failures = treadFailures({
+      code: 'TREAD_ANALYSIS_FAILED',
+      message: 'inner: Tread surface edge is not visible on both sides of the coin.; outer: No readable coin ring detected.',
+      detail: {
+        zones: {
+          outer: 'No readable coin ring detected.',
+          inner: 'Tread surface edge is not visible on both sides of the coin.',
+        },
+      },
+    })
+    expect(failures.map((failure) => failure.zone)).toEqual(['inner', 'outer'])
+    expect(failures[0].advice).toMatch(/vora de la goma/)
+    expect(failures[1].advice).toMatch(/vora daurada/)
+  })
+
+  it('falls back to the message when the backend sends no zones', () => {
+    expect(
+      treadFailures({ code: 'TREAD_ANALYSIS_FAILED', message: 'center: No readable coin ring detected.' }),
+    ).toEqual([{ zone: 'center', advice: expect.stringMatching(/vora daurada/) }])
+  })
+
+  it('is empty for other errors', () => {
+    expect(treadFailures({ code: 'TIMEOUT', message: 'slow' })).toEqual([])
   })
 })

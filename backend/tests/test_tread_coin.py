@@ -418,3 +418,15 @@ def test_rejects_a_coin_that_is_strongly_tilted() -> None:
 def test_rejects_rolls_beyond_the_supported_range() -> None:
     with pytest.raises(CoinNotDetectedError):
         estimate_coin_depth(synthetic_clean_coin(depth_mm=4.0, roll_deg=25.0))
+
+
+def test_reports_every_failing_zone_not_only_the_first() -> None:
+    blank = np.zeros((300, 300, 3), dtype=np.uint8)
+
+    with pytest.raises(CoinNotDetectedError) as caught:
+        measure_tread({"inner": blank, "center": synthetic_coin(depth_mm=3.5), "outer": blank})
+
+    failures = caught.value.failures
+    assert list(failures) == ["inner", "outer"]
+    assert str(caught.value).startswith("inner: ")
+    assert "outer: " in str(caught.value)

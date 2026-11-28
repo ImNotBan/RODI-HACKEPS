@@ -54,16 +54,31 @@ def assemble_tread_result(
     )
 
 
+class TreadZonesError(CoinNotDetectedError):
+    """One or more zones could not be read; failures maps each zone to its reason."""
+
+    def __init__(self, failures: Mapping[Zone, str]) -> None:
+        self.failures: dict[Zone, str] = dict(failures)
+        super().__init__("; ".join(f"{zone}: {reason}" for zone, reason in self.failures.items()))
+
+
 def measure_tread(images: Mapping[Zone, np.ndarray]) -> TreadResult:
-    """Measure inner, center and outer grooves from three one-euro coin photos."""
+    """Measure inner, center and outer grooves from three one-euro coin photos.
+
+    Every zone is analysed, so a failure reports all the zones to retake, not only the
+    first one.
+    """
     missing = [zone for zone in REQUIRED_ZONES if zone not in images]
     if missing:
         raise ValueError(f"Missing tread zones: {', '.join(missing)}")
 
     measurements: dict[Zone, CoinDepthEstimate] = {}
+    failures: dict[Zone, str] = {}
     for zone in REQUIRED_ZONES:
         try:
             measurements[zone] = estimate_coin_depth(images[zone])
         except CoinNotDetectedError as error:
-            raise CoinNotDetectedError(f"{zone}: {error}") from error
+            failures[zone] = str(error)
+    if failures:
+        raise TreadZonesError(failures)
     return assemble_tread_result(measurements)

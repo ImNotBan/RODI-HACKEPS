@@ -211,13 +211,14 @@ def analyze_tread(
             {zone: f"{image.shape[1]}x{image.shape[0]}" for zone, image in images.items()},
         )
         _save_tread_debug(raw_uploads, str(error))
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "TREAD_ANALYSIS_FAILED",
-                "message": str(error),
-            },
-        ) from error
+        detail: dict[str, object] = {
+            "code": "TREAD_ANALYSIS_FAILED",
+            "message": str(error),
+        }
+        failures = getattr(error, "failures", None)
+        if failures:
+            detail["zones"] = failures
+        raise HTTPException(status_code=422, detail=detail) from error
     except ValueError as error:
         raise HTTPException(
             status_code=422,

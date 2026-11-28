@@ -39,12 +39,39 @@ const ADVICE: readonly [RegExp, string][] = [
 
 const ZONE_PREFIX = /^(inner|center|outer):\s*/
 
+const TREAD_ZONES: readonly TreadZoneKey[] = ['inner', 'center', 'outer']
+
+const adviceFor = (reason: string) => ADVICE.find(([pattern]) => pattern.test(reason))?.[1] ?? reason
+
+interface TreadError {
+  code: string
+  message: string
+  /** detail del backend; TREAD_ANALYSIS_FAILED hi posa zones: { zona: motiu }. */
+  detail?: Readonly<Record<string, unknown>> | null
+}
+
 /** Motiu de l'error del dibuix, o null si l'error no és de l'anàlisi del dibuix. */
-export function treadFailure(error: { code: string; message: string } | null | undefined): TreadFailure | null {
-  if (!error || !TREAD_FAILURE_CODES.has(error.code)) return null
+export function treadFailure(error: TreadError | null | undefined): TreadFailure | null {
+  return treadFailures(error)[0] ?? null
+}
+
+/**
+ * Un motiu per cada zona que ha fallat, en ordre interior, centre, exterior.
+ * Fa servir detail.zones quan el backend l'envia; si no, llegeix la zona del missatge.
+ */
+export function treadFailures(error: TreadError | null | undefined): TreadFailure[] {
+  if (!error || !TREAD_FAILURE_CODES.has(error.code)) return []
+  const zones = error.detail?.zones
+  if (typeof zones === 'object' && zones !== null) {
+    const byZone = zones as Record<string, unknown>
+    const failures = TREAD_ZONES.filter((zone) => typeof byZone[zone] === 'string').map((zone) => ({
+      zone,
+      advice: adviceFor(byZone[zone] as string),
+    }))
+    if (failures.length > 0) return failures
+  }
   const match = ZONE_PREFIX.exec(error.message)
   const zone = match ? (match[1] as TreadZoneKey) : null
   const reason = match ? error.message.slice(match[0].length) : error.message
-  const advice = ADVICE.find(([pattern]) => pattern.test(reason))?.[1] ?? reason
-  return { zone, advice }
+  return [{ zone, advice: adviceFor(reason) }]
 }

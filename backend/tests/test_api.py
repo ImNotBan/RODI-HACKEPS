@@ -261,3 +261,24 @@ def test_tread_debug_stores_nothing_by_default(tmp_path, monkeypatch) -> None:
 
     assert response.status_code == 422
     assert list(tmp_path.iterdir()) == []
+
+
+def test_tread_error_lists_each_failing_zone() -> None:
+    blank_image = np.zeros((256, 80, 3), dtype=np.uint8)
+    encoded, buffer = cv2.imencode(".png", blank_image)
+    assert encoded
+
+    response = client.post(
+        "/api/analyze/tread",
+        files=[
+            ("files", ("inner.png", buffer.tobytes(), "image/png")),
+            ("files", ("center.png", synthetic_coin_bytes(depth_mm=3.5), "image/png")),
+            ("files", ("outer.png", buffer.tobytes(), "image/png")),
+        ],
+    )
+
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert detail["code"] == "TREAD_ANALYSIS_FAILED"
+    assert sorted(detail["zones"]) == ["inner", "outer"]
+    assert detail["message"].startswith("inner: ")

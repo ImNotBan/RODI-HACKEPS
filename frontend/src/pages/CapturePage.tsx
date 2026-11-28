@@ -16,7 +16,7 @@ import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../components/vehicle/capture-order'
 import { useObjectUrl } from '../hooks/useObjectUrl'
-import { treadFailure } from '../lib/tread-failure'
+import { treadFailures } from '../lib/tread-failure'
 import { usePhotoCapture } from '../hooks/usePhotoCapture'
 import type { SidewallCorrectionRequiredDetail } from '../services/api-types'
 import {
@@ -166,8 +166,9 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const jobError = job?.status === 'error' && !corrected ? job.error : null
   const error = errorMessage(jobError)
   const review = tab === 'flanc' ? correctionRequiredDetail(jobError) : null
-  /** Zona i motiu concret quan falla la mesura amb la moneda. */
-  const failure = tab === 'dibuix' ? treadFailure(jobError) : null
+  /** Zona i motiu concret de cada zona que falla en la mesura amb la moneda. */
+  const failures = tab === 'dibuix' ? treadFailures(jobError) : []
+  const failure = failures[0] ?? null
   const analyzing = job?.status === 'pending' || job?.status === 'processing'
 
   const openCorrection = (withReview: SidewallCorrectionRequiredDetail | null = null) => {
@@ -352,11 +353,15 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                   ) : undefined
                 }
               >
-                {failure ? (
-                  <>
-                    {failure.zone && <strong className="text-fg">{`Zona ${ZONE_LABEL[failure.zone].toLowerCase()}: `}</strong>}
-                    {failure.advice}
-                  </>
+                {failures.length > 0 ? (
+                  <ul className="flex flex-col gap-1.5">
+                    {failures.map((item) => (
+                      <li key={item.zone ?? 'general'}>
+                        {item.zone && <strong className="text-fg">{`Zona ${ZONE_LABEL[item.zone].toLowerCase()}: `}</strong>}
+                        {item.advice}
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
                   error
                 )}
