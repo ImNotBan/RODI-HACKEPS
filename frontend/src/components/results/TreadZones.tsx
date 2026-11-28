@@ -167,7 +167,11 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
           const top = y(z.mm)
           const color = STATUS_COLOR[z.status]
           return (
-            <g key={id}>
+            <g
+              key={id}
+              className="animate-reveal motion-reduce:animate-none"
+              style={{ animationDelay: `${i * 80}ms`, transformBox: 'fill-box' }}
+            >
               <rect
                 x={x}
                 y={top}
