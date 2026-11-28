@@ -28,7 +28,7 @@ const FRAME_RADIUS_PORTRAIT = 1.3
 const DURATION_MS = 450
 /** Entrada: el cotxe gira uns 25° i s'atura. */
 const ENTRANCE_MS = 1200
-const ENTRANCE_ANGLE = MathUtils.degToRad(25)
+const ENTRANCE_ANGLE = MathUtils.degToRad(30)
 
 /** Corba de sortida (com cubic-bezier(0.22, 1, 0.36, 1)): ràpida al principi i frena suau, sense rebot. */
 const easeOutQuart = (t: number) => 1 - (1 - t) ** 4

@@ -52,14 +52,14 @@
   --color-proc: #a3adbf;    /* processant (amb pulsació, vegeu .animate-soft-pulse) */
 
   /* Visor 3D: grafit metal·litzat, vidres fumats, fars freds i pilots sobris */
-  --color-car-paint: #5d6672;
+  --color-car-paint: #34373c; /* grafit fosc metal·litzat */
   --color-car-glass: #0b0e12;
   --color-car-lamp: #b9c2cd;
   --color-car-tail: #5c1417;
   --color-car-trim: #1a1d22;
   --color-car-plate: #5f656e;
-  --color-car-tire: #141518;
-  --color-car-rim: #aeb5bf;
+  --color-car-tire: #222326;
+  --color-car-rim: #3a3c41; /* llanta metàl·lica fosca */
   --color-car-floor: #0c0e11;
 
   /* Tipografia (fonts locals, vegeu els @import de dalt) */
