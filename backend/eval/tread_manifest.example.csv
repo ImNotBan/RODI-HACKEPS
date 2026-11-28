@@ -1,4 +1,4 @@
-sample_id,tire_id,zone,capture_repeat,protocol_version,device,image_path,reference_type,reference_band_mm,ground_truth_mm,prediction_mm,failure_reason,split
-synthetic-001,tire-demo-a,inner,1,probe-v1,synthetic,synthetic/inner.png,colour-probe,0.5,2.0,2.5,,calibration
-synthetic-002,tire-demo-b,center,1,probe-v1,synthetic,synthetic/center.png,colour-probe,0.5,4.0,3.0,,test
-synthetic-003,tire-demo-c,outer,1,probe-v1,synthetic,synthetic/outer.png,colour-probe,0.5,6.0,6.0,,test
+sample_id,tire_id,zone,capture_repeat,protocol_version,device,image_path,reference_type,reference_diameter_mm,ground_truth_mm,prediction_mm,failure_reason,split
+synthetic-001,tire-demo-a,inner,1,coin-v1,synthetic,synthetic/inner.png,one-euro-coin,23.25,2.0,2.5,,calibration
+synthetic-002,tire-demo-b,center,1,coin-v1,synthetic,synthetic/center.png,one-euro-coin,23.25,4.0,3.0,,test
+synthetic-003,tire-demo-c,outer,1,coin-v1,synthetic,synthetic/outer.png,one-euro-coin,23.25,6.0,6.0,,test

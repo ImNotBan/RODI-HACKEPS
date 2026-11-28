@@ -29,9 +29,9 @@
         "confidence": 0.96
       },
       "tread": {
-        "inner_mm": 4.7,
+        "inner_mm": 4.6,
         "center_mm": 4.8,
-        "outer_mm": 4.6,
+        "outer_mm": 4.7,
         "minimum_mm": 4.6,
         "status": "ok",
         "confidence": 0.91
@@ -54,9 +54,9 @@
         "confidence": 0.95
       },
       "tread": {
-        "inner_mm": 4.5,
+        "inner_mm": 4.4,
         "center_mm": 4.6,
-        "outer_mm": 4.4,
+        "outer_mm": 4.5,
         "minimum_mm": 4.4,
         "status": "ok",
         "confidence": 0.9
@@ -79,9 +79,9 @@
         "confidence": 0.93
       },
       "tread": {
-        "inner_mm": 2.8,
-        "center_mm": 2.7,
-        "outer_mm": 2.6,
+        "inner_mm": 2.6,
+        "center_mm": 2.8,
+        "outer_mm": 2.7,
         "minimum_mm": 2.6,
         "status": "replace",
         "confidence": 0.9
@@ -104,9 +104,9 @@
         "confidence": 0.94
       },
       "tread": {
-        "inner_mm": 2.9,
-        "center_mm": 2.8,
-        "outer_mm": 2.7,
+        "inner_mm": 2.7,
+        "center_mm": 2.9,
+        "outer_mm": 2.8,
         "minimum_mm": 2.7,
         "status": "replace",
         "confidence": 0.89

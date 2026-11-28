@@ -30,7 +30,7 @@ def test_failures_are_counted_and_excluded_from_mae() -> None:
             "center",
             4.0,
             None,
-            failure_reason="probe_not_detected",
+            failure_reason="coin_not_detected",
         ),
     ]
 

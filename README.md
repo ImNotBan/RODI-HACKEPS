@@ -6,7 +6,7 @@ Projecte de l'equip per al repte de **Rodi Motor Services** a la **HackEPS 2026*
 
 ## Estat actual
 
-El repositori és en fase d'**implementació de l'MVP**. L'arquitectura mínima aprovada és un frontend React + TypeScript i un backend Python amb FastAPI. Els endpoints simulats permeten construir el flux visual; l'anàlisi de profunditat ja utilitza una baseline experimental amb sonda de colors.
+El repositori és en fase d'**implementació de l'MVP**. L'arquitectura mínima aprovada és un frontend React + TypeScript i un backend Python amb FastAPI. Els endpoints simulats permeten construir el flux visual; l'anàlisi de profunditat ja utilitza una baseline experimental amb una moneda d'1 € inserida al solc.
 
 L'entorn de treball compartit és **Windows 11 amb WSL i Git**.
 
@@ -54,15 +54,17 @@ uvicorn app.main:app --reload --env-file .env
 
 L'API queda disponible a `http://127.0.0.1:8000` i la documentació interactiva a `http://127.0.0.1:8000/docs`.
 
-El fitxer local `backend/.env` és opcional i està ignorat per Git. Per activar l'anàlisi experimental de fotografies del flanc amb Gemini, cal completar-lo sense cometre la clau:
+El fitxer local `backend/.env` és opcional i està ignorat per Git. Per activar les anàlisis experimentals amb Gemini, cal completar-lo sense cometre la clau:
 
 ```dotenv
 SIDEWALL_GEMINI_ENABLED=1
 GEMINI_API_KEY=la_clau_local
 GEMINI_MODEL=gemini-3.8-flash
+DAMAGE_GEMINI_ENABLED=1
+GEMINI_VIDEO_MODEL=gemini-3.8-flash
 ```
 
-L'opció `--env-file .env` és la que carrega aquestes variables; el backend no llegeix el fitxer automàticament si s'omet aquesta opció. Sense `SIDEWALL_GEMINI_ENABLED=1`, la ruta de fotografia del flanc continua retornant el mock.
+L'opció `--env-file .env` és la que carrega aquestes variables; el backend no llegeix el fitxer automàticament si s'omet aquesta opció. Cada flag activa una integració independent. Sense `SIDEWALL_GEMINI_ENABLED=1`, la ruta de fotografia del flanc retorna el mock; sense `DAMAGE_GEMINI_ENABLED=1`, la ruta de danys també retorna el mock. Activeu el flag de danys només en un desplegament on tots els vídeos rebuts estiguin autoritzats per a Gemini.
 
 Executar les proves:
 
@@ -81,13 +83,13 @@ Endpoints disponibles:
 - `POST /api/analyze/tread`
 - `POST /api/analyze/damages`
 
-El contracte complet és a [docs/api.md](docs/api.md). La lectura manual del flanc valida dades localment; la ruta de fotografia retorna `mock: true` per defecte i `mock: false` quan Gemini està activat i completa la lectura. La profunditat retorna `mock: false` quan pot llegir les tres captures de la sonda. Els danys, inclosos els vídeos de la volta de 360°, encara retornen `mock: true`: el projecte no envia vídeos a Gemini actualment.
+El contracte complet és a [docs/api.md](docs/api.md). La lectura manual del flanc valida dades localment; la ruta de fotografia retorna `mock: true` per defecte i `mock: false` quan Gemini està activat i completa la lectura. La profunditat rep exactament tres fotografies amb una moneda d'1 €, en ordre interior, centre i exterior; retorna les tres mesures, el mínim i el semàfor amb `mock: false`. La ruta de danys accepta el vídeo de la volta de 360°: retorna dades sintètiques per defecte i, quan la integració està activada, danys visibles, timestamps, fotogrames JPEG d'evidència i un informe prudent amb `mock: false`.
 
 ### Servei extern: Gemini Developer API
 
-Gemini s'utilitza exclusivament per extreure els camps visibles d'una fotografia del flanc. Quan està activat, el backend envia a Google els píxels de la imatge preprocessada i el prompt d'extracció; no hi ha persistència local de la fotografia. El model configurat per al desenvolupament és `gemini-3.8-flash`. Aquesta integració no cobreix l'anàlisi de vídeos de danys: implementar-la requeriria una integració separada amb la Files API i una revisió de privacitat.
+Gemini s'utilitza per extreure els camps visibles d'una fotografia del flanc i, en una integració separada, per detectar danys exteriors visibles en un vídeo de 360°. En el primer cas, el backend envia a Google els píxels preprocessats i el prompt d'extracció. En el segon, el paquet `google-genai` puja temporalment el vídeo mitjançant la Files API, espera que sigui processable i demana una resposta JSON estructurada. El backend intenta eliminar el fitxer remot en tots els resultats, elimina sempre la còpia temporal local i extreu localment els fotogrames JPEG indicats. No hi ha persistència pròpia, però el vídeo sí que queda exposat al proveïdor durant el processament; cal confirmar per separat les condicions de retenció de Google. Els models de foto i vídeo es configuren amb `GEMINI_MODEL` i `GEMINI_VIDEO_MODEL`. Referències oficials: [comprensió de vídeo](https://ai.google.dev/gemini-api/docs/video-understanding), [Files API](https://ai.google.dev/api/files) i [sortides estructurades](https://ai.google.dev/gemini-api/docs/structured-output).
 
-No s'ha d'activar amb fotografies o vídeos privats de RODI fins que RODI o els organitzadors n'autoritzin explícitament l'enviament i l'equip confirmi les condicions d'ús i retenció del proveïdor. Vegeu [docs/sidewall-design.md](docs/sidewall-design.md#gemini-configuration-and-data-exposure) per als límits tècnics i de dades.
+No s'ha d'activar amb fotografies o vídeos privats de RODI fins que RODI o els organitzadors n'autoritzin explícitament l'enviament i l'equip confirmi les condicions d'ús i retenció del proveïdor. El flag del servidor és una barrera operativa, no una prova de consentiment de cada fitxer. Vegeu [docs/sidewall-design.md](docs/sidewall-design.md#gemini-configuration-and-data-exposure) per als límits específics del flanc.
 
 ## Restriccions importants
 

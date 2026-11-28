@@ -1,19 +1,17 @@
 import os
+import tempfile
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from .algorithms.probe import ProbeNotDetectedError
-from .algorithms.tread import (
-    REQUIRED_ZONES,
-    UnresolvedTreadThresholdError,
-    decode_image,
-    measure_tread,
-)
+from .algorithms.coin import CoinNotDetectedError
+from .algorithms.tread import REQUIRED_ZONES, decode_image, measure_tread
 from .mock_data import get_mock_inspection
-from .vision import sidewall
+from .vision import damages, sidewall
+from .vision.damage_gemini import DamageGeminiError
 from .vision.sidewall_gemini import SidewallGeminiError
 from .vision.sidewall_parser import SidewallField, parse_sidewall_text
 
@@ -36,6 +34,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_DAMAGE_VIDEO_TYPES = {
+    "video/3gpp": ".3gp",
+    "video/avi": ".avi",
+    "video/mp4": ".mp4",
+    "video/mpeg": ".mpeg",
+    "video/quicktime": ".mov",
+    "video/webm": ".webm",
+    "video/x-msvideo": ".avi",
+    "video/x-ms-wmv": ".wmv",
+}
+_DAMAGE_VIDEO_LIMIT = 250_000_000
+_TREAD_IMAGE_LIMIT = 15_000_000
 
 
 def _validate_media(file: UploadFile, *, allow_video: bool = False) -> None:
@@ -125,7 +136,10 @@ def _sidewall_response(analysis: sidewall.SidewallAnalysis, filename: str | None
 
 
 @app.post("/api/analyze/tread")
-async def analyze_tread(files: Annotated[list[UploadFile], File()]):
+def analyze_tread(
+    files: Annotated[list[UploadFile] | None, File()] = None,
+):
+    files = files or []
     if len(files) != len(REQUIRED_ZONES):
         raise HTTPException(
             status_code=422,
@@ -140,24 +154,29 @@ async def analyze_tread(files: Annotated[list[UploadFile], File()]):
         _validate_media(file)
 
     try:
-        images = {
-            zone: decode_image(await file.read())
-            for zone, file in zip(REQUIRED_ZONES, files, strict=True)
-        }
+        images = {}
+        for zone, file in zip(REQUIRED_ZONES, files, strict=True):
+            image_bytes = file.file.read(_TREAD_IMAGE_LIMIT + 1)
+            if len(image_bytes) > _TREAD_IMAGE_LIMIT:
+                raise HTTPException(
+                    status_code=413,
+                    detail={
+                        "code": "TREAD_IMAGE_TOO_LARGE",
+                        "message": (
+                            f"{zone}: Upload a tread photo no larger than 15 MB."
+                        ),
+                    },
+                )
+            try:
+                images[zone] = decode_image(image_bytes)
+            except ValueError as error:
+                raise ValueError(f"{zone}: {error}") from error
         result = measure_tread(images)
-    except ProbeNotDetectedError as error:
+    except CoinNotDetectedError as error:
         raise HTTPException(
             status_code=422,
             detail={
                 "code": "TREAD_ANALYSIS_FAILED",
-                "message": str(error),
-            },
-        ) from error
-    except UnresolvedTreadThresholdError as error:
-        raise HTTPException(
-            status_code=409,
-            detail={
-                "code": "TREAD_CLASSIFICATION_PENDING",
                 "message": str(error),
             },
         ) from error
@@ -177,12 +196,73 @@ async def analyze_tread(files: Annotated[list[UploadFile], File()]):
     }
 
 
+def _save_damage_video(file: UploadFile, mime_type: str) -> Path:
+    path: Path | None = None
+    size = 0
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb", suffix=_DAMAGE_VIDEO_TYPES[mime_type], delete=False
+        ) as temporary:
+            path = Path(temporary.name)
+            while chunk := file.file.read(1024 * 1024):
+                size += len(chunk)
+                if size > _DAMAGE_VIDEO_LIMIT:
+                    raise HTTPException(
+                        status_code=413,
+                        detail={
+                            "code": "DAMAGE_VIDEO_TOO_LARGE",
+                            "message": "Upload a video no larger than 250 MB.",
+                        },
+                    )
+                temporary.write(chunk)
+    except BaseException:
+        if path is not None:
+            path.unlink(missing_ok=True)
+        raise
+    if path is None:  # pragma: no cover - NamedTemporaryFile either returns or raises.
+        raise RuntimeError("Could not create the temporary damage video.")
+    return path
+
+
 @app.post("/api/analyze/damages")
 def analyze_damages(file: Annotated[UploadFile, File()]):
     _validate_media(file, allow_video=True)
+    if os.getenv("DAMAGE_GEMINI_ENABLED") == "1":
+        mime_type = file.content_type or ""
+        if mime_type not in _DAMAGE_VIDEO_TYPES:
+            raise HTTPException(
+                status_code=415,
+                detail={
+                    "code": "UNSUPPORTED_DAMAGE_VIDEO_TYPE",
+                    "message": "Upload a supported 360-degree vehicle video.",
+                },
+            )
+        video_path = _save_damage_video(file, mime_type)
+        try:
+            analysis = damages.analyze_damage_video(
+                video_path, mime_type, authorized_for_gemini=True
+            )
+        except DamageGeminiError:
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "code": "DAMAGE_ANALYSIS_UNAVAILABLE",
+                    "message": "Video analysis is unavailable. Retry or document damages manually.",
+                },
+            ) from None
+        finally:
+            video_path.unlink(missing_ok=True)
+        return {
+            "mock": False,
+            "filename": file.filename,
+            "result": analysis.damages,
+            "report": analysis.report,
+        }
+
     inspection = get_mock_inspection()
     return {
         "mock": True,
         "filename": file.filename,
         "result": inspection.damages,
+        "report": inspection.report,
     }

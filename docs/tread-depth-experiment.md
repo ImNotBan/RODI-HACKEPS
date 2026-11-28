@@ -1,8 +1,8 @@
 # Experiment de profunditat del dibuix
 
-Estat: **baseline experimental integrada a l'API; validació física pendent**.
+Estat: **baseline experimental amb moneda d'1 € integrada a l'API; validació física pendent**.
 
-## Variant accessible: moneda d'1 euro
+## Referència física: moneda d'1 euro
 
 Els organitzadors proposen explícitament la vora daurada d'una moneda d'1 euro, d'uns `3,5 mm`, com a pista. La moneda completa té `23,25 mm` de diàmetre i pot actuar com a escala per intentar una estimació contínua. No s'ha de posar plana al costat del pneumàtic: cal inserir-la verticalment al solc perquè la goma n'oculti la part corresponent a la profunditat.
 
@@ -12,7 +12,7 @@ Protocol d'una captura:
 2. Posar la càmera completament de cara a la moneda, sense perspectiva lateral, amb la lent aproximadament a l'altura de la superfície del pneumàtic; una vista des de dalt pot mostrar el fons del canal i produir un fals `0 mm`.
 3. Enquadrar la moneda sencera i la línia del pneumàtic als dos costats.
 4. Aplicar llum rasant, evitant zoom digital, reflexos forts i ombres sobre la vora inferior.
-5. Repetir la captura a interior, centre i exterior.
+5. Fer una sola captura del solc que es vol mesurar i repetir el protocol per a les zones interior, central i exterior.
 
 Des de `backend`, provar una imatge amb:
 
@@ -24,31 +24,30 @@ python -m scripts.measure_coin \
 
 La sortida inclou `depth_mm`, el cercle detectat, la línia de superfície i la confiança. La imatge `debug` dibuixa el cercle en verd i la superfície estimada en vermell: si no coincideixen visualment, la lectura no és vàlida. Aquesta heurística encara necessita una fotografia real per ajustar rotació, reflexos i textura del pneumàtic.
 
-Una fotografia RGB normal no demostra profunditat mètrica. La baseline converteix la profunditat en una lectura observable mitjançant una sonda fina amb 16 franges de color úniques de `0,5 mm`. La superfície del pneumàtic oculta les franges inserides al solc; la primera franja visible dona una estimació quantitzada.
+Una fotografia RGB normal no demostra profunditat mètrica. La baseline utilitza el diàmetre conegut de la moneda (`23,25 mm`) com a escala: detecta el cercle, estima la línia de la superfície del pneumàtic als dos costats i converteix la part oculta en mil·límetres.
 
 No s'ha d'afirmar precisió real fins a comparar captures de pneumàtics amb el profundímetre.
 
-## Preparar la sonda
+## Preparar la captura
 
-1. Imprimir [`assets/tread-probe.svg`](assets/tread-probe.svg) al `100%`, sense ajustar a pàgina.
-2. Verificar que la barra de control mesura exactament `20 mm`.
-3. Fixar la tira sobre plàstic prim i rígid; no canviar l'ordre dels colors.
-4. Retallar la sonda a `4 mm` d'amplada i tallar la punta exactament a la línia inferior de la primera franja; qualsevol marge afegeix un error sistemàtic.
+1. Utilitzar una moneda real d'1 € sense tapar-ne la vora exterior.
+2. Inserir-la verticalment fins al fons del solc.
+3. Mantenir la cara de la moneda paral·lela al sensor i la lent a l'altura de la superfície del pneumàtic.
+4. Deixar visible el pneumàtic a banda i banda de la moneda perquè l'algoritme pugui estimar la línia de superfície.
 5. Confirmar amb RODI que aquesta referència física és admissible abans de dependre'n.
 
-Si la impressió altera les franges o la sonda es flexiona, el protocol no és vàlid.
+Si la moneda queda inclinada, hi ha reflexos forts o no es veu la superfície als dos costats, la captura no és vàlida.
 
 ## Protocol de captura
 
 Per cada pneumàtic:
 
-1. Marcar un punt concret a interior, centre i exterior.
-2. Inserir la sonda fins al fons del solc sense comprimir la goma.
-3. Fer una fotografia macro amb la sonda perpendicular a la superfície local del pneumàtic i vertical dins del fotograma; utilitzar una guia física si és possible.
-4. Utilitzar la càmera principal, sense zoom digital, amb focus a la sonda i llum rasant constant.
-5. Repetir tres vegades retirant i recol·locant la sonda; descartar captures on la perpendicularitat no es pugui verificar.
-6. Mesurar el mateix punt tres vegades amb profundímetre.
-7. Fer servir la mediana de les tres lectures com a ground truth.
+1. Identificar, en aquest ordre, un solc representatiu de les zones interior, central i exterior.
+2. A cada zona, inserir la moneda fins al fons sense comprimir la goma.
+3. Fer una fotografia macro amb la moneda de cara, vertical i amb la lent a l'altura de la superfície local.
+4. Utilitzar la càmera principal, sense zoom digital, amb focus a la moneda i llum rasant constant.
+5. Per validar l'algoritme, repetir cada captura retirant i recol·locant la moneda; aquest pas de laboratori no forma part del flux normal de tres fotos.
+6. Mesurar cadascun dels tres punts amb profundímetre i registrar-lo com a ground truth de la zona corresponent.
 
 Les imatges reals i el manifest han d'anar a `data/private/tread/`, que no es versiona.
 
@@ -65,27 +64,27 @@ python -m pip install -r requirements-dev.txt
 ```bash
 cd backend
 source .venv/bin/activate
-python -m pytest tests/test_tread_probe.py tests/test_tread_metrics.py
+python -m pytest tests/test_tread_coin.py tests/test_tread_metrics.py
 ```
 
-Aquestes proves verifiquen el detector de colors, el contracte `TreadResult` i les mètriques. No demostren precisió física.
+Aquestes proves verifiquen el detector de moneda i la geometria, el contracte `TreadResult` i les mètriques. No demostren precisió física.
 
-## Mesurar tres fotografies
+## Mesurar les tres fotografies
 
-Retalla cada fotografia perquè la sonda ocupi la major part del fotograma i mantén la punta a baix. Després executa:
+Retalla la fotografia perquè la moneda i la superfície adjacent ocupin la major part del fotograma. Després executa:
 
 ```bash
 cd backend
 source .venv/bin/activate
 python -m scripts.measure_tread \
-  --inner ../data/private/tread/inner.jpg \
-  --center ../data/private/tread/center.jpg \
-  --outer ../data/private/tread/outer.jpg
+  --inner ../data/private/tread/inner-coin.jpg \
+  --center ../data/private/tread/center-coin.jpg \
+  --outer ../data/private/tread/outer-coin.jpg
 ```
 
-L'ordre retorna el mateix `TreadResult` que consumirà l'API. Si els colors no són llegibles, falla explícitament en lloc d'inventar una mesura.
+La comanda retorna el mateix `TreadResult` que consumirà l'API: `inner_mm`, `center_mm`, `outer_mm`, `minimum_mm`, `status` i `confidence`. El semàfor utilitza el mínim i la confiança agregada és la menor de les tres. Si en qualsevol zona no es detecten de manera fiable la moneda o la superfície, falla explícitament i identifica la zona en lloc d'inventar una mesura.
 
-Aquesta baseline requereix **exactament tres fotografies**, una per zona. L'endpoint retorna un error estructurat si falta una captura o si la sonda no és llegible, perquè el frontend pugui oferir la correcció manual de `FR-09`.
+Aquesta baseline requereix **exactament tres fotografies** en ordre interior, centre i exterior. L'endpoint retorna un error estructurat si falta una captura o si una moneda no és llegible, perquè el frontend pugui oferir una nova captura. La correcció manual de `FR-09` continua pendent de definir (`Q-17`).
 
 ## Provar el harness de mètriques
 
@@ -116,8 +115,9 @@ Si el mètode falla, cal canviar el protocol físic abans d'afegir ML. La vora d
 
 La integració actual:
 
-1. Decodificar els tres fitxers rebuts a `/api/analyze/tread`.
-2. Assignar-los a `inner`, `center` i `outer` segons el protocol del frontend.
-3. Cridar `measure_tread(images)`.
-4. Retornar el mateix `TreadResult` amb `mock: false`.
-5. Retorna un error estructurat si la sonda no es detecta; el frontend ha de mantenir el fallback manual.
+1. Validar que `/api/analyze/tread` rep exactament tres camps `files` en ordre interior, centre i exterior.
+2. Decodificar les tres imatges i associar-les a la seva zona.
+3. Detectar a cada foto la moneda d'1 € i la línia de superfície adjacent.
+4. Cridar `measure_tread(images_by_zone)` i classificar la profunditat mínima.
+5. Retornar el `TreadResult` agregat amb `mock: false`.
+6. Retornar un error estructurat amb la zona afectada si la moneda o la superfície no es detecten; el frontend pot demanar una nova captura mentre la correcció manual de `FR-09` continuï pendent.

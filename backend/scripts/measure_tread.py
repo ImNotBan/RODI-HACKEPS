@@ -11,7 +11,9 @@ def _read_image(path: Path):
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Measure three tread zones with the experimental colour probe."
+        description=(
+            "Measure inner, center and outer tread depth from three one-euro coin photos."
+        )
     )
     parser.add_argument("--inner", type=Path, required=True)
     parser.add_argument("--center", type=Path, required=True)

@@ -26,10 +26,10 @@ class SidewallResult(BaseModel):
 
 
 class TreadResult(BaseModel):
-    inner_mm: float
-    center_mm: float
-    outer_mm: float
-    minimum_mm: float
+    inner_mm: float = Field(ge=0)
+    center_mm: float = Field(ge=0)
+    outer_mm: float = Field(ge=0)
+    minimum_mm: float = Field(ge=0)
     status: TreadStatus
     confidence: float = Field(ge=0, le=1)
 
@@ -41,6 +41,12 @@ class TireResult(BaseModel):
     recommendation: str
 
 
+class DamageEvidence(BaseModel):
+    timestamp_seconds: float = Field(ge=0)
+    mime_type: Literal["image/jpeg"]
+    image_base64: str = Field(min_length=1)
+
+
 class DamageResult(BaseModel):
     id: str
     damage_type: str
@@ -48,6 +54,7 @@ class DamageResult(BaseModel):
     severity: Literal["low", "medium", "high"]
     description: str
     evidence_available: bool
+    evidence: DamageEvidence | None = None
     confidence: float = Field(ge=0, le=1)
 
 
