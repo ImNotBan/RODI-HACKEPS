@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
+import { ScenePanel } from '../components/ui/ScenePanel'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { StateMessage } from '../components/ui/StateMessage'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
@@ -150,6 +150,7 @@ export function ExteriorPage() {
   return (
     <AppShell
       route="exterior"
+      immersive
       primary={primary}
       secondary={
         <>
@@ -178,50 +179,46 @@ export function ExteriorPage() {
       <input {...video.nativeInputProps} />
       <input {...video.galleryInputProps} />
 
-      <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex flex-col gap-3">
-          <div className="stage relative h-[340px] overflow-hidden rounded-[var(--radius-stage)] p-1.5 sm:h-[420px] lg:h-[560px]">
-            {video.recording ? (
-              <video
-                ref={video.liveVideoRef}
-                autoPlay
-                muted
-                playsInline
-                aria-label="Vista de la càmera durant la gravació"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            ) : (
-              <VehicleViewer
-                wheels={wheels}
-                damages={damages.markers}
-                selectedDamage={selected}
-                onSelectDamage={selectDamage}
-                showOrbit
-                showLabels={false}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
-                onToggleViewMode={toggleViewMode}
-              />
-            )}
-            <span
-              className={`glass absolute top-3 left-3 z-10 inline-flex items-center gap-2 rounded-full border px-2.5 py-1 font-mono text-xs ${
-                video.recording ? 'border-crit/50 text-fg' : 'border-line-2 text-fg-2'
-              }`}
-            >
-              <span aria-hidden className={`size-1.5 rounded-full ${video.recording ? 'animate-soft-pulse bg-crit' : 'bg-muted'}`} />
-              {video.recording && <span className="sr-only">Gravant</span>}
-              {formatClock(video.elapsedMs)}
-            </span>
-          </div>
-          {video.error && (
-            <StateMessage tone="error" title="No s'ha pogut gravar">
-              {video.error}
-            </StateMessage>
-          )}
-        </div>
+      {/* Escena principal: el cotxe amb la guia de la volta; mentre es grava, la càmera */}
+      <div className="scene-bg absolute inset-0" />
+      <div className="absolute inset-x-0 top-0 bottom-[34%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
+        {video.recording ? (
+          <video
+            ref={video.liveVideoRef}
+            autoPlay
+            muted
+            playsInline
+            aria-label="Vista de la càmera durant la gravació"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <VehicleViewer
+            wheels={wheels}
+            damages={damages.markers}
+            selectedDamage={selected}
+            onSelectDamage={selectDamage}
+            showOrbit
+            showLabels={false}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            onToggleViewMode={toggleViewMode}
+          />
+        )}
+        <span
+          className={`glass-panel absolute top-3 left-4 z-10 inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-xs ${
+            video.recording ? '!border-crit/50 text-fg' : 'text-fg-2'
+          }`}
+        >
+          <span aria-hidden className={`size-1.5 rounded-full ${video.recording ? 'animate-soft-pulse bg-crit' : 'bg-muted'}`} />
+          {video.recording && <span className="sr-only">Gravant</span>}
+          {formatClock(video.elapsedMs)}
+        </span>
+      </div>
 
-        <div className="flex flex-col gap-3">
-          <Card>
+      <ScenePanel
+        label="Danys de la carrosseria"
+        summary={
+          <div>
             <div className="flex items-center justify-between gap-2">
               <p className="label-caps">Anàlisi de danys</p>
               <StatusBadge
@@ -258,8 +255,21 @@ export function ExteriorPage() {
             {damages.items[0]?.origin === 'IA · simulat' && (
               <p className="mt-1 text-xs text-muted">Resultat simulat: encara no prové de l'algoritme real.</p>
             )}
-          </Card>
-
+            <p className="mt-3 leading-none" aria-label={`${damages.analyzed ? damages.items.length : 0} danys detectats`}>
+              <span className={`num text-[48px] font-medium tracking-[-0.04em] ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
+                {damages.analyzed ? damages.items.length : '—'}
+              </span>
+              <span className="ml-2 text-sm text-muted">danys detectats</span>
+            </p>
+          </div>
+        }
+      >
+        {video.error && (
+          <StateMessage tone="error" title="No s'ha pogut gravar">
+            {video.error}
+          </StateMessage>
+        )}
+        <div className="flex flex-col gap-3">
           <div className="-mb-1 flex items-center justify-between">
             <p className="label-caps">Danys</p>
             {/* Afegir un dany a mà necessita un formulari i una taxonomia de zones (Q-09): pendent. */}
@@ -268,7 +278,9 @@ export function ExteriorPage() {
             </Button>
           </div>
           {damageList}
-          <Card heading="Com fer la volta" className="mt-2">
+        </div>
+          <div>
+            <p className="label-caps mb-2">Com fer la volta</p>
             <ol className="flex flex-col gap-2 text-sm text-fg-2">
               {HOW_TO.map((step, i) => (
                 <li key={step} className="flex items-start gap-3">
@@ -280,9 +292,8 @@ export function ExteriorPage() {
             <p className="mt-3 border-t border-line pt-2.5 text-xs text-muted">
               Distància i durada: pendent del protocol de l'equip de visió.
             </p>
-          </Card>
-        </div>
-      </div>
+          </div>
+      </ScenePanel>
 
       <DamageDetailPanel
         open={current !== null}

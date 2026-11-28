@@ -187,7 +187,7 @@ function Loading({ portal }: { portal: RefObject<HTMLElement> }) {
  * Escena 3D: Canvas amb frameloop="demand" (només dibuixa quan cal), sense ombres en temps
  * real (ContactShadows es calcula un sol cop) i sense HDR d'internet (llums locals).
  */
-export default function Scene({ className = '', onFailure, ...props }: SceneProps) {
+export default function Scene({ className = '', onFailure, ambient = false, ...props }: SceneProps) {
   const [dpr, setDpr] = useState<[number, number]>([1, 2])
   /**
    * Capa DOM fixa per a tots els <Html> de Drei. Sense `portal`, el primer <Html> es munta
@@ -206,7 +206,7 @@ export default function Scene({ className = '', onFailure, ...props }: SceneProp
         className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
       />
       <Canvas
-        frameloop="demand"
+        frameloop={ambient && !reducedMotion ? 'always' : 'demand'}
         dpr={dpr}
         shadows={false}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
@@ -241,7 +241,7 @@ export default function Scene({ className = '', onFailure, ...props }: SceneProp
 
         <InCanvasBoundary onError={() => onFailure('load-error')}>
           <Suspense fallback={<Loading portal={overlayRef} />}>
-            <CarModel {...props} reducedMotion={reducedMotion} portal={overlayRef} />
+            <CarModel {...props} showLabels={ambient ? false : props.showLabels} reducedMotion={reducedMotion} portal={overlayRef} />
             {/* Després del model: es subscriu més tard i llegeix les etiquetes ja col·locades */}
             <LabelDeclutter portal={overlayRef} />
             <ContactShadows position={[0, 0.003, 0]} opacity={0.8} scale={5.5} blur={2.6} far={1.2} resolution={512} frames={1} color="#000000" />
@@ -252,6 +252,10 @@ export default function Scene({ className = '', onFailure, ...props }: SceneProp
           makeDefault
           target={OVERVIEW_TARGET}
           enablePan={false}
+          enableRotate={!ambient}
+          enableZoom={!ambient}
+          autoRotate={ambient && !reducedMotion}
+          autoRotateSpeed={0.5}
           enableDamping={!reducedMotion}
           dampingFactor={0.12}
           minDistance={2.4}

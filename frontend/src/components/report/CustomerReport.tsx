@@ -83,6 +83,9 @@ interface CustomerReportProps {
   damages: readonly ReportDamage[]
 }
 
+/** Ordre de la graella de rodes: davant (esquerra, dreta) i darrere (esquerra, dreta). */
+const SPATIAL_ORDER: readonly WheelId[] = ['DE', 'DD', 'PE', 'PD']
+
 const SEVERITY: Record<DamageSeverity, { label: string; dots: number }> = {
   low: { label: 'Lleu', dots: 1 },
   medium: { label: 'Moderat', dots: 2 },
@@ -187,7 +190,7 @@ function TireCard({ id, data }: { id: WheelId; data: ReportTire }) {
   const sw = tire?.sidewall
 
   return (
-    <div className="flex break-inside-avoid flex-col gap-3 rounded-[14px] border border-[var(--report-line)] bg-gradient-to-b from-[var(--report-card)] to-[var(--report-paper)] p-3 shadow-[0_1px_2px_rgb(16_24_40/0.05)] sm:p-4 print:shadow-none">
+    <div className="flex break-inside-avoid flex-col gap-3 rounded-[16px] border border-[var(--report-line)] bg-[var(--report-card)] p-4 sm:p-5 print:shadow-none">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 font-semibold leading-snug">
           <span className="mr-2 rounded border border-[var(--report-line)] px-1 py-px font-mono text-[11px] font-bold text-[var(--report-ink)]">{id}</span>
@@ -196,25 +199,20 @@ function TireCard({ id, data }: { id: WheelId; data: ReportTire }) {
         <StatusBadge status={status} size="sm" tone="light" />
       </div>
 
-      <TreadZones zones={zones} tone="light" hideTitle />
+      <div className="flex items-end justify-between gap-3">
+        <p className="leading-none">
+          <span className="block font-display text-[12px] font-semibold tracking-[0.12em] text-[var(--report-muted)] uppercase">Dibuix mínim</span>
+          <span className="mt-1.5 inline-block font-mono text-[48px] font-medium tracking-[-0.045em] tabular-nums">{formatMm(tire?.tread?.minimum_mm)}</span>
+          <span className="ml-1 text-xs text-[var(--report-muted)]">mm</span>
+        </p>
+        <p className="pb-1 text-right font-mono text-[12px] leading-snug">
+          {tireSize(sw)}
+          <br />
+          <span className="text-[var(--report-muted)]">{sw?.dot_week != null && sw.dot_year != null ? `DOT ${sw.dot_week}/${sw.dot_year}` : DASH}</span>
+        </p>
+      </div>
 
-      <dl className="grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-[10px] bg-[var(--report-inset)] px-2.5 py-2">
-          <dt className="font-display text-[12px] font-semibold tracking-[0.08em] text-[var(--report-muted)] uppercase">Dibuix mínim</dt>
-          <dd className="font-mono text-[28px] leading-tight font-medium tabular-nums">
-            {formatMm(tire?.tread?.minimum_mm)}
-            <span className="ml-0.5 font-sans text-[10px] font-normal text-[var(--report-muted)]">mm</span>
-          </dd>
-        </div>
-        <div className="rounded-[10px] bg-[var(--report-inset)] px-2.5 py-2">
-          <dt className="font-display text-[12px] font-semibold tracking-[0.08em] text-[var(--report-muted)] uppercase">Mida · DOT</dt>
-          <dd className="font-mono text-[13px] leading-tight">
-            {tireSize(sw)}
-            <br />
-            <span className="text-[var(--report-muted)]">{sw?.dot_week != null && sw.dot_year != null ? `DOT ${sw.dot_week}/${sw.dot_year}` : DASH}</span>
-          </dd>
-        </div>
-      </dl>
+      <TreadZones zones={zones} tone="light" hideTitle />
 
       {tire?.recommendation && <p className="text-sm leading-snug text-[var(--report-ink)]">{tire.recommendation}</p>}
 
@@ -306,6 +304,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
         </dl>
       </header>
 
+      <Recommendation report={report} mock={reportMock} />
       {anyMock && (
         <p className="mt-5 flex items-start gap-2.5 rounded-[10px] border border-dashed border-[var(--report-mock)] bg-[color-mix(in_srgb,var(--report-mock)_8%,transparent)] px-3.5 py-2.5 text-sm leading-snug text-[var(--report-ink)]">
           <FlaskConical className="mt-0.5 size-4 shrink-0 text-[var(--report-mock)]" aria-hidden />
@@ -316,7 +315,6 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
         </p>
       )}
 
-      <Recommendation report={report} mock={reportMock} />
 
       <section className="mt-7">
         <SectionTitle
@@ -331,8 +329,9 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
         >
           Pneumàtics
         </SectionTitle>
+        {/* Graella com el cotxe vist des de dalt: davant a dalt, esquerra a l'esquerra */}
         <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2">
-          {CAPTURE_ORDER.map((id) => (
+          {SPATIAL_ORDER.map((id) => (
             <TireCard key={id} id={id} data={tires[id]} />
           ))}
         </div>

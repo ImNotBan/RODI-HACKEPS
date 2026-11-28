@@ -9,6 +9,8 @@ import type { SceneColors } from './colors'
 import { WHEEL_OUTER_OFFSET, WHEEL_RADIUS } from './model'
 
 const FLASH_MS = 300
+/** Tint de l'estat sobre la goma: prou per llegir-lo, sense que la roda sembli un neó. */
+const GLOW = 0.05
 
 interface WheelHotspotProps {
   id: WheelId
@@ -66,7 +68,7 @@ export function WheelHotspot({
   useEffect(() => {
     if (processing) invalidate()
     else if (material.current) {
-      material.current.emissiveIntensity = 0.12
+      material.current.emissiveIntensity = GLOW
       invalidate()
     }
   }, [processing, invalidate])
@@ -88,17 +90,17 @@ export function WheelHotspot({
     if (flashStart.current !== null) {
       const t = (performance.now() - flashStart.current) / FLASH_MS
       if (t < 1) {
-        material.current.emissiveIntensity = 0.12 + 1.6 * (1 - t) * (1 - t)
+        material.current.emissiveIntensity = GLOW + 1.6 * (1 - t) * (1 - t)
         invalidate()
         return
       }
       flashStart.current = null
-      material.current.emissiveIntensity = 0.12
+      material.current.emissiveIntensity = GLOW
       invalidate()
       return
     }
     if (!processing) return
-    material.current.emissiveIntensity = 0.1 + 0.35 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
+    material.current.emissiveIntensity = GLOW + 0.3 * (0.5 + 0.5 * Math.sin(clock.elapsedTime * 4))
     invalidate()
   })
 
@@ -117,7 +119,7 @@ export function WheelHotspot({
           attach={`material-${tireGroup}`}
           color={colors.tire}
           emissive={color}
-          emissiveIntensity={0.12}
+          emissiveIntensity={GLOW}
           roughness={0.88}
           metalness={0}
         />
@@ -126,7 +128,7 @@ export function WheelHotspot({
 
       {/* El semàfor és un filet: la goma manté el seu material neutre. */}
       <mesh position={[side * WHEEL_OUTER_OFFSET, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[WHEEL_RADIUS * 0.85, 0.012, 8, 48]} />
+        <torusGeometry args={[WHEEL_RADIUS * 0.9, 0.014, 8, 48]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
 
@@ -149,7 +151,7 @@ export function WheelHotspot({
 
       {selected && (
         <mesh position={[side * (WHEEL_OUTER_OFFSET + 0.02), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[WHEEL_RADIUS + 0.07, 0.022, 12, 48]} />
+          <torusGeometry args={[WHEEL_RADIUS + 0.05, 0.018, 12, 48]} />
           <meshBasicMaterial color={colors.rodi} toneMapped={false} />
         </mesh>
       )}

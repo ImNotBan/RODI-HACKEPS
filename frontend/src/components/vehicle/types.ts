@@ -48,5 +48,10 @@ export interface VehicleViewerProps {
   onViewModeChange?: (mode: ViewerMode) => void
   /** Botó «Vista simple» → toggleViewMode. */
   onToggleViewMode?: () => void
+  /**
+   * Portada: el cotxe gira lentament com a fons, sense controls, etiquetes ni botó 2D/3D.
+   * Amb prefers-reduced-motion queda quiet. Opcional: no canvia l'ús actual del visor.
+   */
+  ambient?: boolean
   className?: string
 }

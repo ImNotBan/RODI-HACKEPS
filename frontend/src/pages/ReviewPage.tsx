@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
+import { ScenePanel } from '../components/ui/ScenePanel'
+import { formatMm } from '../components/ui/format'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { STATUS_COLOR, STATUS_LABEL, type VisualStatus } from '../components/ui/status'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
@@ -74,6 +75,7 @@ export function ReviewPage() {
   return (
     <AppShell
       route="review"
+      immersive
       primary={
         <Button
           variant="primary"
@@ -93,104 +95,91 @@ export function ReviewPage() {
         ) : undefined
       }
     >
-      <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="stage h-[340px] rounded-[var(--radius-stage)] p-1.5 sm:h-[420px] lg:h-[560px]">
-          <VehicleViewer
-            wheels={wheels}
-            damages={damages.markers}
-            selectedWheel={wheel}
-            selectedDamage={damage}
-            onSelectWheel={selectWheel}
-            onSelectDamage={selectDamage}
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            onToggleViewMode={toggleViewMode}
-          />
-        </div>
+      {/* Escena principal: el cotxe amb el color de cada roda i els danys numerats */}
+      <div className="scene-bg absolute inset-0" />
+      <div className="absolute inset-x-0 top-0 bottom-[36%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
+        <VehicleViewer
+          wheels={wheels}
+          damages={damages.markers}
+          selectedWheel={wheel}
+          selectedDamage={damage}
+          onSelectWheel={selectWheel}
+          onSelectDamage={selectDamage}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onToggleViewMode={toggleViewMode}
+        />
+      </div>
 
-        <div className="flex flex-col gap-3">
-          {/* Instruments: quantes rodes hi ha a cada estat del semàfor, i danys */}
-          <Card heading="Pneumàtics">
-            <dl className="grid grid-cols-2 gap-2">
+      <ScenePanel
+        label="Resum de la revisió"
+        summary={
+          <div>
+            <p className="label-caps">Pneumàtics</p>
+            {/* Instruments: quantes rodes hi ha a cada estat del semàfor */}
+            <dl className="mt-3 grid grid-cols-4 gap-2">
               {SEMAPHORE.map((s) => (
-                <div key={s} className="well relative flex min-h-[104px] flex-col-reverse justify-between gap-3 overflow-hidden rounded-xl p-3">
-                  {/* Filet del color de l'estat, encès només si alguna roda hi és */}
-                  <span
-                    aria-hidden
-                    className="absolute inset-x-3 top-0 h-[2px] rounded-b-full"
-                    style={{ background: counts[s] > 0 ? STATUS_COLOR[s] : 'transparent' }}
-                  />
-                  <dt className="min-w-0">
-                    <StatusBadge status={s} size="sm" />
+                <div key={s} className="flex min-w-0 flex-col-reverse items-start gap-2">
+                  <dt className="w-full min-w-0">
+                    <span
+                      aria-hidden
+                      className="mb-2 block h-[2px] w-full rounded-full"
+                      style={{ background: counts[s] > 0 ? STATUS_COLOR[s] : 'var(--color-line-2)' }}
+                    />
+                    <span className="block truncate text-[11px] font-semibold text-fg-2">{STATUS_LABEL[s]}</span>
                   </dt>
-                  <dd
-                    className={`num-xl ${counts[s] > 0 ? 'text-fg' : 'text-muted'}`}
-                    aria-label={`${STATUS_LABEL[s]}: ${counts[s]}`}
-                  >
+                  <dd className={`num text-[44px] leading-none font-medium tracking-[-0.04em] ${counts[s] > 0 ? 'text-fg' : 'text-muted'}`}>
                     {counts[s]}
                   </dd>
                 </div>
               ))}
             </dl>
-          </Card>
-          <Card>
-            <div className="flex items-end justify-between gap-4">
-              <div className="min-w-0">
-                <p className="label-caps">Danys a la carrosseria</p>
-                <p className="mt-2 text-xs leading-[18px] text-muted">
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/70 pt-3">
+              <p className="text-sm text-fg-2">
+                Danys a la carrosseria
+                <span className="block text-xs text-muted">
                   {damages.analyzed
                     ? `${workshop.damages.confirmedIds.length} confirmats${
                         workshop.damages.discardedCount ? ` · ${workshop.damages.discardedCount} descartats` : ''
                       }`
                     : "Encara no s'ha analitzat la volta"}
-                </p>
-              </div>
-              <p className={`num-xl shrink-0 ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
+                </span>
+              </p>
+              <p className={`num text-[32px] leading-none font-medium ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
                 {damages.analyzed ? damages.items.length : '—'}
               </p>
             </div>
-          </Card>
-          {missing.length > 0 && (
-            <div className="rounded-[var(--radius-card)] border border-line-2 bg-bg-2/60 px-4 py-3.5">
-              <p className="flex items-center gap-2 text-sm font-semibold text-fg">
-                <CircleAlert className="size-4 shrink-0 text-fg-2" aria-hidden />
-                Abans de l'informe
-              </p>
-              <ul className="mt-2 flex flex-col gap-1.5 pl-6 text-sm text-fg-2">
-                {missing.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <span className="mt-[8px] size-1 shrink-0 rounded-full bg-muted" aria-hidden />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {(workshop.usesMockData || workshop.hasManualData) && (
-            <p className="text-xs text-muted">
-              {[workshop.usesMockData && 'Inclou resultats simulats', workshop.hasManualData && 'inclou dades introduïdes a mà']
-                .filter(Boolean)
-                .join(' · ')}
-              .
+          </div>
+        }
+      >
+        {missing.length > 0 && (
+          <div className="rounded-xl border border-line-2 bg-black/20 px-3.5 py-3">
+            <p className="flex items-center gap-2 text-sm font-semibold text-fg">
+              <CircleAlert className="size-4 shrink-0 text-fg-2" aria-hidden />
+              Abans de l'informe
             </p>
-          )}
+            <ul className="mt-1.5 flex flex-col gap-1 pl-6 text-sm text-fg-2">
+              {missing.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
-          <p className="label-caps mt-2">Rodes</p>
-          <ul className="panel flex flex-col overflow-hidden rounded-[var(--radius-card)]" aria-label="Rodes">
+        <div>
+          <p className="label-caps mb-2">Rodes</p>
+          <ul className="flex flex-col" aria-label="Rodes">
             {CAPTURE_ORDER.map((id) => (
-              <li key={id} className="border-line not-first:border-t">
+              <li key={id} className="border-line/70 not-first:border-t">
                 <button
                   type="button"
                   onClick={() => selectWheel(id)}
                   aria-pressed={wheel === id}
-                  className={`relative flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-200 hover:bg-surface-2 ${
-                    wheel === id ? 'bg-surface-2' : ''
-                  }`}
+                  className="relative flex min-h-14 w-full items-center gap-3 rounded-lg px-1 text-left transition-colors duration-200 hover:bg-white/[0.03]"
                 >
-                  {wheel === id && <span aria-hidden className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-rodi" />}
                   <span
-                    className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold ${
-                      wheel === id ? 'border-rodi/50 bg-rodi-dim text-rodi' : 'border-line-2 bg-bg-2 text-fg'
+                    className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold transition-colors duration-200 ${
+                      wheel === id ? 'border-rodi bg-rodi text-rodi-ink' : 'border-line-2 text-fg'
                     }`}
                   >
                     {id}
@@ -199,13 +188,26 @@ export function ReviewPage() {
                   {views[id].tire.tread.source === 'manual' || views[id].tire.sidewall.source === 'manual' ? (
                     <Pencil className="size-3.5 text-fg-2" aria-label="Amb dades introduïdes a mà" />
                   ) : null}
+                  <span className="num w-12 text-right text-sm text-fg">
+                    {formatMm(views[id].tire.tread.minimum_mm)}
+                    <span className="ml-0.5 text-[10px] text-muted">mm</span>
+                  </span>
                   <StatusBadge status={wheels[id]} size="sm" />
                 </button>
               </li>
             ))}
           </ul>
         </div>
-      </div>
+
+        {(workshop.usesMockData || workshop.hasManualData) && (
+          <p className="text-xs text-muted">
+            {[workshop.usesMockData && 'Inclou resultats simulats', workshop.hasManualData && 'inclou dades introduïdes a mà']
+              .filter(Boolean)
+              .join(' · ')}
+            .
+          </p>
+        )}
+      </ScenePanel>
 
       <TireDetailPanel
         open={wheel !== null}

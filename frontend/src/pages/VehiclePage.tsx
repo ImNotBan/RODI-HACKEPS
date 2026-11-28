@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
 import { VehicleIdForm } from '../components/forms/VehicleIdForm'
 import { useInspectionStore, type VehicleDraft } from '../store/inspection.store'
 
@@ -52,15 +51,16 @@ export function VehiclePage() {
         </Button>
       }
     >
-      <div className="mx-auto flex w-full max-w-lg flex-col gap-6 lg:pt-8">
-        <div className="flex flex-col gap-1.5">
-          <p className="label-caps">Pas 1 · Identificació</p>
+      <div className="mx-auto flex w-full max-w-lg flex-col gap-8 lg:pt-6">
+        <div className="flex flex-col gap-2">
+          <p className="label-caps">Identificació</p>
+          <h2 className="font-display text-[40px] leading-[0.95] font-semibold">Quin cotxe entra?</h2>
           <p className="text-[15px] leading-[22px] text-fg-2">
             La matrícula identifica la inspecció a l'informe. Marca i model són opcionals.
           </p>
         </div>
 
-        <Card>
+        <div>
           <VehicleIdForm
             id={FORM_ID}
             hideSubmit
@@ -68,7 +68,7 @@ export function VehiclePage() {
             onSubmit={onSubmit}
             plateHint="Obligatòria per continuar. Si no la tens a mà, fes «Ometre»."
           />
-        </Card>
+        </div>
 
         {/* TODO(Laia): només si backend ofereix lectura de matrícula (no hi ha endpoint a docs/api.md) */}
         <Button variant="secondary" icon={<ScanLine className="size-4" aria-hidden />} pending className="min-h-12">

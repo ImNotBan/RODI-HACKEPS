@@ -39,7 +39,7 @@ export function getSceneColors(): SceneColors {
       (Object.keys(STATUS_COLOR) as VisualStatus[]).map((s) => [s, resolve(STATUS_COLOR[s])]),
     ) as Record<VisualStatus, string>,
     rodi: resolve('var(--color-rodi)'),
-    // Grafit metal·litzat, vidres fumats, goma i llanta: mai els colors de l'atles de Kenney.
+    // Grafit metal·litzat, vidres fumats, goma i llanta: colors propis de l'escena.
     body: resolve('var(--color-car-paint)'),
     glass: resolve('var(--color-car-glass)'),
     lamp: resolve('var(--color-car-lamp)'),

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
+import { ScenePanel } from '../components/ui/ScenePanel'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { TireDetailPanel } from '../components/results/TireDetailPanel'
@@ -45,6 +45,7 @@ export function TiresPage() {
   return (
     <AppShell
       route="tires"
+      immersive
       primary={
         next ? (
           <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={() => goCapture(next)}>
@@ -57,69 +58,65 @@ export function TiresPage() {
         )
       }
     >
-      <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="flex flex-col gap-3">
-          <div className="stage h-[340px] rounded-[var(--radius-stage)] p-1.5 sm:h-[420px] lg:h-[560px]">
-            <VehicleViewer
-              wheels={wheels}
-              selectedWheel={selected}
-              onSelectWheel={selectWheel}
-              viewMode={viewMode}
-              onViewModeChange={setViewMode}
-              onToggleViewMode={toggleViewMode}
-            />
-          </div>
-        </div>
+      {/* Escena principal: el cotxe ocupa tota la pantalla */}
+      <div className="scene-bg absolute inset-0" />
+      <div className="absolute inset-x-0 top-0 bottom-[34%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
+        <VehicleViewer
+          wheels={wheels}
+          selectedWheel={selected}
+          onSelectWheel={selectWheel}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onToggleViewMode={toggleViewMode}
+        />
+      </div>
 
-        <div className="flex flex-col gap-3">
-          {/* Una sola cosa principal: la roda que toca i el progrés de la captura */}
-          <Card highlight>
-            <div className="flex items-start justify-between gap-4">
+      <ScenePanel
+        label="Captura dels pneumàtics"
+        summary={
+          <div>
+            <div className="flex items-end justify-between gap-4">
               <div className="min-w-0">
                 <p className="label-caps">{next ? 'Següent roda' : 'Pneumàtics fets'}</p>
-                <p className="mt-2 font-display text-[30px] leading-8 font-semibold">
+                <p className="mt-1.5 truncate font-display text-[28px] leading-8 font-semibold">
                   {next ? WHEEL_POSITIONS[next].label : 'Carrosseria 360°'}
                 </p>
-                <p className="mt-1 text-sm text-fg-2">
-                  {next ? 'Flanc i banda de rodament' : 'Les quatre rodes estan capturades'}
-                </p>
               </div>
-              <p className="shrink-0 text-right" aria-label={`${done} de 4 rodes capturades`}>
-                <span className={`num-xl ${done > 0 ? 'text-fg' : 'text-muted'}`}>{done}</span>
-                <span className="num text-lg text-muted">/4</span>
+              <p className="shrink-0 leading-none" aria-label={`${done} de 4 rodes capturades`}>
+                <span className={`num text-[48px] font-medium tracking-[-0.04em] ${done > 0 ? 'text-fg' : 'text-muted'}`}>{done}</span>
+                <span className="num ml-0.5 text-base text-muted">/4</span>
               </p>
             </div>
-            <div className="mt-4 grid grid-cols-4 gap-1" aria-hidden>
-              {[0, 1, 2, 3].map((i) => (
+            <div className="mt-3 grid grid-cols-4 gap-1" aria-hidden>
+              {CAPTURE_ORDER.map((id) => (
                 <span
-                  key={i}
-                  className={`h-[3px] rounded-full transition-colors duration-300 ${i < done ? 'bg-fg-2' : 'bg-line-2'}`}
+                  key={id}
+                  className={`h-[3px] rounded-full transition-colors duration-300 ${views[id].captured ? 'bg-fg-2' : 'bg-line-2'}`}
                 />
               ))}
             </div>
-          </Card>
-
-          <p className="label-caps mt-2">Ordre de captura</p>
-          <ul className="panel flex flex-col overflow-hidden rounded-[var(--radius-card)]" aria-label="Ordre de captura">
+            <p className="mt-2.5 text-xs text-muted">
+              {next ? 'Flanc i banda de rodament. Toca una roda per veure-la.' : 'Les quatre rodes estan capturades.'}
+            </p>
+          </div>
+        }
+      >
+        <div>
+          <p className="label-caps mb-2">Ordre de captura</p>
+          <ul className="flex flex-col" aria-label="Ordre de captura">
             {CAPTURE_ORDER.map((id) => {
               const error = errorMessage(views[id].error)
               return (
-                <li key={id} className="border-line not-first:border-t">
+                <li key={id} className="border-line/70 not-first:border-t">
                   <button
                     type="button"
                     onClick={() => selectWheel(id)}
                     aria-pressed={selected === id}
-                    className={`relative flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-200 hover:bg-surface-2 ${
-                      selected === id ? 'bg-surface-2' : ''
-                    }`}
+                    className="group relative flex min-h-14 w-full items-center gap-3 rounded-lg px-1 text-left transition-colors duration-200 hover:bg-white/[0.03]"
                   >
-                    {/* Selecció: filet groc a l'esquerra; error: filet vermell */}
-                    {(selected === id || error) && (
-                      <span aria-hidden className={`absolute inset-y-2 left-0 w-[2px] rounded-full ${selected === id ? 'bg-rodi' : 'bg-crit'}`} />
-                    )}
                     <span
-                      className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold ${
-                        selected === id ? 'border-rodi/50 bg-rodi-dim text-rodi' : 'border-line-2 bg-bg-2 text-fg'
+                      className={`grid h-7 w-9 shrink-0 place-items-center rounded-md border font-mono text-xs font-bold transition-colors duration-200 ${
+                        selected === id ? 'border-rodi bg-rodi text-rodi-ink' : 'border-line-2 text-fg'
                       }`}
                     >
                       {id}
@@ -129,14 +126,14 @@ export function TiresPage() {
                       {error && <span className="block truncate text-xs text-crit">Error d'anàlisi</span>}
                     </span>
                     <StatusBadge status={wheels[id]} size="sm" />
-                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
                   </button>
                 </li>
               )
             })}
           </ul>
         </div>
-      </div>
+      </ScenePanel>
 
       <TireDetailPanel
         open={selected !== null}
