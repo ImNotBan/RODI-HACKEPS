@@ -61,13 +61,13 @@ export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall,
                   f.lowConfidence ? 'border-change' : 'border-line'
                 }`}
               >
-                <dt className="truncate text-[11px] text-muted">{f.label}</dt>
+                <dt className="font-display text-[12px] tracking-wide uppercase text-muted">{f.label}</dt>
                 <dd className="flex items-center gap-1.5 font-mono text-sm">
                   {/* Quan arriba el valor, apareix un a un (la key reinicia l'animació). */}
                   <span
                     key={f.value == null ? 'buit' : 'valor'}
                     className={f.value == null ? '' : 'animate-reveal motion-reduce:animate-none'}
-                    style={f.value == null ? undefined : { animationDelay: `${i * 60}ms` }}
+                    style={f.value == null ? undefined : { animationDelay: `${i * 10}ms` }}
                   >
                     {f.value ?? '—'}
                   </span>

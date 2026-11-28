@@ -108,12 +108,18 @@ export function WheelHotspot({
       <mesh geometry={geometry}>
         <meshStandardMaterial
           ref={material}
-          color={color}
+          color="#20252d"
           emissive={color}
           emissiveIntensity={0.12}
           roughness={0.7}
           metalness={0.05}
         />
+      </mesh>
+
+      {/* El semàfor és un filet: la goma manté el seu material neutre. */}
+      <mesh position={[side * WHEEL_OUTER_OFFSET, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[WHEEL_RADIUS * 0.85, 0.012, 8, 48]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
 
       {/* Zona de toc ampliada i invisible (no es dibuixa, però rep el toc) */}
@@ -149,8 +155,8 @@ export function WheelHotspot({
             onClick={() => onSelect?.(id)}
             aria-label={`${WHEEL_POSITIONS[id].label}: ${STATUS_LABEL[status]}`}
             aria-pressed={selected}
-            /* before: zona de toc de 44 px com a mínim, sense canviar la mida visible */
-            className={`group pointer-events-auto relative flex items-center gap-1.5 rounded-full border py-0.5 pr-0.5 pl-2 shadow-card backdrop-blur-sm transition-opacity duration-200 select-none before:absolute before:-inset-x-1.5 before:-inset-y-[5px] before:content-[''] data-[far=true]:px-2 data-[far=true]:py-1 ${
+            /* Zona de toc real de 44 px, també per a les rodes de l’altra banda. */
+            className={`group pointer-events-auto relative flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border py-0.5 pr-0.5 pl-2 shadow-card backdrop-blur-sm transition-opacity duration-200 select-none data-[far=true]:px-2 data-[far=true]:py-1 ${
               selected ? 'border-rodi/60 bg-bg/85' : 'border-line-2/80 bg-bg/70'
             }`}
           >

@@ -62,7 +62,7 @@ export function TiresPage() {
         )
       }
     >
-      <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+      <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-3">
           <div className="stage h-[320px] rounded-[var(--radius-stage)] p-1.5 sm:h-[400px] lg:h-[520px]">
             <VehicleViewer
@@ -115,7 +115,7 @@ export function TiresPage() {
                   <button
                     type="button"
                     onClick={() => selectWheel(id)}
-                    className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
+                    className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-200 hover:brightness-110 ${
                       selected === id ? '!border-rodi/70' : error ? '!border-crit/70' : ''
                     }`}
                   >

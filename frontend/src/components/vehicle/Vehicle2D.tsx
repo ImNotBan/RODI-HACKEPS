@@ -46,7 +46,7 @@ export function Vehicle2D({
         onClick={() => onSelectWheel?.(id)}
         aria-label={`${WHEEL_POSITIONS[id].label}: ${STATUS_LABEL[wheels[id]]}`}
         aria-pressed={selected}
-        className={`absolute flex -translate-y-1/2 flex-col gap-1 rounded-lg p-1 ${
+        className={`absolute flex min-h-11 min-w-11 -translate-y-1/2 flex-col gap-1 rounded-lg p-1 ${
           g.side === 'left' ? 'right-0 items-end text-right' : 'left-0 items-start text-left'
         } ${selected ? 'bg-rodi-dim' : ''}`}
         style={{ top: `${centerY(id)}%` }}
@@ -120,7 +120,7 @@ export function Vehicle2D({
               className="cursor-pointer outline-none [&:focus-visible>.ring]:opacity-100"
             >
               {/* Zona tocable ampliada */}
-              <rect x={g.x - 9} y={g.y - 9} width={WHEEL_W + 18} height={WHEEL_H + 18} fill="transparent" />
+              <rect x={g.x - 15} y={g.y - 9} width={WHEEL_W + 30} height={WHEEL_H + 18} fill="transparent" />
               <rect
                 className="ring transition-opacity"
                 x={g.x - 3.5}
@@ -139,7 +139,7 @@ export function Vehicle2D({
                 width={WHEEL_W}
                 height={WHEEL_H}
                 rx={4}
-                fill={status === 'pendent' ? 'var(--color-surface)' : `color-mix(in srgb, ${color} 80%, black)`}
+                fill="var(--color-surface)"
                 stroke={color}
                 strokeWidth={1.4}
                 strokeDasharray={status === 'pendent' ? '3 2' : undefined}
@@ -187,7 +187,7 @@ export function Vehicle2D({
                 opacity={selected ? 1 : 0}
               />
               <circle cx={cx} cy={cy} r={8} fill="var(--color-fg)" stroke="var(--color-bg)" strokeWidth={1.5} />
-              <text x={cx} y={cy + 3.4} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--color-bg)" fontFamily="var(--font-sans)">
+              <text x={cx} y={cy + 3.4} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--color-bg)" fontFamily="var(--font-mono)">
                 {d.number}
               </text>
             </g>

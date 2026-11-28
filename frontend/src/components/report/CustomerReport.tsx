@@ -91,10 +91,10 @@ const SEVERITY: Record<DamageSeverity, { label: string; dots: number }> = {
 
 /* ---------- etiquetes d'origen ---------- */
 
-function Tag({ icon, children, dashed, color = '#4b5059' }: { icon: ReactNode; children: ReactNode; dashed?: boolean; color?: string }) {
+function Tag({ icon, children, dashed, color = 'var(--report-muted, #4b5059)' }: { icon: ReactNode; children: ReactNode; dashed?: boolean; color?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[10px] font-semibold whitespace-nowrap ${dashed ? 'border-dashed' : ''}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-mono text-[10px] font-semibold whitespace-nowrap ${dashed ? 'border-dashed' : ''}`}
       style={{ color, borderColor: color }}
     >
       {icon}
@@ -103,7 +103,7 @@ function Tag({ icon, children, dashed, color = '#4b5059' }: { icon: ReactNode; c
   )
 }
 
-const MANUAL_COLOR = '#6a46c8'
+const MANUAL_COLOR = 'var(--report-manual, #6a46c8)'
 
 function OriginTags({ source, mock, confidence }: { source?: DataSource; mock?: boolean; confidence?: number }) {
   if (!source && !mock) return null
@@ -120,7 +120,7 @@ function OriginTags({ source, mock, confidence }: { source?: DataSource; mock?: 
         </Tag>
       )}
       {mock && (
-        <Tag icon={<FlaskConical className="size-3" aria-hidden />} dashed color="#a14a00">
+        <Tag icon={<FlaskConical className="size-3" aria-hidden />} dashed color="var(--report-mock, #a14a00)">
           Simulat
         </Tag>
       )}
@@ -133,9 +133,9 @@ function OriginTags({ source, mock, confidence }: { source?: DataSource; mock?: 
 function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="flex flex-1 items-center gap-3 text-[10.5px] font-semibold tracking-[0.16em] text-[#6b7079] uppercase">
+      <h2 className="flex flex-1 items-center gap-3 font-display text-[12px] font-semibold tracking-[0.16em] text-[var(--report-muted)] uppercase">
         {children}
-        <span aria-hidden className="h-px flex-1 bg-[#e3e5e9]" />
+        <span aria-hidden className="h-px flex-1 bg-[var(--report-line)]" />
       </h2>
       {aside}
     </div>
@@ -147,12 +147,12 @@ function Recommendation({ report, mock }: { report?: ReportResult; mock?: boolea
   const color = STATUS_COLOR[status]
   return (
     <section
-      className="mt-5 overflow-hidden rounded-[14px] bg-gradient-to-b from-[#171a1f] to-[#0b0c0e] text-white shadow-[0_10px_30px_-14px_rgb(0_0_0/0.55)] print:border-2 print:border-[#111]"
-      style={{ borderLeft: `6px solid ${color}` }}
+      className="report-recommendation mt-5 overflow-hidden rounded-[14px] bg-gradient-to-b from-[#171a1f] to-[#0b0c0e] text-white shadow-[0_10px_30px_-14px_rgb(0_0_0/0.55)] print:border-2 print:border-[var(--report-ink)]"
+      style={{ borderLeft: `2px solid ${color}` }}
     >
       <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10.5px] font-semibold tracking-[0.16em] text-[#9aa1ab] uppercase">Què cal fer</p>
+          <p className="font-display text-[12px] font-semibold tracking-[0.16em] text-[#9aa1ab] uppercase">Què cal fer</p>
           <span className="flex items-center gap-2">
             {mock && <OriginTags mock />}
             <StatusBadge status={status} label={report ? OVERALL_STATUS_LABEL[report.overall_status] : undefined} size="sm" />
@@ -187,36 +187,36 @@ function TireCard({ id, data }: { id: WheelId; data: ReportTire }) {
   const sw = tire?.sidewall
 
   return (
-    <div className="flex break-inside-avoid flex-col gap-3 rounded-[14px] border border-[#e1e4e8] bg-gradient-to-b from-white to-[#fafbfc] p-3 shadow-[0_1px_2px_rgb(16_24_40/0.05)] sm:p-4 print:shadow-none">
+    <div className="flex break-inside-avoid flex-col gap-3 rounded-[14px] border border-[var(--report-line)] bg-gradient-to-b from-[var(--report-card)] to-[var(--report-paper)] p-3 shadow-[0_1px_2px_rgb(16_24_40/0.05)] sm:p-4 print:shadow-none">
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 font-semibold leading-tight">
-          <span className="mr-2 rounded border border-[#d9dce1] px-1 py-px font-mono text-[11px] font-bold text-[#4b5059]">{id}</span>
+        <p className="min-w-0 font-semibold leading-snug">
+          <span className="mr-2 rounded border border-[var(--report-line)] px-1 py-px font-mono text-[11px] font-bold text-[var(--report-ink)]">{id}</span>
           {WHEEL_POSITIONS[id].label}
         </p>
         <StatusBadge status={status} size="sm" tone="light" />
       </div>
 
-      <TreadZones zones={zones} compact tone="light" hideTitle />
+      <TreadZones zones={zones} tone="light" hideTitle />
 
       <dl className="grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-[10px] bg-[#f3f4f6] px-2.5 py-2">
-          <dt className="text-[10px] font-semibold tracking-[0.08em] text-[#6b7079] uppercase">Dibuix mínim</dt>
-          <dd className="font-mono text-lg leading-tight font-medium tabular-nums">
+        <div className="rounded-[10px] bg-[var(--report-inset)] px-2.5 py-2">
+          <dt className="font-display text-[12px] font-semibold tracking-[0.08em] text-[var(--report-muted)] uppercase">Dibuix mínim</dt>
+          <dd className="font-mono text-[28px] leading-tight font-medium tabular-nums">
             {formatMm(tire?.tread?.minimum_mm)}
-            <span className="ml-0.5 font-sans text-[10px] font-normal text-[#6b7079]">mm</span>
+            <span className="ml-0.5 font-sans text-[10px] font-normal text-[var(--report-muted)]">mm</span>
           </dd>
         </div>
-        <div className="rounded-[10px] bg-[#f3f4f6] px-2.5 py-2">
-          <dt className="text-[10px] font-semibold tracking-[0.08em] text-[#6b7079] uppercase">Mida · DOT</dt>
+        <div className="rounded-[10px] bg-[var(--report-inset)] px-2.5 py-2">
+          <dt className="font-display text-[12px] font-semibold tracking-[0.08em] text-[var(--report-muted)] uppercase">Mida · DOT</dt>
           <dd className="font-mono text-[13px] leading-tight">
             {tireSize(sw)}
             <br />
-            <span className="text-[#6b7079]">{sw?.dot_week != null && sw.dot_year != null ? `DOT ${sw.dot_week}/${sw.dot_year}` : DASH}</span>
+            <span className="text-[var(--report-muted)]">{sw?.dot_week != null && sw.dot_year != null ? `DOT ${sw.dot_week}/${sw.dot_year}` : DASH}</span>
           </dd>
         </div>
       </dl>
 
-      {tire?.recommendation && <p className="text-sm leading-snug text-[#2b2f36]">{tire.recommendation}</p>}
+      {tire?.recommendation && <p className="text-sm leading-snug text-[var(--report-ink)]">{tire.recommendation}</p>}
 
       <OriginTags source={source} mock={mock} confidence={tire?.tread?.confidence} />
     </div>
@@ -227,36 +227,36 @@ function DamageCard({ d }: { d: ReportDamage }) {
   const { damage } = d
   const sev = SEVERITY[damage.severity]
   return (
-    <li className="flex break-inside-avoid flex-col overflow-hidden rounded-xl border border-[#d9dce1]">
-      <div className="relative aspect-[4/3] bg-[#eceef1]">
+    <li className="flex break-inside-avoid flex-col overflow-hidden rounded-xl border border-[var(--report-line)]">
+      <div className="relative aspect-[4/3] bg-[var(--report-inset)]">
         {d.photoUrl ? (
           <img src={d.photoUrl} alt={`Dany ${d.number}`} className="size-full object-cover" />
         ) : (
-          <span className="grid size-full place-items-center text-center text-xs text-[#8a8f98]">
+          <span className="grid size-full place-items-center text-center text-xs text-[var(--report-muted)]">
             <span className="flex flex-col items-center gap-1">
               <ImageOff className="size-5" aria-hidden />
               {damage.evidence_available ? 'Foto no disponible aquí' : 'Sense foto'}
             </span>
           </span>
         )}
-        <span className="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-[#111] text-sm font-bold text-white">
+        <span className="absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-[#111] font-mono text-sm font-bold text-white">
           {d.number}
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-2.5 text-sm">
         <div className="flex items-start justify-between gap-2">
-          <p className="min-w-0 font-semibold leading-tight">{d.zoneLabel ?? damage.location}</p>
-          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#2b2f36]" title="Gravetat">
+          <p className="min-w-0 font-semibold leading-snug">{d.zoneLabel ?? damage.location}</p>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[var(--report-ink)]" title="Gravetat">
             <span className="flex gap-0.5" aria-hidden>
               {[1, 2, 3].map((n) => (
-                <i key={n} className={`block size-1.5 rounded-full ${n <= sev.dots ? 'bg-[#111]' : 'bg-[#cdd0d5]'}`} />
+                <i key={n} className={`block size-1.5 rounded-full ${n <= sev.dots ? 'bg-[var(--report-ink)]' : 'bg-[var(--report-line)]'}`} />
               ))}
             </span>
             {sev.label}
           </span>
         </div>
-        <p className="text-xs text-[#6b7079]">{d.typeLabel ?? damage.damage_type}</p>
-        {damage.description && <p className="text-[13px] leading-snug text-[#2b2f36]">{damage.description}</p>}
+        <p className="text-xs text-[var(--report-muted)]">{d.typeLabel ?? damage.damage_type}</p>
+        {damage.description && <p className="text-[13px] leading-snug text-[var(--report-ink)]">{damage.description}</p>}
         <div className="mt-auto pt-1">
           <OriginTags source={d.source} mock={d.mock} confidence={damage.confidence} />
         </div>
@@ -275,29 +275,29 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
   const vehicleName = [vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || DASH
 
   return (
-    <article className="print-area mx-auto w-full max-w-3xl rounded-[20px] bg-white p-5 text-[#111] shadow-raised ring-1 ring-white/10 sm:p-8 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-[#111] pb-4">
+    <article className="report-document print-area mx-auto w-full max-w-3xl rounded-[20px] bg-[var(--report-paper)] p-5 text-[var(--report-ink)] shadow-raised ring-1 ring-white/10 sm:p-8 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[var(--report-line)] pb-6">
         <div>
           <p className="font-display text-[13px] font-bold tracking-[0.24em]">
-            RODI <span className="text-[#8a8f98]">VISION</span>
+            RODI <span className="text-[var(--report-muted)]">VISION</span>
           </p>
-          <h1 className="mt-1 font-display text-[38px] leading-[0.95] font-semibold sm:text-[44px]">Estat del vehicle</h1>
+          <h1 className="mt-1 font-display text-[42px] leading-[0.95] font-semibold sm:text-[56px]">Estat del vehicle</h1>
         </div>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm sm:flex">
+        <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-4 border-t border-[var(--report-line)] pt-5 text-sm sm:grid-cols-4">
           <div>
-            <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Vehicle</dt>
+            <dt className="font-display text-[12px] font-semibold tracking-[0.14em] text-[var(--report-muted)] uppercase">Vehicle</dt>
             <dd className="font-semibold">{vehicleName}</dd>
           </div>
           <div>
-            <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Matrícula</dt>
+            <dt className="font-display text-[12px] font-semibold tracking-[0.14em] text-[var(--report-muted)] uppercase">Matrícula</dt>
             <dd className="font-mono font-semibold tracking-wider">{vehicle?.plate || DASH}</dd>
           </div>
           <div>
-            <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Quilòmetres</dt>
+            <dt className="font-display text-[12px] font-semibold tracking-[0.14em] text-[var(--report-muted)] uppercase">Quilòmetres</dt>
             <dd className="font-mono font-medium tabular-nums">{vehicle?.mileage_km != null ? vehicle.mileage_km.toLocaleString('ca') : DASH}</dd>
           </div>
           <div>
-            <dt className="text-[10px] font-semibold tracking-[0.14em] text-[#6b7079] uppercase">Data</dt>
+            <dt className="font-display text-[12px] font-semibold tracking-[0.14em] text-[var(--report-muted)] uppercase">Data</dt>
             <dd className="font-mono font-medium whitespace-nowrap tabular-nums">{formatDate(inspection?.created_at)}</dd>
           </div>
         </dl>
@@ -318,7 +318,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
       <section className="mt-7">
         <SectionTitle
           aside={
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6b7079]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--report-muted)]">
               <svg width="16" height="4" aria-hidden>
                 <line x1="0" x2="16" y1="2" y2="2" stroke="#ff3b3b" strokeWidth="1.5" strokeDasharray="4 3" />
               </svg>
@@ -338,7 +338,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
       <section className="mt-7">
         <SectionTitle>Danys documentats</SectionTitle>
         {damages.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#d9dce1] p-4 text-center text-sm text-[#6b7079]">{DASH}</p>
+          <p className="rounded-xl border border-dashed border-[var(--report-line)] p-4 text-center text-sm text-[var(--report-muted)]">{DASH}</p>
         ) : (
           <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
             {damages.map((d) => (
@@ -348,8 +348,8 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
         )}
       </section>
 
-      <footer className="mt-7 flex flex-col gap-2 border-t border-[#d9dce1] pt-3 text-xs text-[#6b7079]">
-        <p className="font-semibold text-[#2b2f36]">Com llegir aquest informe</p>
+      <footer className="mt-7 flex flex-col gap-2 border-t border-[var(--report-line)] pt-3 text-xs text-[var(--report-muted)]">
+        <p className="font-semibold text-[var(--report-ink)]">Com llegir aquest informe</p>
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
           <span className="inline-flex items-center gap-1.5">
             <OriginTags source="auto" /> mesurat per la càmera; el % és la confiança de l'anàlisi

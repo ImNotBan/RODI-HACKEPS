@@ -141,8 +141,8 @@ export function CarModel({
         <meshPhysicalMaterial
           attach="material-0"
           color={colors.body}
-          roughness={0.42}
-          metalness={0.45}
+          roughness={0.32}
+          metalness={0.55}
           clearcoat={0.8}
           clearcoatRoughness={0.3}
         />
@@ -161,7 +161,7 @@ export function CarModel({
           emissiveIntensity={0.2}
           roughness={0.2}
         />
-        <Edges threshold={28} color={colors.edge} transparent opacity={0.28} />
+        <Edges threshold={28} color={colors.edge} transparent opacity={0.14} />
       </mesh>
 
       {WHEEL_IDS.map((id) => (
@@ -195,11 +195,11 @@ export function CarModel({
       {/* Plataforma de diagnosi: disc fosc i anell fi */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
         <circleGeometry args={[1.78, 96]} />
-        <meshBasicMaterial color={colors.floor} transparent opacity={0.14} depthWrite={false} />
+        <meshBasicMaterial color={colors.floor} transparent opacity={0.28} depthWrite={false} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
-        <ringGeometry args={[1.76, 1.78, 128]} />
-        <meshBasicMaterial color={colors.edge} transparent opacity={0.45} depthWrite={false} />
+        <ringGeometry args={[1.774, 1.78, 128]} />
+        <meshBasicMaterial color={colors.edge} transparent opacity={0.24} depthWrite={false} />
       </mesh>
 
       {/* Guia de la volta de 360°: comença al davant dret (DD), on acaba l'última roda */}

@@ -52,7 +52,7 @@ export function VehiclePage() {
         </Button>
       }
     >
-      <div className="mx-auto flex w-full max-w-md flex-col gap-4 lg:pt-6">
+      <div className="mx-auto flex w-full max-w-lg flex-col gap-6 lg:pt-8">
         <div className="flex flex-col gap-1.5">
           <p className="label-caps">Pas 1 · Identificació</p>
           <p className="text-[15px] leading-[22px] text-fg-2">

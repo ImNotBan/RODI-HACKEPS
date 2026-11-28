@@ -92,7 +92,7 @@ export function ReviewPage() {
         ) : undefined
       }
     >
-      <div className="mx-auto grid w-full max-w-5xl gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+      <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="stage h-[320px] rounded-[var(--radius-stage)] p-1.5 sm:h-[400px] lg:h-[540px]">
           <VehicleViewer
             wheels={wheels}
@@ -125,7 +125,7 @@ export function ReviewPage() {
               {SEMAPHORE.map((s) => (
                 <div
                   key={s}
-                  className="relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border border-line bg-bg-2 py-2 pr-3 pl-2.5 shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)]"
+                  className="relative flex min-h-24 flex-col items-start justify-between gap-3 overflow-hidden rounded-xl border border-line bg-bg-2 p-3"
                 >
                   {/* Filet del color de l'estat, encès només si alguna roda hi és */}
                   <span
@@ -137,7 +137,7 @@ export function ReviewPage() {
                     <StatusBadge status={s} size="sm" />
                   </dt>
                   <dd
-                    className={`num text-[22px] leading-7 font-medium ${counts[s] > 0 ? 'text-fg' : 'text-muted'}`}
+                    className={`num text-[32px] leading-9 font-medium ${counts[s] > 0 ? 'text-fg' : 'text-muted'}`}
                     aria-label={`${STATUS_LABEL[s]}: ${counts[s]}`}
                   >
                     {counts[s]}
@@ -147,7 +147,7 @@ export function ReviewPage() {
             </dl>
           </Card>
           <Card heading="Danys">
-            <p className={`num text-[28px] leading-8 font-medium ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
+            <p className={`num text-[36px] leading-10 font-medium ${damages.analyzed ? 'text-fg' : 'text-muted'}`}>
               {damages.analyzed ? damages.items.length : '—'}
             </p>
             <p className="mt-1 text-xs text-muted">
@@ -173,7 +173,7 @@ export function ReviewPage() {
                 <button
                   type="button"
                   onClick={() => selectWheel(id)}
-                  className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-150 hover:brightness-110 ${
+                  className={`panel flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left transition-[border-color,filter] duration-200 hover:brightness-110 ${
                     wheel === id ? '!border-rodi/70' : ''
                   }`}
                 >

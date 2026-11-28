@@ -25,7 +25,7 @@ export function DamageMarker({ id, number, position, selected, onSelect, portal 
         onClick={() => onSelect?.(id)}
         aria-label={`Dany ${number}`}
         aria-pressed={selected}
-        className={`pointer-events-auto relative grid size-8 place-items-center rounded-full border-2 border-bg bg-fg text-sm font-bold text-bg shadow-lg select-none before:absolute before:-inset-2 before:rounded-full before:content-[''] ${
+        className={`pointer-events-auto relative grid size-11 place-items-center rounded-full border-2 border-bg bg-fg font-mono text-sm font-bold text-bg shadow-lg select-none before:absolute before:-inset-2 before:rounded-full before:content-[''] ${
           selected ? 'outline-2 outline-offset-2 outline-rodi' : ''
         }`}
       >

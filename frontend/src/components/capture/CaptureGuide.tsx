@@ -41,7 +41,7 @@ export function CaptureGuide({ mode, hint, children, className = '' }: CaptureGu
           'M276 340 V376 H240',
           'M60 376 H24 V340',
         ].map((d) => (
-          <path key={d} d={d} fill="none" stroke="white" strokeOpacity={0.5} strokeWidth={2.5} strokeLinecap="round" />
+          <path key={d} d={d} fill="none" stroke="white" strokeOpacity={0.5} strokeWidth={1} strokeLinecap="round" />
         ))}
 
         {mode === 'flanc' ? (
@@ -55,16 +55,16 @@ export function CaptureGuide({ mode, hint, children, className = '' }: CaptureGu
               fill="white"
               fillOpacity={0.08}
               stroke="white"
-              strokeWidth={2}
+              strokeWidth={1}
               strokeDasharray="7 5"
             />
-            <text x={150} y={96} textAnchor="middle" fill="white" fontSize={12} fontWeight={600}>
+            <text x={150} y={96} textAnchor="middle" fill="white" fontSize={12} fontWeight={600} fontFamily="var(--font-display)" letterSpacing={1}>
               Text del flanc
             </text>
           </g>
         ) : (
           <g>
-            <rect x={45} y={56} width={210} height={236} rx={10} fill="white" fillOpacity={0.06} stroke="white" strokeWidth={2} strokeDasharray="7 5" />
+            <rect x={45} y={56} width={210} height={236} rx={10} fill="white" fillOpacity={0.06} stroke="white" strokeWidth={1} strokeDasharray="7 5" />
             <line x1={115} y1={56} x2={115} y2={292} stroke="white" strokeOpacity={0.55} strokeDasharray="4 5" />
             <line x1={185} y1={56} x2={185} y2={292} stroke="white" strokeOpacity={0.55} strokeDasharray="4 5" />
             {[
@@ -72,7 +72,7 @@ export function CaptureGuide({ mode, hint, children, className = '' }: CaptureGu
               ['Centre', 150],
               ['Exterior', 220],
             ].map(([t, x]) => (
-              <text key={t} x={x} y={312} textAnchor="middle" fill="white" fontSize={12} fontWeight={600}>
+              <text key={t} x={x} y={312} textAnchor="middle" fill="white" fontSize={12} fontWeight={600} fontFamily="var(--font-display)" letterSpacing={1}>
                 {t}
               </text>
             ))}
@@ -80,7 +80,7 @@ export function CaptureGuide({ mode, hint, children, className = '' }: CaptureGu
         )}
       </svg>
 
-      <figcaption className="absolute inset-x-3 bottom-3 rounded-lg bg-black/60 px-3 py-2 text-center text-sm text-white backdrop-blur-sm">
+      <figcaption className="absolute inset-x-3 bottom-3 rounded-lg border border-white/10 bg-black/80 px-3 py-3 text-center text-sm text-white backdrop-blur-sm">
         {hint ?? DEFAULT_HINT[mode]}
       </figcaption>
     </figure>

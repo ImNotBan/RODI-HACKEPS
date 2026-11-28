@@ -20,7 +20,7 @@ interface AppShellProps {
 function Brand({ size = 'md' }: { size?: 'md' | 'lg' }) {
   return (
     <span className={`font-display font-bold tracking-[0.18em] ${size === 'lg' ? 'text-2xl' : 'text-lg'}`}>
-      RODI <span className="text-rodi">VISION</span>
+      RODI <span className="text-fg-2">VISION</span>
     </span>
   )
 }
@@ -52,9 +52,9 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
   const hasActions = Boolean(primary || secondary)
 
   return (
-    <div className="flex min-h-dvh w-full lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="flex min-h-dvh w-full xl:grid xl:grid-cols-[208px_minmax(0,1fr)]">
       {/* Rail lateral (ordinador) */}
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-gradient-to-b from-bg-2 to-bg p-5 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-gradient-to-b from-bg-2 to-bg p-5 xl:flex">
         <Link to="/" className="flex min-h-11 items-center rounded-lg" aria-label="Rodi Vision · inici">
           <Brand />
         </Link>
@@ -66,7 +66,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         {/* Capçalera */}
-        <header className="glass sticky top-0 z-20 border-b border-line/80 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:static lg:border-b-0 lg:bg-transparent lg:px-8 lg:pt-6">
+        <header className="glass sticky top-0 z-20 border-b border-line/80 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-3 backdrop-blur xl:static xl:border-b-0 xl:bg-transparent xl:px-8 xl:pt-6">
           <div className="flex min-h-11 items-center gap-2">
             {back ? (
               <Link
@@ -77,32 +77,32 @@ export function AppShell({ route, title, headerAside, primary, secondary, childr
                 <ChevronLeft className="size-6" aria-hidden />
               </Link>
             ) : (
-              <span className="lg:hidden">
+              <span className="xl:hidden">
                 <Brand />
               </span>
             )}
             {route !== 'start' && (
-              <h1 className="min-w-0 flex-1 truncate font-display text-[24px] leading-7 font-semibold lg:text-[34px] lg:leading-10">
+              <h1 className="min-w-0 flex-1 font-display text-[22px] leading-6 sm:text-[26px] sm:leading-7 font-semibold xl:text-[38px] xl:leading-10">
                 {heading}
               </h1>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {headerAside}
-              <span className="lg:hidden">
+              <span className="xl:hidden">
                 {/* A les pantalles interiors el títol té prioritat: l'etiqueta queda curta */}
                 <PrototypeTag compact={route !== 'start'} />
               </span>
             </div>
           </div>
           {def.step >= 0 && (
-            <div className="mt-2 lg:hidden">
+            <div className="mt-2 xl:hidden">
               <ProgressSteps steps={STEPS} current={def.step} />
             </div>
           )}
         </header>
 
         {/* Cada pantalla munta el seu AppShell: l'entrada (240 ms) fa de transició entre pantalles */}
-        <main className="min-w-0 flex-1 animate-page-in px-4 py-4 lg:px-8 lg:py-2">{children}</main>
+        <main className="min-w-0 flex-1 animate-page-in px-4 py-5 sm:px-6 lg:px-8 lg:py-7 xl:py-4">{children}</main>
 
         {/* Zona del botó principal */}
         {hasActions && (

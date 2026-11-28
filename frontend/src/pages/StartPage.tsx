@@ -40,11 +40,11 @@ export function StartPage() {
         </Button>
       }
     >
-      <div className="mx-auto flex h-full max-w-5xl flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-12 lg:py-10">
-        <div className="order-2 flex flex-col gap-4 lg:order-1">
+      <div className="mx-auto flex h-full max-w-5xl flex-col gap-7 lg:grid lg:grid-cols-2 lg:items-center lg:gap-12 lg:py-10">
+        <div className="order-2 flex flex-col gap-6 lg:order-1">
           <div className="flex flex-col gap-2.5">
             <p className="label-caps">Recepció del taller</p>
-            <h1 className="font-display text-[44px] leading-[0.95] font-semibold sm:text-5xl lg:text-6xl">
+            <h1 className="font-display text-[56px] leading-[0.9] font-semibold sm:text-7xl lg:text-[80px]">
               Inspecció
               <br />
               d'entrada
@@ -76,7 +76,7 @@ export function StartPage() {
             <button
               type="button"
               onClick={() => navigate(ROUTES.tires)}
-              className="panel flex min-h-14 max-w-md items-center gap-3 rounded-[var(--radius-card)] px-4 text-left transition-[filter] duration-150 hover:brightness-110"
+              className="panel flex min-h-14 max-w-md items-center gap-3 rounded-[var(--radius-card)] px-4 text-left transition-[filter] duration-200 hover:brightness-110"
             >
               <span className="size-2 shrink-0 rounded-full bg-fg-2" aria-hidden />
               <span className="min-w-0 flex-1">
@@ -89,7 +89,7 @@ export function StartPage() {
         </div>
 
         {/* Il·lustració estàtica: no cal carregar el 3D a la portada */}
-        <div className="stage order-1 h-52 rounded-[var(--radius-stage)] p-2 sm:h-72 lg:order-2 lg:h-[460px]" aria-hidden>
+        <div className="stage order-1 relative h-52 rounded-[var(--radius-stage)] p-5 sm:h-72 lg:order-2 lg:h-[460px]" aria-hidden>
           <Vehicle2D wheels={ILLUSTRATION} showLabels={false} />
         </div>
       </div>

@@ -213,13 +213,13 @@ export default function Scene({ className = '', onFailure, ...props }: SceneProp
         aria-hidden
       >
         {/* Llum d'estudi local (sense HDR d'internet): clau, contra freda i un farciment baix */}
-        <hemisphereLight args={['#c9d1dc', '#050608', 0.35]} />
+        <hemisphereLight args={['#c9d1dc', '#080a0e', 0.5]} />
         <directionalLight position={[3, 6, 4]} intensity={1.5} />
-        <directionalLight position={[-4, 2.5, -5]} intensity={1.2} color="#a9bfd6" />
+        <directionalLight position={[-4, 3.5, -5]} intensity={2} color="#a9bfd6" />
         <directionalLight position={[0, 1, 6]} intensity={0.25} />
         {/* Reflexos: caixes de llum renderitzades un sol cop a un cubemap */}
         <Environment resolution={128} frames={1}>
-          <Lightformer form="rect" intensity={1.1} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[5, 2.5, 1]} />
+          <Lightformer form="rect" intensity={1.8} position={[0, 5, 0]} rotation-x={Math.PI / 2} scale={[5, 2.5, 1]} />
           <Lightformer form="rect" intensity={1.6} position={[-5, 1.4, 0]} rotation-y={Math.PI / 2} scale={[9, 0.5, 1]} />
           <Lightformer form="rect" intensity={1.6} position={[5, 1.4, 0]} rotation-y={-Math.PI / 2} scale={[9, 0.5, 1]} />
           <Lightformer form="ring" intensity={0.8} position={[0, 2, 6]} scale={2} color="#d6dee8" />
@@ -230,7 +230,7 @@ export default function Scene({ className = '', onFailure, ...props }: SceneProp
             <CarModel {...props} reducedMotion={reducedMotion} portal={overlayRef} />
             {/* Després del model: es subscriu més tard i llegeix les etiquetes ja col·locades */}
             <LabelDeclutter portal={overlayRef} />
-            <ContactShadows position={[0, 0.003, 0]} opacity={0.8} scale={5} blur={2.6} far={1.4} resolution={512} frames={1} color="#000000" />
+            <ContactShadows position={[0, 0.003, 0]} opacity={0.65} scale={5} blur={3.5} far={1.4} resolution={512} frames={1} color="#000000" />
           </Suspense>
         </InCanvasBoundary>
 
@@ -238,7 +238,7 @@ export default function Scene({ className = '', onFailure, ...props }: SceneProp
           makeDefault
           target={OVERVIEW_TARGET}
           enablePan={false}
-          enableDamping
+          enableDamping={!reducedMotion}
           dampingFactor={0.12}
           minDistance={2.4}
           maxDistance={12}
