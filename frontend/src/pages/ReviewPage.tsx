@@ -6,7 +6,7 @@ import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { ScenePanel } from '../components/ui/ScenePanel'
 import { WheelGrid, wheelGridItems, worstStatus } from '../components/results/WheelGrid'
-import { StatusBadge } from '../components/ui/StatusBadge'
+import { ResultStamp } from '../components/results/ResultStamp'
 import { buildRecommendationParts } from '../lib/report-text'
 import { VehicleViewer } from '../components/vehicle/VehicleViewer'
 import { TireDetailPanel } from '../components/results/TireDetailPanel'
@@ -121,7 +121,8 @@ export function ReviewPage() {
                 <p className="label-caps">Resultat global</p>
                 <p className="mt-1 text-[15px] leading-5 font-semibold text-fg">{recommendation ?? 'Falten mesures per donar un resultat.'}</p>
               </div>
-              <StatusBadge status={worstStatus(wheels)} />
+              {/* Edmon: segell del resultat global */}
+              <ResultStamp key={worstStatus(wheels)} status={worstStatus(wheels)} />
             </section>
             {missing.length > 0 && (
               <div role="status" className="flex items-start gap-2 text-[13px] leading-5 text-fg-2">

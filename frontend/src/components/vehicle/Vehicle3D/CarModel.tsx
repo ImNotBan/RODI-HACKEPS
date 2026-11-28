@@ -33,6 +33,8 @@ interface PreparedCar {
   centers: Record<WheelId, Vector3>
   /** Materials de goma de cada roda (clonats): el tint de l'estat s'hi aplica roda a roda. */
   tires: Record<WheelId, MeshStandardMaterial[]>
+  /** Nodes de roda (per fer-los girar en seleccionar-los). */
+  nodes: Partial<Record<WheelId, Object3D>>
 }
 
 const isPaint = (name: string) => /^Paint|Panel Sides/.test(name)
@@ -120,8 +122,10 @@ function prepare(source: Object3D, colors: SceneColors, library: Record<string, 
 
   const centers = {} as Record<WheelId, Vector3>
   const tires = {} as Record<WheelId, MeshStandardMaterial[]>
+  const nodes: Partial<Record<WheelId, Object3D>> = {}
   for (const id of WHEEL_IDS) {
     const node = root.getObjectByName(WHEEL_NODES[id])
+    if (node) nodes[id] = node
     centers[id] = node ? node.getWorldPosition(new Vector3()) : new Vector3()
     tires[id] = []
     node?.traverse((obj) => {
@@ -142,7 +146,7 @@ function prepare(source: Object3D, colors: SceneColors, library: Record<string, 
       mesh.material = Array.isArray(mesh.material) ? own : own[0]
     })
   }
-  return { root, centers, tires }
+  return { root, centers, tires, nodes }
 }
 
 /**
@@ -219,6 +223,7 @@ export function CarModel({
           id={id}
           position={car.centers[id]}
           tireMaterials={car.tires[id]}
+          node={car.nodes[id]}
           status={wheels[id]}
           selected={selectedWheel === id}
           showLabel={showLabels}
