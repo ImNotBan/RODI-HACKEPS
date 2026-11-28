@@ -3,13 +3,19 @@ from typing import Annotated
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from .algorithms.probe import ProbeNotDetectedError
+from .algorithms.tread import (
+    REQUIRED_ZONES,
+    UnresolvedTreadThresholdError,
+    decode_image,
+    measure_tread,
+)
 from .mock_data import get_mock_inspection
 
-
 app = FastAPI(
-    title="Rodi Vision Mock API",
-    version="0.1.0",
-    description="Synthetic API contract for frontend integration.",
+    title="Rodi Vision API",
+    version="0.2.0",
+    description="MVP API with synthetic and experimental vision results.",
 )
 
 app.add_middleware(
@@ -58,23 +64,55 @@ def analyze_sidewall(file: Annotated[UploadFile, File()]):
 
 
 @app.post("/api/analyze/tread")
-def analyze_tread(files: Annotated[list[UploadFile], File()]):
-    if not 1 <= len(files) <= 3:
+async def analyze_tread(files: Annotated[list[UploadFile], File()]):
+    if len(files) != len(REQUIRED_ZONES):
         raise HTTPException(
             status_code=422,
             detail={
                 "code": "INVALID_IMAGE_COUNT",
-                "message": "Upload between one and three tread images.",
+                "message": (
+                    "Upload exactly three tread images in inner, center, outer order."
+                ),
             },
         )
     for file in files:
         _validate_media(file)
 
-    inspection = get_mock_inspection()
+    try:
+        images = {
+            zone: decode_image(await file.read())
+            for zone, file in zip(REQUIRED_ZONES, files, strict=True)
+        }
+        result = measure_tread(images)
+    except ProbeNotDetectedError as error:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "TREAD_ANALYSIS_FAILED",
+                "message": str(error),
+            },
+        ) from error
+    except UnresolvedTreadThresholdError as error:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "TREAD_CLASSIFICATION_PENDING",
+                "message": str(error),
+            },
+        ) from error
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "INVALID_TREAD_IMAGE",
+                "message": str(error),
+            },
+        ) from error
+
     return {
-        "mock": True,
+        "mock": False,
         "filenames": [file.filename for file in files],
-        "result": inspection.tires[0].tread,
+        "result": result,
     }
 
 
