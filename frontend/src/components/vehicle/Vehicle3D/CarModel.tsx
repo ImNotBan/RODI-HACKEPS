@@ -71,7 +71,7 @@ export function CarModel({
   /**
    * Marcador → punt de la carrosseria: (x, y) de la vista superior (0–1) es converteix en
    * (X, Z) i es llança un raig cap avall per trobar la superfície.
-   * TODO(Edmon): substituir per lib/vehicle-zones.ts quan hi hagi la taxonomia (Q-09).
+   * (x, y) ve de lib/damage-zones.ts; la taxonomia definitiva de zones està pendent (Q-09).
    */
   const markerPositions = useMemo(() => {
     const ray = new Raycaster()

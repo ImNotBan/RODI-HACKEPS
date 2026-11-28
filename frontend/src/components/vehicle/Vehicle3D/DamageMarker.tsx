@@ -14,7 +14,7 @@ interface DamageMarkerProps {
 
 /**
  * Marcador numerat ancorat a la carrosseria, amb <Html> de Drei.
- * Mateix aspecte que al 2D. La posició ve de CarModel (vegeu TODO de vehicle-zones).
+ * Mateix aspecte que al 2D. La posició ve de CarModel (a partir de lib/damage-zones.ts).
  */
 export function DamageMarker({ id, number, position, selected, onSelect, portal }: DamageMarkerProps) {
   return (

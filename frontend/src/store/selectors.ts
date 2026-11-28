@@ -15,6 +15,7 @@ import { useReportData } from '../hooks/useReportData'
 import type { ReportData, SidewallReport, TireReport, TreadReport, TreadZone } from '../lib/report-data'
 import type { DataSource, ReportDamage, ReportTire, ReportTireData } from '../components/report/CustomerReport'
 import { buildReportResult } from '../lib/report-text'
+import { damageTypeLabel, damageZoneLabel, resolveDamageZone } from '../lib/damage-zones'
 import { formatTreadMm, tryClassifyTread } from '../lib/tread-status'
 import { WHEEL_IDS, type WheelId } from '../lib/wheel-positions'
 import type {
@@ -240,43 +241,13 @@ export function nextUncapturedWheel(
 
 // --- Danys --------------------------------------------------------------------
 
-/**
- * PROVISIONAL fins a lib/vehicle-zones.ts de l'Edmon (taxonomia pendent, Q-09).
- * `location` és text lliure al contracte; aquí només hi ha les zones evidents.
- * Posició a la vista superior en fraccions 0–1 (x: esquerra→dreta del vehicle, y: davant→darrere).
- * Una zona desconeguda no té marcador (només surt a la llista), per no situar-la on no és.
- */
-const LOCATIONS: Record<string, { label: string; x: number; y: number }> = {
-  front_bumper: { label: 'Para-xocs davanter', x: 0.5, y: 0.04 },
-  hood: { label: 'Capó', x: 0.5, y: 0.2 },
-  front_left_fender: { label: 'Aleta davantera esquerra', x: 0.12, y: 0.22 },
-  front_right_fender: { label: 'Aleta davantera dreta', x: 0.88, y: 0.22 },
-  front_left_door: { label: 'Porta davantera esquerra', x: 0.1, y: 0.42 },
-  front_right_door: { label: 'Porta davantera dreta', x: 0.9, y: 0.42 },
-  roof: { label: 'Sostre', x: 0.5, y: 0.5 },
-  rear_left_door: { label: 'Porta posterior esquerra', x: 0.1, y: 0.6 },
-  rear_right_door: { label: 'Porta posterior dreta', x: 0.9, y: 0.6 },
-  rear_left_fender: { label: 'Aleta posterior esquerra', x: 0.12, y: 0.8 },
-  rear_right_fender: { label: 'Aleta posterior dreta', x: 0.88, y: 0.8 },
-  trunk: { label: 'Maleter', x: 0.5, y: 0.86 },
-  rear_bumper: { label: 'Para-xocs posterior', x: 0.5, y: 0.96 },
-}
-
-/** PROVISIONAL (Q-09): traducció dels tipus que coneixem; la resta es mostren tal com arriben. */
-const DAMAGE_TYPES: Record<string, string> = {
-  scratch: 'Ratllada',
-  dent: 'Cop',
-  crack: 'Esquerda',
-  broken: 'Trencat',
-}
+// Zona i tipus: lib/damage-zones.ts (claus del mock i text lliure de l'anàlisi real).
 
 const SEVERITY_LABELS: Record<DamageResult['severity'], string> = {
   low: 'Lleu',
   medium: 'Moderat',
   high: 'Greu',
 }
-
-const humanize = (text: string) => text.replace(/_/g, ' ').replace(/^./, (first) => first.toUpperCase())
 
 export interface DamageView {
   damage: DamageResult
@@ -295,13 +266,13 @@ export function describeDamage(
   damage: DamageResult,
   number: number,
 ): Pick<DamageView, 'damage' | 'number' | 'marker' | 'zoneLabel' | 'typeLabel' | 'severityLabel'> {
-  const location = LOCATIONS[damage.location]
+  const zone = resolveDamageZone(damage.location)
   return {
     damage,
     number,
-    marker: location ? { id: damage.id, number, x: location.x, y: location.y } : null,
-    zoneLabel: location?.label ?? humanize(damage.location),
-    typeLabel: DAMAGE_TYPES[damage.damage_type] ?? humanize(damage.damage_type),
+    marker: zone ? { id: damage.id, number, x: zone.x, y: zone.y } : null,
+    zoneLabel: damageZoneLabel(damage.location),
+    typeLabel: damageTypeLabel(damage.damage_type),
     severityLabel: SEVERITY_LABELS[damage.severity],
   }
 }

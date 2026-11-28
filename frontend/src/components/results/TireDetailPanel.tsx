@@ -24,9 +24,9 @@ interface TireDetailPanelProps {
   wheel: WheelId | null
   status: VisualStatus
   zones: Record<TreadZoneId, TreadZoneVisual>
-  /** Etiquetes del flanc. TODO(contracte): camps definitius de FR-01/FR-02 segons docs/api.md. */
+  /** Etiquetes del flanc (store/selectors · sidewallFieldsVisual). Camps obligatoris pendents de Q-07. */
   sidewall: readonly SidewallFieldVisual[]
-  /** Accions (capturar, introduir a mà, confirmar). TODO(Laia): lògica i formularis. */
+  /** Accions (capturar, introduir a mà, confirmar): les connecta la pàgina. */
   actions?: ReactNode
 }
 

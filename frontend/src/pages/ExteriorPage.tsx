@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronRight, Circle, Plus, RotateCcw, Square, Trash2, Upload, Video } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Circle, RotateCcw, Square, Trash2, Upload, Video } from 'lucide-react'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
@@ -273,13 +273,8 @@ export function ExteriorPage() {
           </StateMessage>
         )}
         <div className="flex flex-col gap-3">
-          <div className="-mb-1 flex items-center justify-between">
-            <p className="label-caps">Danys</p>
-            {/* Afegir un dany a mà necessita un formulari i una taxonomia de zones (Q-09): pendent. */}
-            <Button variant="ghost" icon={<Plus className="size-4" aria-hidden />} className="min-h-9 px-2" pending>
-              Afegir dany
-            </Button>
-          </div>
+          {/* «Afegir dany» a mà tornarà amb la taxonomia de zones (Q-09); ara no es mostra un botó inactiu. */}
+          <p className="label-caps -mb-1">Danys</p>
           {damageList}
         </div>
           <div>
