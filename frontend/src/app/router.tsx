@@ -7,6 +7,8 @@
 import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ROUTES } from './routes'
+import { useApplyTheme } from '../hooks/useTheme'
+import '../styles/theme-light.css'
 import { StartPage } from '../pages/StartPage'
 import { VehiclePage } from '../pages/VehiclePage'
 import { TiresPage } from '../pages/TiresPage'
@@ -20,6 +22,7 @@ import { ReportPage } from '../pages/ReportPage'
 const DevApiCheckPage = import.meta.env.DEV ? lazy(() => import('../pages/DevApiCheckPage')) : null
 
 export function AppRouter() {
+  useApplyTheme()
   return (
     <BrowserRouter>
       <Routes>

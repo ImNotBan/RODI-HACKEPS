@@ -15,6 +15,7 @@ import { useAnalysisQueue } from '../store/analysis-queue.store'
 import { useInspectionStore } from '../store/inspection.store'
 import { damageEvidenceUrl, errorMessage, useDamagesView, useWheelViews, wheelStatuses } from '../store/selectors'
 import { useUiStore } from '../store/ui.store'
+import { useTheme } from '../hooks/useTheme'
 
 const HOW_TO = [
   "Comença al davant dret, on has acabat l'última roda.",
@@ -33,6 +34,7 @@ const formatClock = (ms: number) => {
  * i el recepcionista pot passar a la revisió sense esperar.
  */
 export function ExteriorPage() {
+  const { theme } = useTheme()
   const navigate = useNavigate()
   useClosePanelOnLeave()
 
@@ -193,6 +195,7 @@ export function ExteriorPage() {
           />
         ) : (
           <VehicleViewer
+          key={theme} // en canviar de tema, el 3D torna a llegir els colors (styles/theme-light.css)
             wheels={wheels}
             damages={damages.markers}
             selectedDamage={selected}

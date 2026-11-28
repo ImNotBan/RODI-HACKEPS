@@ -12,6 +12,7 @@ import { useInspectionStore } from '../store/inspection.store'
 
 import type { VisualStatus } from '../components/ui/status'
 import type { WheelId } from '../lib/wheel-positions'
+import { useTheme } from '../hooks/useTheme'
 
 /** Fons de portada: el cotxe sense cap estat (no són dades). */
 const ILLUSTRATION: Record<WheelId, VisualStatus> = { DE: 'pendent', DD: 'pendent', PE: 'pendent', PD: 'pendent' }
@@ -20,6 +21,7 @@ const STEPS = ['4 pneumàtics', 'Volta 360°', 'Informe']
 
 /** 1 · Inici. Portada amb una sola acció principal i, com a secundària, la demo. */
 export function StartPage() {
+  const { theme } = useTheme()
   const navigate = useNavigate()
   const startInspection = useInspectionStore((state) => state.startInspection)
   const loadDemoInspection = useInspectionStore((state) => state.loadDemoInspection)
@@ -69,7 +71,7 @@ export function StartPage() {
       {/* Fons: el cotxe 3D girant lentament (quiet amb prefers-reduced-motion) */}
       <div className="scene-bg absolute inset-0" />
       <div className="pointer-events-none absolute inset-x-0 top-[22%] bottom-0 [mask-image:linear-gradient(to_bottom,transparent,black_18%)] sm:top-0 sm:left-[22%] sm:[mask-image:linear-gradient(to_right,transparent,black_22%)]" aria-hidden>
-        <VehicleViewer wheels={ILLUSTRATION} showLabels={false} ambient />
+        <VehicleViewer key={theme} wheels={ILLUSTRATION} showLabels={false} ambient />
       </div>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-bg/90 via-transparent to-bg/70 sm:bg-gradient-to-r sm:from-bg/95 sm:via-bg/40 sm:to-transparent" />
 

@@ -27,6 +27,7 @@ import {
   wheelStatuses,
 } from '../store/selectors'
 import { useUiStore } from '../store/ui.store'
+import { useTheme } from '../hooks/useTheme'
 
 const SEMAPHORE: VisualStatus[] = ['correcte', 'planificar', 'canviar', 'critic']
 
@@ -36,6 +37,7 @@ const SEMAPHORE: VisualStatus[] = ['correcte', 'planificar', 'canviar', 'critic'
  * Si una anàlisi no es pot completar (FR-09), es pot generar igualment un informe marcat com a incomplet.
  */
 export function ReviewPage() {
+  const { theme } = useTheme()
   const navigate = useNavigate()
   useClosePanelOnLeave()
 
@@ -99,6 +101,7 @@ export function ReviewPage() {
       <div className="scene-bg absolute inset-0" />
       <div className="absolute inset-x-0 top-0 bottom-[36%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
         <VehicleViewer
+          key={theme} // en canviar de tema, el 3D torna a llegir els colors (styles/theme-light.css)
           wheels={wheels}
           damages={damages.markers}
           selectedWheel={wheel}
