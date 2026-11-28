@@ -1,8 +1,8 @@
-import { Camera, Flashlight, FlashlightOff, ImageUp, LoaderCircle, RotateCcw, X } from 'lucide-react'
+import { Camera, Flashlight, FlashlightOff, ImageUp, LoaderCircle, RotateCcw, RotateCw, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCameraStream } from '../../hooks/useCameraStream'
-import { fitFrame } from '../../lib/camera-frame'
+import { fitFrame, RUBBER_SIDE_LABEL, type RubberSide } from '../../lib/camera-frame'
 import { Button } from '../ui/Button'
 import { DEFAULT_HINT, GuideOverlay, type CaptureMode } from './CaptureGuide'
 
@@ -21,6 +21,10 @@ interface CameraViewfinderProps {
   onUseNativeCamera: () => void
   /** Obre la galeria del mòbil (input d'imatge sense capture). */
   onUseGallery: () => void
+  /** Costat on queda la goma a la imatge (només dibuix). */
+  rubberSide?: RubberSide
+  /** Gira la guia un quart de volta; si no es passa, no es mostra el botó. */
+  onRotateGuide?: () => void
 }
 
 /**
@@ -43,6 +47,8 @@ function Viewfinder({
   onClose,
   onUseNativeCamera,
   onUseGallery,
+  rubberSide = 'bottom',
+  onRotateGuide,
 }: CameraViewfinderProps) {
   const camera = useCameraStream()
   const { start, stop } = camera
@@ -143,6 +149,17 @@ function Viewfinder({
           <X className="size-6" aria-hidden />
         </button>
         <p className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{title}</p>
+        {onRotateGuide && (
+          <button
+            type="button"
+            onClick={onRotateGuide}
+            aria-label={`Girar la guia (ara la goma és ${RUBBER_SIDE_LABEL[rubberSide]})`}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm hover:bg-white/10"
+          >
+            <RotateCw className="size-5" aria-hidden />
+            Girar guia
+          </button>
+        )}
         {camera.torchAvailable && (
           <button
             type="button"
@@ -166,7 +183,7 @@ function Viewfinder({
             aria-label="Vista de la càmera"
             className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${live ? 'opacity-100' : 'opacity-0'}`}
           />
-          {!failed && <GuideOverlay mode={mode} />}
+          {!failed && <GuideOverlay mode={mode} rubberSide={rubberSide} />}
 
           {camera.status === 'starting' && (
             <p role="status" className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-2 text-sm text-white/80">

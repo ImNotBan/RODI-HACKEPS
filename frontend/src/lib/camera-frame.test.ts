@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { CAPTURE_ASPECT, coverCrop, describeCameraError, fitFrame } from './camera-frame'
+import {
+  CAPTURE_ASPECT,
+  coverCrop,
+  describeCameraError,
+  fitFrame,
+  guideRotation,
+  nextRubberSide,
+  quarterTurnsToBottom,
+  rotatedSize,
+} from './camera-frame'
 
 describe('coverCrop', () => {
   it('crops the sides of a landscape stream to the 3:4 frame', () => {
@@ -57,5 +66,32 @@ describe('describeCameraError', () => {
 
   it('falls back to a generic message', () => {
     expect(describeCameraError(new Error('boom'))).toMatch(/No s'ha pogut obrir la càmera/)
+  })
+})
+
+describe('rubber side helpers', () => {
+  it('cycles the guide a quarter turn at a time', () => {
+    expect(nextRubberSide('bottom')).toBe('left')
+    expect(nextRubberSide('right')).toBe('bottom')
+  })
+
+  it('rotates the photo clockwise until the rubber is at the bottom', () => {
+    expect(quarterTurnsToBottom('bottom')).toBe(0)
+    // Rubber on the right: one clockwise quarter turn moves the right edge to the bottom.
+    expect(quarterTurnsToBottom('right')).toBe(1)
+    expect(quarterTurnsToBottom('top')).toBe(2)
+    expect(quarterTurnsToBottom('left')).toBe(3)
+  })
+
+  it('draws the guide so its rubber matches the chosen side', () => {
+    // The guide is drawn with the rubber at the bottom; SVG rotations are clockwise.
+    expect(guideRotation('bottom')).toBe(0)
+    expect(guideRotation('right')).toBe(-90)
+    expect(guideRotation('left')).toBe(90)
+  })
+
+  it('swaps width and height on a quarter turn', () => {
+    expect(rotatedSize(1920, 2560, 1)).toEqual({ width: 2560, height: 1920 })
+    expect(rotatedSize(1920, 2560, 2)).toEqual({ width: 1920, height: 2560 })
   })
 })

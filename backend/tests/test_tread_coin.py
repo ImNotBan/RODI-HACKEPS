@@ -495,3 +495,19 @@ def test_ignores_fingers_holding_the_coin(rubber_side_deg: float) -> None:
     )
 
     assert estimate.depth_mm == pytest.approx(3.0, abs=0.15)
+
+
+def test_rejects_a_coin_in_front_of_the_rubber() -> None:
+    """The rubber edge beside the coin is not enough: it must actually hide part of it.
+
+    Here the rubber reaches halfway up the coin on both sides but the coin stands in
+    front of it, fully visible, as in photos where the tread is not the occluder.
+    """
+    scene = synthetic_clean_coin(depth_mm=0.0001)
+    surface_y = round(250 + 120 * 0.55)
+    ys, xs = np.mgrid[: scene.shape[0], : scene.shape[1]]
+    outside_coin = np.hypot(xs - 300, ys - 250) > 121
+    scene[(ys > surface_y) & outside_coin] = RUBBER
+
+    with pytest.raises(CoinNotDetectedError):
+        estimate_coin_depth(scene)

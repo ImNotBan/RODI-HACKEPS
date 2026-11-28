@@ -33,6 +33,9 @@ MINIMUM_OCCLUDED_ARC_DEGREES = 16
 CONCENTRIC_RATIO_RANGE = (1.3, 1.6)
 # A fallback surface measured on the coin itself is trusted a little less.
 CHORD_SURFACE_AGREEMENT_FACTOR = 0.8
+# Share of the "hidden" coin area that must look like rubber. Real photos: correct
+# measurements 0.47-0.78; lines across a visible coin face 0.02-0.08.
+MINIMUM_HIDDEN_RUBBER_FRACTION = 0.3
 
 
 class CoinNotDetectedError(ValueError):
@@ -416,6 +419,39 @@ def _fit_circle(
             break
         selected = next_selected
     return fit
+
+
+def _hidden_part_looks_like_rubber(
+    image_bgr: np.ndarray, outline: _CoinOutline, surface: _SurfaceLine
+) -> bool:
+    """Check that the part of the coin below the tread line is covered by rubber.
+
+    Pixels inside the coin outline below the line are compared with two references: the
+    visible coin above the line and the rubber beside the coin below the line. When most
+    of them still look like coin, the line is not the tread edge. Returns True when there
+    are too few pixels to judge, so a thin but real occlusion is not rejected.
+    """
+    height, width = image_bgr.shape[:2]
+    radius = outline.semi_major
+    x0, x1 = max(0, int(outline.center_x - 1.45 * radius)), min(width, int(outline.center_x + 1.45 * radius) + 1)
+    y0, y1 = max(0, int(outline.center_y - 1.45 * radius)), min(height, int(outline.center_y + 1.45 * radius) + 1)
+    if x1 <= x0 or y1 <= y0:
+        return True
+    lab = cv2.cvtColor(cv2.GaussianBlur(image_bgr[y0:y1, x0:x1], (5, 5), 1.2), cv2.COLOR_BGR2LAB).astype(np.float32)
+    ys, xs = np.mgrid[y0:y1, x0:x1]
+    distance = np.hypot(xs - outline.center_x, ys - outline.center_y)
+    below = (ys - surface.y_at(xs)) / math.sqrt(1 + surface.slope**2)
+    margin = max(3.0, radius * 0.01)
+    visible_coin = (distance < 0.9 * radius) & (below < -margin)
+    hidden_coin = (distance < 0.97 * radius) & (below > margin)
+    rubber = (distance > 1.05 * radius) & (distance < 1.4 * radius) & (below > margin)
+    if hidden_coin.sum() < 20 or rubber.sum() < 50 or visible_coin.sum() < 50:
+        return True
+    coin_colour = lab[visible_coin].mean(axis=0)
+    rubber_colour = lab[rubber].mean(axis=0)
+    hidden = lab[hidden_coin]
+    rubber_like = np.linalg.norm(hidden - rubber_colour, axis=1) < np.linalg.norm(hidden - coin_colour, axis=1)
+    return float(rubber_like.mean()) >= MINIMUM_HIDDEN_RUBBER_FRACTION
 
 
 def _hidden_outline_px(outline: _CoinOutline, surface: _SurfaceLine) -> float:
@@ -912,6 +948,13 @@ def _estimate_upright(image_bgr: np.ndarray, *, rotation_deg: float = 0.0) -> Co
             raise CoinNotDetectedError("surface must intersect the lower half of the coin")
         minimum_occlusion = max(4, round(outline.semi_major * 0.03))
         if hidden_pixels < minimum_occlusion:
+            raise CoinNotDetectedError(
+                "Tread surface is indistinguishable from the coin bottom; "
+                "capture the coin face-on with the lens at tread height."
+            )
+        if not _hidden_part_looks_like_rubber(image_bgr, outline, surface):
+            # The line crosses the coin face (a shadow, a crease, the wrong side): the part
+            # "hidden" below it is still coin, so the photo does not show the tread there.
             raise CoinNotDetectedError(
                 "Tread surface is indistinguishable from the coin bottom; "
                 "capture the coin face-on with the lens at tread height."

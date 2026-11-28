@@ -16,6 +16,7 @@ import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../components/vehicle/capture-order'
 import { useObjectUrl } from '../hooks/useObjectUrl'
+import { nextRubberSide, quarterTurnsToBottom, rotateImageFile, type RubberSide } from '../lib/camera-frame'
 import { treadFailures, zoneFailures } from '../lib/tread-failure'
 import { usePhotoCapture } from '../hooks/usePhotoCapture'
 import type { SidewallCorrectionRequiredDetail } from '../services/api-types'
@@ -99,6 +100,8 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const [correcting, setCorrecting] = useState(false)
   const [sidewallReview, setSidewallReview] = useState<SidewallCorrectionRequiredDetail | null>(null)
   const [viewfinderOpen, setViewfinderOpen] = useState(false)
+  /** On queda la goma a la imatge del dibuix: depèn de com s'aguanta el mòbil. */
+  const [rubberSide, setRubberSide] = useState<RubberSide>('bottom')
 
   const sidewallPhoto = usePhotoCapture({
     onSelect: (file) => {
@@ -153,8 +156,11 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     }
     // Dibuix: el visor continua obert per a la zona següent fins que hi són les tres.
     const remaining = firstMissingZone({ ...treadShots, [zone]: file })
-    treadPhoto.selectFile(file)
     if (!remaining) setViewfinderOpen(false)
+    // La foto s'envia sempre amb la goma a baix, com espera l'anàlisi.
+    void rotateImageFile(file, quarterTurnsToBottom(rubberSide))
+      .catch(() => file)
+      .then((upright) => treadPhoto.selectFile(upright))
   }
   /** Fotos del dibuix a mig fer, o cap encara i sense resultat anterior: cal capturar. */
   const treadCapturing = !treadComplete && (treadCount > 0 || !view.treadCaptured)
@@ -445,7 +451,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
         }
         hint={
           tab === 'dibuix'
-            ? `Zona ${ZONE_LABEL[zone].toLowerCase()}: moneda d'1 € vertical dins del solc i dins del cercle. Lent a l'altura de la goma i sense zoom.`
+            ? `Zona ${ZONE_LABEL[zone].toLowerCase()}: moneda d'1 € vertical dins del solc i dins del cercle. Lent a l'altura de la goma i sense zoom. Si la goma queda al costat, gira la guia.`
             : undefined
         }
         progress={
@@ -470,6 +476,8 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
         onClose={() => setViewfinderOpen(false)}
         onUseNativeCamera={openNativeCamera}
         onUseGallery={openGallery}
+        rubberSide={tab === 'dibuix' ? rubberSide : undefined}
+        onRotateGuide={tab === 'dibuix' ? () => setRubberSide((side) => nextRubberSide(side)) : undefined}
       />
 
       <CorrectionSheet

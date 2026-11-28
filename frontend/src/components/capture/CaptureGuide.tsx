@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { guideRotation, type RubberSide } from '../../lib/camera-frame'
 
 export type CaptureMode = 'flanc' | 'dibuix'
 
@@ -46,7 +47,7 @@ const COIN_HALF_CHORD = Math.sqrt(COIN_R ** 2 - (SURFACE_Y - COIN_CY) ** 2)
  * Guia d'enquadrament dibuixada a sobre de la càmera o de la foto.
  * Les cantonades del visor són grogues (escaneig); la resta de la guia, blanca.
  */
-export function GuideOverlay({ mode }: { mode: CaptureMode }) {
+export function GuideOverlay({ mode, rubberSide = 'bottom' }: { mode: CaptureMode; rubberSide?: RubberSide }) {
   const arcId = useId()
   return (
     <svg
@@ -96,7 +97,8 @@ export function GuideOverlay({ mode }: { mode: CaptureMode }) {
           </text>
         </g>
       ) : (
-        <g>
+        // Girada perquè la goma quedi on la veu el recepcionista (mòbil dret o de costat).
+        <g transform={`rotate(${guideRotation(rubberSide)} 150 200)`}>
           {/* Goma per sota de la superfície */}
           <rect x={18} y={SURFACE_Y} width={264} height={382 - SURFACE_Y} fill="black" fillOpacity={0.18} />
           {/* Moneda: part visible contínua, part amagada dins la goma puntejada */}

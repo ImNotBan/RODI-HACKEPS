@@ -73,3 +73,58 @@ export function describeCameraError(error: unknown): string {
       return "No s'ha pogut obrir la càmera. Pots fer servir la càmera del mòbil o la galeria."
   }
 }
+
+/** Costat de la foto on queda la goma, segons com s'aguanta el mòbil. */
+export type RubberSide = 'bottom' | 'left' | 'top' | 'right'
+
+/** Ordre del botó «Girar guia»: cada toc gira un quart de volta. */
+export const RUBBER_SIDES: readonly RubberSide[] = ['bottom', 'left', 'top', 'right']
+
+export const RUBBER_SIDE_LABEL: Record<RubberSide, string> = {
+  bottom: 'a baix',
+  left: "a l'esquerra",
+  top: 'a dalt',
+  right: 'a la dreta',
+}
+
+export function nextRubberSide(side: RubberSide): RubberSide {
+  return RUBBER_SIDES[(RUBBER_SIDES.indexOf(side) + 1) % RUBBER_SIDES.length]
+}
+
+/** Quarts de volta en sentit horari que porten la goma a baix de la foto. */
+export function quarterTurnsToBottom(side: RubberSide): number {
+  return { bottom: 0, right: 1, top: 2, left: 3 }[side]
+}
+
+/** Gir (graus, horari positiu com a SVG) que dibuixa la guia amb la goma a aquest costat. */
+export function guideRotation(side: RubberSide): number {
+  return { bottom: 0, right: -90, top: 180, left: 90 }[side]
+}
+
+/** Mida d'una imatge després de girar-la uns quants quarts de volta. */
+export function rotatedSize(width: number, height: number, quarterTurns: number): { width: number; height: number } {
+  return ((quarterTurns % 4) + 4) % 2 === 1 ? { width: height, height: width } : { width, height }
+}
+
+/**
+ * Gira una foto uns quants quarts de volta en sentit horari (canvas del navegador).
+ * Es fa servir perquè la goma quedi sempre a baix abans d'enviar-la a l'anàlisi.
+ */
+export async function rotateImageFile(file: File, quarterTurns: number): Promise<File> {
+  const turns = ((quarterTurns % 4) + 4) % 4
+  if (turns === 0) return file
+  const bitmap = await createImageBitmap(file)
+  const { width, height } = rotatedSize(bitmap.width, bitmap.height, turns)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Canvas 2D is not available.')
+  context.translate(width / 2, height / 2)
+  context.rotate((turns * Math.PI) / 2)
+  context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2)
+  bitmap.close?.()
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+  if (!blob) throw new Error('The photo could not be encoded.')
+  return new File([blob], file.name, { type: 'image/jpeg' })
+}
