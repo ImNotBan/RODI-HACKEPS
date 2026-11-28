@@ -60,11 +60,18 @@ _logger = logging.getLogger("rodi.tread")
 _DEBUG_EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 
-def _save_tread_debug(uploads: dict[str, tuple[bytes, str]], reason: str) -> None:
-    """Store a failed tread upload for local debugging, only when TREAD_DEBUG_DIR is set.
+def _save_tread_debug(
+    uploads: dict[str, tuple[bytes, str]],
+    note: str,
+    *,
+    note_name: str = "reason.txt",
+) -> None:
+    """Store a tread upload for local debugging, only when TREAD_DEBUG_DIR is set.
 
-    Disabled by default. The directory must stay outside version control
-    (for example data/private/, which is git-ignored) and be deleted after debugging.
+    Both failed and measured uploads are stored (reason.txt or result.json), so a
+    session with a depth gauge can compare the app with physical readings. Disabled by
+    default. The directory must stay outside version control (for example
+    data/private/, which is git-ignored) and be deleted after debugging.
     """
     directory = os.getenv("TREAD_DEBUG_DIR")
     if not directory:
@@ -73,7 +80,7 @@ def _save_tread_debug(uploads: dict[str, tuple[bytes, str]], reason: str) -> Non
     target.mkdir(parents=True, exist_ok=True)
     for zone, (data, content_type) in uploads.items():
         (target / f"{zone}{_DEBUG_EXTENSIONS.get(content_type, '.bin')}").write_bytes(data)
-    (target / "reason.txt").write_text(f"{reason}\n", encoding="utf-8")
+    (target / note_name).write_text(f"{note}\n", encoding="utf-8")
     _logger.warning("Tread debug upload saved to %s", target)
 
 
@@ -228,6 +235,7 @@ def analyze_tread(
             },
         ) from error
 
+    _save_tread_debug(raw_uploads, result.model_dump_json(indent=2), note_name="result.json")
     return {
         "mock": False,
         "filenames": [file.filename for file in files],

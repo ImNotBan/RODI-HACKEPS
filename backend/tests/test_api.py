@@ -282,3 +282,26 @@ def test_tread_error_lists_each_failing_zone() -> None:
     assert detail["code"] == "TREAD_ANALYSIS_FAILED"
     assert sorted(detail["zones"]) == ["inner", "outer"]
     assert detail["message"].startswith("inner: ")
+
+
+def test_tread_debug_also_saves_measured_uploads(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("TREAD_DEBUG_DIR", str(tmp_path))
+
+    response = client.post(
+        "/api/analyze/tread",
+        files=[
+            ("files", ("inner.png", synthetic_coin_bytes(depth_mm=4.5), "image/png")),
+            ("files", ("center.png", synthetic_coin_bytes(depth_mm=3.5), "image/png")),
+            ("files", ("outer.png", synthetic_coin_bytes(depth_mm=2.5), "image/png")),
+        ],
+    )
+
+    assert response.status_code == 200
+    [saved] = list(tmp_path.iterdir())
+    assert sorted(path.name for path in saved.iterdir()) == [
+        "center.png",
+        "inner.png",
+        "outer.png",
+        "result.json",
+    ]
+    assert '"minimum_mm"' in (saved / "result.json").read_text(encoding="utf-8")

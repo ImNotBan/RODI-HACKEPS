@@ -143,4 +143,4 @@ Per analitzar fotos reals que fallen, el backend pot desar-les en local si s'arr
 TREAD_DEBUG_DIR=../data/private/tread-debug uvicorn app.main:app --reload
 ```
 
-Cada error desa les tres fotos i el motiu en una subcarpeta amb data i hora. Per defecte no es desa res. Feu servir només una carpeta ignorada per Git, com `data/private/`, i esborreu-la en acabar.
+Cada anàlisi desa les tres fotos en una subcarpeta amb data i hora, amb el motiu (`reason.txt`) si falla o el resultat (`result.json`) si mesura. Així una sessió amb profundímetre pot comparar cada foto amb la lectura física. Per defecte no es desa res. Feu servir només una carpeta ignorada per Git, com `data/private/`, i esborreu-la en acabar.
