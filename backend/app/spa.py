@@ -15,7 +15,9 @@ class SpaStaticFiles(StaticFiles):
         try:
             return await super().get_response(path, scope)
         except StarletteHTTPException as error:
-            is_api_path = path == "api" or path.startswith("api/")
+            # Edmon: Starlette returns OS separators ("api\\x" on Windows).
+            normalized = path.replace("\\", "/")
+            is_api_path = normalized == "api" or normalized.startswith("api/")
             is_frontend_navigation = (
                 error.status_code == 404
                 and scope["method"] in {"GET", "HEAD"}
