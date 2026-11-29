@@ -125,7 +125,12 @@ function prepare(source: Object3D, colors: SceneColors, library: Record<string, 
   const nodes: Partial<Record<WheelId, Object3D>> = {}
   for (const id of WHEEL_IDS) {
     const node = root.getObjectByName(WHEEL_NODES[id])
-    if (node) nodes[id] = node
+    if (node) {
+      // Les davanteres del model vénen girades (direcció): rodes rectes, sense gir ni rodament
+      node.quaternion.identity()
+      node.updateMatrixWorld(true)
+      nodes[id] = node
+    }
     centers[id] = node ? node.getWorldPosition(new Vector3()) : new Vector3()
     tires[id] = []
     node?.traverse((obj) => {
