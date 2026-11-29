@@ -45,6 +45,8 @@ export const nextSectionRoute = (key: RouteKey): RouteDef | undefined => {
 }
 
 export const prevRoute = (key: RouteKey): RouteDef | undefined => {
+  // Edmon: la carrosseria torna a Pneumàtics, no a l'escaneig d'una roda concreta.
+  if (key === 'exterior') return routeDef('tires')
   const i = FLOW.findIndex((r) => r.key === key)
   return i > 0 ? FLOW[i - 1] : undefined
 }

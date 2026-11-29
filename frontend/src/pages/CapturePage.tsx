@@ -1,5 +1,5 @@
 import { ArrowRight, Camera, Check, ImageUp, Pencil, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
@@ -186,6 +186,14 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const error = errorMessage(jobError)
   const review = tab === 'flanc' ? correctionRequiredDetail(jobError) : null
   const analyzing = job?.status === 'pending' || job?.status === 'processing'
+
+  // Edmon: el missatge d'error queda sota la guia al mòbil; un avís breu diu que cal mirar-lo.
+  const lastJobStatus = useRef(job?.status)
+  useEffect(() => {
+    const wasRunning = lastJobStatus.current === 'pending' || lastJobStatus.current === 'processing'
+    if (wasRunning && job?.status === 'error') toast("L'anàlisi no s'ha completat: repeteix la foto o introdueix-ho a mà")
+    lastJobStatus.current = job?.status
+  }, [job?.status])
   /**
    * Zona i motiu concret de cada zona que falla en la mesura amb la moneda: de l'error, si
    * no s'ha llegit cap zona, o del resultat parcial, si n'hi ha alguna de llegida.
@@ -255,7 +263,8 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
           <Button variant="link" icon={<ImageUp className="size-4" aria-hidden />} onClick={photo.openGallery}>
             Galeria
           </Button>
-          <Button variant="link" icon={<Pencil className="size-4" aria-hidden />} onClick={() => openCorrection()} aria-label="Introduir a mà">
+          {/* Edmon: whitespace-nowrap perquè «A mà» no es parteixi en dues línies amb quatre accions a 390 px */}
+          <Button variant="link" className="whitespace-nowrap" icon={<Pencil className="size-4" aria-hidden />} onClick={() => openCorrection()} aria-label="Introduir a mà">
             A mà
           </Button>
         </>
@@ -358,7 +367,10 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                 }
                 className="mt-3"
                 action={
-                  review ? (
+                  // Edmon: si l'anàlisi falla, la correcció manual (FR-09) és al costat de l'error,
+                  // no només al peu: a la demo en directe no cal buscar-la.
+                  <div className="flex flex-wrap gap-2">
+                  {review ? (
                     <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden />} onClick={() => openCorrection(review)}>
                       Completar a mà
                     </Button>
@@ -381,7 +393,13 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                     >
                       Tornar a provar
                     </Button>
-                  ) : undefined
+                  ) : null}
+                  {!review && (
+                    <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden />} onClick={() => openCorrection()}>
+                      Introduir a mà
+                    </Button>
+                  )}
+                  </div>
                 }
               >
                 {failures.length > 0 ? (
