@@ -40,7 +40,7 @@ http://127.0.0.1:8000
 | --- | --- | --- |
 | `GET` | `/api/health` | Comprovar que el backend està disponible. |
 | `GET` | `/api/mock/inspection` | Obtenir una inspecció sintètica completa per al frontend. |
-| `POST` | `/api/analyze/plate` | Lectura simulada de matrícula, només en memòria. |
+| `POST` | `/api/analyze/plate` | Lectura de matrícula amb OCR local, només en memòria. |
 | `POST` | `/api/analyze/sidewall` | Analitzar una fotografia del flanc. |
 | `POST` | `/api/analyze/sidewall/manual` | Validar una transcripció o una correcció del flanc. |
 | `POST` | `/api/analyze/tread` | Mesurar les zones interior, central i exterior amb tres fotografies amb moneda d'1 €. |
@@ -105,14 +105,22 @@ Entrada `multipart/form-data` amb un únic fitxer `image` de tipus `image/*`.
 Límit del cos multipart complet: 16 MB (inclou les capçaleres multipart).
 
 ```json
-{ "plate": "0000BBB", "confidence": 0.65, "mock": true }
+{ "plate": "4827KLM", "confidence": 0.93, "mock": false }
 ```
 
-`plate` és `string | null`, `confidence` és un nombre entre 0 i 1 i `mock`
-és sempre `true` en aquesta implementació. La matrícula és sintètica, no una
-lectura real. Una entrada buida retorna `plate: null`. La UI mostra «Simulat»,
-permet correcció manual (FR-09) i avisa sense bloquejar per format no espanyol;
-el llindar provisional de confiança baixa és `< 0.8`.
+`plate` és `string | null` (format espanyol actual, sense espais), `confidence` és un nombre
+entre 0 i 1 i `mock` és `boolean`:
+
+- `mock: false`: OCR local (OpenCV DNN: detecció de text PP-OCRv3 + reconeixement CRNN, models
+  d'OpenCV Zoo, Apache-2.0). Si no es troba cap matrícula espanyola vàlida, o la imatge no es pot
+  descodificar o és buida, `plate` és `null` i `confidence` és `0`.
+- `mock: true`: el servidor no té els models (`python -m scripts.download_plate_models` des de
+  `backend/`; la imatge Docker ja els inclou). Retorna `plate: null` i la UI demana escriure-la.
+
+La lectura omple el camp perquè el treballador la revisi i la pugui corregir (FR-09). Si les
+lectures alternatives no coincideixen, la confiança baixa per sota de `0.8` i la UI avisa de
+«Confiança baixa». Precisió orientativa amb plaques sintètiques: ~80 % de lectures exactes; la
+resta torna `null` o queda marcada per revisar.
 
 Errors: `413 PLATE_IMAGE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE` i
 `422 INVALID_PLATE_IMAGE` (camp absent o multipart incorrecte).
@@ -120,9 +128,8 @@ Tots permeten reintentar o escriure a mà.
 
 Privacitat (SEC-02/03): recepció limitada i processament en memòria, sense
 fitxers al disc ni serveis externs, independentment de la configuració Gemini.
-`backend/app/vision/plate.py::recognize_plate(image: bytes)` és independent de
-FastAPI i conté `TODO(Oriol)` per connectar OCR local. El canvi a OCR real
-requerirà actualitzar el literal `mock`, documentar-lo i provar el contracte.
+Només es llegeixen del disc els dos fitxers públics dels models (`backend/models/`, ignorats per
+Git). `backend/app/vision/plate.py::recognize_plate(image: bytes)` és independent de FastAPI.
 
 ## Anàlisi del flanc
 

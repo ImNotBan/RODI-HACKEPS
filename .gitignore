@@ -31,6 +31,8 @@ tmp/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+# Models de l'OCR local de matrícules (python -m scripts.download_plate_models)
+backend/models/
 .ruff_cache/
 .coverage
 htmlcov/

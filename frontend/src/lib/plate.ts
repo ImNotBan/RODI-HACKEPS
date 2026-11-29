@@ -12,11 +12,10 @@ export const PLATE_LETTERS = 'BCDFGHJKLMNPRSTVWXYZ'
 export const SPANISH_PLATE_LENGTH = 7
 export const MANUAL_PLATE_MAX = 10
 /**
- * Lectura de la matrícula per foto. Desactivada mentre /api/analyze/plate sigui simulat
- * (backend/app/vision/plate.py): ara el botó sempre acabaria demanant escriure-la a mà.
- * Quan hi hagi OCR real (mock: false), només cal posar-ho a true.
+ * Lectura de la matrícula per foto (/api/analyze/plate, OCR local al backend, sense serveis externs).
+ * Si el backend no té els models instal·lats respon `mock: true` i la UI demana escriure-la a mà.
  */
-export const PLATE_PHOTO_ENABLED = false
+export const PLATE_PHOTO_ENABLED = true
 
 export const PLATE_FORMAT_HINT = 'Format: 4 xifres i 3 lletres (sense vocals)'
 
