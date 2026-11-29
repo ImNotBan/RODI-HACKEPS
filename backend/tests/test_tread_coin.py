@@ -7,6 +7,7 @@ import pytest
 from app.algorithms.coin import (
     CoinDepthEstimate,
     CoinNotDetectedError,
+    _estimate_surface_line,
     depth_from_coin_geometry,
     estimate_coin_depth,
 )
@@ -82,6 +83,13 @@ def synthetic_coin_with_central_tire_highlight(*, depth_mm: float) -> np.ndarray
         (210, 210, 210),
         -1,
     )
+    return image
+
+
+def synthetic_coin_with_stronger_edge_below_it(*, depth_mm: float) -> np.ndarray:
+    """Readable coin plus a stronger foreground groove below the coin outline."""
+    image = synthetic_coin(depth_mm=depth_mm)
+    cv2.line(image, (0, 350), (499, 350), (230, 230, 230), 7)
     return image
 
 
@@ -233,6 +241,18 @@ def test_uses_adjacent_tread_edges_instead_of_central_highlight() -> None:
     assert estimate.depth_mm == pytest.approx(4.0, abs=0.6)
 
 
+def test_ignores_a_stronger_tread_edge_below_the_coin() -> None:
+    image = synthetic_coin_with_stronger_edge_below_it(depth_mm=4.0)
+    surface = _estimate_surface_line(
+        cv2.cvtColor(image, cv2.COLOR_BGR2GRAY),
+        center_x=250,
+        center_y=210,
+        radius=120,
+    )
+
+    assert surface.y_at(250) < 210 + 120
+
+
 def test_caps_confidence_until_camera_pose_is_validated() -> None:
     estimate = estimate_coin_depth(synthetic_coin(depth_mm=4.0))
 
@@ -277,7 +297,7 @@ def test_rejects_image_without_coin() -> None:
 
 
 def test_rejects_visible_coin_bottom_as_ambiguous_surface() -> None:
-    with pytest.raises(CoinNotDetectedError, match="coin bottom"):
+    with pytest.raises(CoinNotDetectedError, match="coin bottom|surface edge"):
         estimate_coin_depth(synthetic_coin(depth_mm=0.0))
 
 
@@ -493,6 +513,16 @@ def test_ignores_fingers_holding_the_coin(rubber_side_deg: float) -> None:
     estimate = estimate_coin_depth(
         synthetic_side_coin(depth_mm=3.0, rubber_side_deg=rubber_side_deg, fingers=True)
     )
+
+    assert estimate.depth_mm == pytest.approx(3.0, abs=0.15)
+
+
+def test_ignores_a_finger_covering_part_of_the_bimetallic_ring() -> None:
+    """Skin over the gold ring must not make a readable one-euro coin look monochrome."""
+    scene = synthetic_side_coin(depth_mm=3.0, rubber_side_deg=0.0)
+    cv2.ellipse(scene, (150, 250), (130, 75), 180, 0, 360, SKIN, -1)
+
+    estimate = estimate_coin_depth(scene)
 
     assert estimate.depth_mm == pytest.approx(3.0, abs=0.15)
 

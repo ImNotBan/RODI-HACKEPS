@@ -10,6 +10,9 @@ MINIMUM_RING_COLOR_DISTANCE = 10.0
 MINIMUM_RING_SATURATION_DELTA = 15.0
 MINIMUM_COLORED_RING_FRACTION = 0.65
 MAXIMUM_RING_COLOR_SPREAD = 19.0
+# Keep enough unoccluded pixels for stable ring/disc colour statistics after fingers
+# have been removed from the sample masks.
+MINIMUM_UNOCCLUDED_COLOR_FRACTION = 0.25
 MINIMUM_UPPER_CIRCUMFERENCE_SUPPORT = 0.35
 MINIMUM_WASHED_OUT_CIRCUMFERENCE_SUPPORT = 0.6
 MINIMUM_SURFACE_EDGE_STRENGTH = 20.0
@@ -20,7 +23,7 @@ SURFACE_BANDS_PER_SIDE = 4
 # A one-euro coin seen as an ellipse flatter than this is leaning too much to trust.
 MINIMUM_AXIS_RATIO = 0.8
 MINIMUM_ELLIPSE_POINTS = 30
-MINIMUM_ELLIPSE_ANGULAR_COVERAGE = 0.4
+MINIMUM_ELLIPSE_ANGULAR_COVERAGE = 0.3
 # Below this share of the outline visible, a circle is fitted instead of an ellipse.
 ELLIPSE_FIT_MINIMUM_COVERAGE = 0.65
 # Hidden-side detection: the rim is sampled every few degrees; where the rubber or a
@@ -228,6 +231,7 @@ def _estimate_surface_line(
     span = band_x[right_inner] - band_x[left_inner]
 
     best: tuple[float, float, float] | None = None
+    minimum_occlusion = max(4, round(radius * 0.03))
     for left_peak in left_peaks:
         for right_peak in right_peaks:
             if min(
@@ -238,6 +242,14 @@ def _estimate_surface_line(
             if abs(slope) > maximum_slope:
                 continue
             intercept = y_start + left_peak - slope * band_x[left_inner]
+            y_at_coin = intercept + slope * center_x
+            # Deep foreground grooves can be stronger than the tread edge that
+            # actually hides the coin. A line below the complete Hough circle can
+            # never produce a valid depth, so do not let it win the surface score.
+            if not (
+                center_y <= y_at_coin <= center_y + radius - minimum_occlusion
+            ):
+                continue
             score = sum(
                 support(band, intercept + slope * band_x[band])[0]
                 for band in range(len(bands))
@@ -811,6 +823,7 @@ def _estimate_upright(image_bgr: np.ndarray, *, rotation_deg: float = 0.0) -> Co
             candidates.append(candidate)
     hsv = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2HSV).astype(np.float32)
     lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+    skin = _is_skin(hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2])
     y_grid, x_grid = np.ogrid[:height, :width]
     rim_gradient_x, rim_gradient_y = _radial_gradients(gray)
     scored_candidates: list[_CoinCandidate] = []
@@ -839,13 +852,23 @@ def _estimate_upright(image_bgr: np.ndarray, *, rotation_deg: float = 0.0) -> Co
 
         squared_distance = (x_grid - center_x) ** 2 + (y_grid - center_y) ** 2
         visible_half = y_grid <= center_y
-        annulus = (
+        full_annulus = (
             (squared_distance >= (radius * 0.70) ** 2)
             & (squared_distance <= (radius * 0.95) ** 2)
             & visible_half
         )
-        inner_disc = (squared_distance <= (radius * 0.50) ** 2) & visible_half
-        if not np.any(annulus) or not np.any(inner_disc):
+        full_inner_disc = (squared_distance <= (radius * 0.50) ** 2) & visible_half
+        # A hand commonly covers part of the gold ring. Skin is already excluded from
+        # the later outline fit; exclude it here too so it cannot make a bimetallic coin
+        # look monochrome before the geometric checks get a chance to run.
+        annulus = full_annulus & ~skin
+        inner_disc = full_inner_disc & ~skin
+        if (
+            np.count_nonzero(annulus)
+            < np.count_nonzero(full_annulus) * MINIMUM_UNOCCLUDED_COLOR_FRACTION
+            or np.count_nonzero(inner_disc)
+            < np.count_nonzero(full_inner_disc) * MINIMUM_UNOCCLUDED_COLOR_FRACTION
+        ):
             continue
 
         annulus_lab = lab[annulus]
