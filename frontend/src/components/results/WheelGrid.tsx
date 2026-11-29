@@ -49,10 +49,10 @@ export function WheelGrid({ items, selected = null, next = null, onSelect }: Whe
                 isSelected ? 'shadow-[inset_0_0_0_2px_var(--color-rodi)]' : ''
               }`}
             >
-              <span className="flex items-center gap-2">
+              <span className="flex items-start gap-2">
                 <span className={`num text-[13px] font-bold ${isSelected ? 'text-rodi' : 'text-fg'}`}>{id}</span>
-                <span className="min-w-0 flex-1 truncate text-xs text-muted">{WHEEL_POSITIONS[id].label}</span>
-                {next === id && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-fg-2" title="Següent" />}
+                <span className="min-w-0 flex-1 text-xs leading-tight text-muted">{WHEEL_POSITIONS[id].label}</span>
+                {next === id && <span aria-hidden className="mt-1 size-1.5 shrink-0 rounded-full bg-fg-2" title="Següent" />}
               </span>
               <span className="flex items-end justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-fg-2">

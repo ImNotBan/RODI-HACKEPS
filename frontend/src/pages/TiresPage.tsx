@@ -44,8 +44,16 @@ export function TiresPage() {
       skippable
       primary={
         next ? (
-          <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={() => goCapture(next)}>
-            {`Fotografiar roda ${next}`}
+          <Button
+            variant="primary"
+            size="lg"
+            icon={<Camera className="size-5" aria-hidden />}
+            onClick={() => goCapture(next)}
+            aria-label={`Fotografiar roda ${WHEEL_POSITIONS[next].label.toLowerCase()}`}
+          >
+            {/* Nom complet quan hi cap; al mòbil, forma curta amb el codi (no es talla mai) */}
+            <span className="hidden whitespace-nowrap sm:inline">{`Fotografiar roda ${WHEEL_POSITIONS[next].label.toLowerCase()}`}</span>
+            <span className="whitespace-nowrap sm:hidden">{`Fotografiar · ${next}`}</span>
           </Button>
         ) : (
           <Button variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />} onClick={() => navigate(ROUTES.exterior)}>
