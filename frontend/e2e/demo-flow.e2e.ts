@@ -43,6 +43,106 @@ test('demo: inici → pneumàtics → correcció → 360° → revisió → info
   expect(errors).toEqual([])
 })
 
+test('demo guiada: analitza la primera roda i completa les altres amb mocks explícits', async ({ page }) => {
+  let sidewallRequests = 0
+  let treadRequests = 0
+  await page.route('**/api/analyze/sidewall', (route) => {
+    sidewallRequests++
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        mock: false,
+        filename: 'flanc.png',
+        result: {
+          width_mm: 205,
+          aspect_ratio: 55,
+          construction: 'R',
+          rim_inches: 16,
+          load_index: 91,
+          load_kg: 615,
+          speed_index: 'V',
+          speed_kmh: 240,
+          dot_week: 34,
+          dot_year: 2023,
+          confidence: 0,
+        },
+      }),
+    })
+  })
+  await page.route('**/api/analyze/tread', (route) => {
+    treadRequests++
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        mock: false,
+        filenames: ['inner.png', 'center.png', 'outer.png'],
+        result: {
+          inner_mm: 4.8,
+          center_mm: 4.7,
+          outer_mm: 4.6,
+          minimum_mm: 4.6,
+          status: 'ok',
+          confidence: 0.91,
+        },
+      }),
+    })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: /nova inspecci/i }).click()
+  await page.getByRole('textbox', { name: /matrícula/i }).fill('1234 BBC')
+  await page.getByRole('button', { name: /passar als pneum/i }).click()
+  await page.getByRole('button', { name: /fotografiar roda/i }).click()
+
+  await expect(page.getByRole('button', { name: /saltar anàlisi i carregar dades simulades/i })).toHaveCount(0)
+
+  let chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Galeria' }).click()
+  await (await chooser).setFiles({ name: 'flanc.png', mimeType: 'image/png', buffer: PNG_1PX })
+
+  for (const name of ['inner.png', 'center.png', 'outer.png']) {
+    chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Galeria' }).click()
+    await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: PNG_1PX })
+  }
+
+  await page.getByRole('button', { name: /següent: posterior esquerra/i }).click()
+  await expect(page).toHaveURL(/\/escaneig\?roda=PE$/)
+
+  const skip = () => page.getByRole('button', { name: /saltar anàlisi i carregar dades simulades/i })
+  await expect(skip()).toBeVisible()
+  // L'entrada de pàgina trasllada breument el contingut; després no hi ha d'haver overflow real.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+    .toBe(true)
+  const skipBox = await skip().boundingBox()
+  const galleryBox = await page.getByRole('button', { name: 'Galeria' }).boundingBox()
+  expect(skipBox).not.toBeNull()
+  expect(galleryBox).not.toBeNull()
+  expect(skipBox!.y + skipBox!.height).toBeLessThanOrEqual(galleryBox!.y)
+  await skip().click()
+  await expect(page).toHaveURL(/\/escaneig\?roda=PD$/)
+  await expect(page.getByText(/completada amb dades simulades/i)).toBeVisible()
+
+  await skip().click()
+  await expect(page).toHaveURL(/\/escaneig\?roda=DD$/)
+  await skip().click()
+  await expect(page).toHaveURL(/\/pneumatics$/)
+  await expect(page.getByText('Les quatre rodes estan capturades')).toBeVisible()
+  const wheels = page.getByRole('list', { name: 'Rodes' })
+  await expect(wheels.getByText('Simulat', { exact: true })).toHaveCount(3)
+  await expect(wheels.getByRole('button', { name: /Posterior esquerra: Canviar, 2,6 mm, dades simulades/i })).toBeVisible()
+  expect(sidewallRequests).toBe(1)
+  expect(treadRequests).toBe(1)
+
+  await page.goto('/escaneig?roda=DE')
+  await expect(page.getByText('Resultat simulat: encara no prové de l\'algoritme real.')).toHaveCount(0)
+  await page.goto('/escaneig?roda=PE')
+  await expect(page.getByText('Resultat simulat: encara no prové de l\'algoritme real.')).toBeVisible()
+})
+
 test('sense backend: avís a l\'inici i correcció manual a la captura', async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort())
 
@@ -85,7 +185,7 @@ test('una fallada en segon pla identifica la roda i torna al bloc que cal repeti
   await page.getByRole('button', { name: /nova inspecci/i }).click()
   await page.getByRole('textbox', { name: /matrícula/i }).fill('1234 BBC')
   await page.getByRole('button', { name: /passar als pneum/i }).click()
-  await page.getByRole('button', { name: /fotografiar roda de/i }).click()
+  await page.getByRole('button', { name: /fotografiar roda/i }).click()
 
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Galeria' }).click()
@@ -129,7 +229,7 @@ test('un resultat parcial conserva les fotos i enfoca només la zona fallida', a
   await page.getByRole('button', { name: /nova inspecci/i }).click()
   await page.getByRole('textbox', { name: /matrícula/i }).fill('1234 BBC')
   await page.getByRole('button', { name: /passar als pneum/i }).click()
-  await page.getByRole('button', { name: /fotografiar roda de/i }).click()
+  await page.getByRole('button', { name: /fotografiar roda/i }).click()
   await page.getByRole('tab', { name: /dibuix/i }).click()
 
   for (const name of ['inner.png', 'center.png', 'outer.png']) {
@@ -189,7 +289,7 @@ test('dues zones fallides es repeteixen totes abans de reanalitzar', async ({ pa
   await page.getByRole('button', { name: /nova inspecci/i }).click()
   await page.getByRole('textbox', { name: /matrícula/i }).fill('1234 BBC')
   await page.getByRole('button', { name: /passar als pneum/i }).click()
-  await page.getByRole('button', { name: /fotografiar roda de/i }).click()
+  await page.getByRole('button', { name: /fotografiar roda/i }).click()
   await page.getByRole('tab', { name: /dibuix/i }).click()
 
   for (const name of ['inner.png', 'center.png', 'outer.png']) {

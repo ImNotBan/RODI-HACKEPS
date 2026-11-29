@@ -18,9 +18,9 @@ describe('resum de rodes', () => {
 })
 
 describe('errors de roda', () => {
-  const tire = (failedZones: Record<string, string> = {}) => ({
-    tread: { minimum_mm: 4.5, status: 'ok', source: 'ai', failedZones },
-    sidewall: { source: 'ai' },
+  const tire = (failedZones: Record<string, string> = {}, mock = false) => ({
+    tread: { minimum_mm: 4.5, status: 'ok', source: 'ai', failedZones, mock },
+    sidewall: { source: 'ai', mock },
   }) as unknown as WheelView['tire']
 
   it('manté visible un resultat parcial encara que la petició HTTP hagi estat 200', () => {
@@ -47,5 +47,20 @@ describe('errors de roda', () => {
     const html = renderToStaticMarkup(createElement(WheelGrid, { items, onSelect: () => undefined }))
     expect(html).toContain('Davantera esquerra: Error d&#x27;anàlisi, 4,5 mm')
     expect(html).not.toContain('Davantera esquerra: Correcte, 4,5 mm, error')
+  })
+
+  it('marca de manera visible i accessible cada roda amb dades simulades', () => {
+    const views = {
+      DE: { tire: tire(), error: null },
+      DD: { tire: tire(), error: null },
+      PE: { tire: tire({}, true), error: null },
+      PD: { tire: tire(), error: null },
+    }
+    const items = wheelGridItems(views, { DE: 'correcte', DD: 'correcte', PE: 'correcte', PD: 'correcte' })
+
+    expect(items.PE.mock).toBe(true)
+    const html = renderToStaticMarkup(createElement(WheelGrid, { items, onSelect: () => undefined }))
+    expect(html).toContain('Posterior esquerra: Correcte, 4,5 mm, dades simulades')
+    expect(html).toContain('>Simulat</span>')
   })
 })

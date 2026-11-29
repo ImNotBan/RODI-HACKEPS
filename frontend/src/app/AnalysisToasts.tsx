@@ -4,7 +4,7 @@ import { toast, useToast } from '../components/ui/Toast'
 import { partialTreadNotice, wheelAnalysisTitle, wheelErrorNotice } from '../lib/wheel-analysis-notification'
 import { WHEEL_IDS } from '../lib/wheel-positions'
 import { isTransientError, useAnalysisQueue, type JobKey } from '../store/analysis-queue.store'
-import { useInspectionStore } from '../store/inspection.store'
+import { getWheelProgress, useInspectionStore } from '../store/inspection.store'
 
 const toastId = (key: JobKey) => `wheel-analysis:${key}`
 const WHEEL_JOB_KEYS: JobKey[] = WHEEL_IDS.flatMap((wheel) => [
@@ -64,6 +64,17 @@ export function AnalysisToasts() {
     }
 
     for (const wheel of WHEEL_IDS) {
+      const progress = getWheelProgress(wheels[wheel])
+      const resolvedWithoutJob: [JobKey, boolean][] = [
+        [`${wheel}:sidewall` as JobKey, progress.sidewall !== 'missing'],
+        [`${wheel}:tread` as JobKey, progress.tread !== 'missing'],
+      ]
+      for (const [key, resolved] of resolvedWithoutJob) {
+        if (!jobs[key] && resolved) {
+          useToast.getState().dismiss(toastId(key))
+          problemKeys.current.delete(key)
+        }
+      }
       if (wheels[wheel].sidewallCorrection !== null) {
         const key = `${wheel}:sidewall` as JobKey
         useToast.getState().dismiss(toastId(key))

@@ -101,6 +101,11 @@ interface InspectionActions {
    * Laia: és l'únic canvi a l'store; no toca la cua d'anàlisi.
    */
   loadDemoInspection: (demo: InspectionResult) => void
+  /**
+   * Demo guiada: completa només la roda indicada amb el resultat sintètic corresponent.
+   * La persona que crida aquesta acció també ha d'anul·lar qualsevol anàlisi en curs de la roda.
+   */
+  loadDemoWheel: (wheel: WheelId, demo: InspectionResult) => void
 }
 
 interface InspectionRuntime {
@@ -210,6 +215,17 @@ export const useInspectionStore = create<InspectionState>()(
               damages: { result: demo.damages, mock: demo.mock },
             }
           }),
+        loadDemoWheel: (wheel, demo) => {
+          if (demo.mock !== true) throw new Error('Expected synthetic demo data.')
+          const tire = demo.tires.find((candidate) => wheelIdFromApiPosition(candidate.position) === wheel)
+          if (!tire) throw new Error(`Missing demo data for wheel ${wheel}.`)
+          updateWheel(wheel, {
+            sidewall: { result: tire.sidewall, mock: true },
+            tread: { result: tire.tread, mock: true },
+            sidewallCorrection: null,
+            treadCorrection: null,
+          })
+        },
         reset: () => {
           set((state) => ({ ...initialData(), generation: state.generation + 1 }))
           useInspectionStore.persist.clearStorage()

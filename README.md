@@ -151,6 +151,8 @@ Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la 
 
 **Demo sense captures:** a l'inici, «Veure una demo» carrega `GET /api/mock/inspection` (dades simulades, marcades com a tals) i permet recórrer totes les pantalles sense fotos ni formularis.
 
+**Demo guiada amb una roda:** en una inspecció nova, completeu la primera roda amb el flux normal de captura o correcció manual. A partir de la roda següent apareix «Saltar anàlisi (demo)», que carrega només aquella roda des de `GET /api/mock/inspection`, la manté marcada com a simulada i avança sense perdre el primer resultat.
+
 **Cotxe 3D:** model «Car Concept» de Khronos (CC-BY 4.0) optimitzat a `frontend/public/models/car.glb`, amb l'entorn d'il·luminació local de Poly Haven (CC0). Atribucions a [Recursos de tercers](#recursos-de-tercers). Si el 3D falla o va lent, el visor passa a la vista 2D.
 
 ### PWA i desplegament de la demo en una sola URL

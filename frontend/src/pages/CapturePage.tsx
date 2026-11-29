@@ -1,5 +1,5 @@
-import { ArrowRight, Camera, Check, ImageUp, Pencil, RotateCcw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowRight, Camera, Check, ImageUp, Pencil, RotateCcw, SkipForward } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
@@ -22,11 +22,13 @@ import { usePhotoCapture } from '../hooks/usePhotoCapture'
 import type { SidewallCorrectionRequiredDetail } from '../services/api-types'
 import {
   correctionRequiredDetail,
+  getMockInspection,
   TREAD_IMAGE_COUNT,
   TREAD_ZONE_ORDER,
   type TreadZoneKey,
 } from '../services/inspection.service'
 import { isTransientError, useAnalysisQueue, type AnalysisJob } from '../store/analysis-queue.store'
+import { useCompletedWheelCount, useInspectionStore, useWheelProgress } from '../store/inspection.store'
 import {
   errorMessage,
   nextUncapturedWheel,
@@ -128,7 +130,10 @@ function WheelCapture({ wheel, initialTab, initialZone, focusProblem = false }: 
   const navigate = useNavigate()
   const views = useWheelViews()
   const view: WheelView = views[wheel]
-  const { enqueueSidewall, enqueueTread, retry } = useAnalysisQueue()
+  const { enqueueSidewall, enqueueTread, retry, cancel } = useAnalysisQueue()
+  const completedWheels = useCompletedWheelCount()
+  const wheelProgress = useWheelProgress(wheel)
+  const loadDemoWheel = useInspectionStore((state) => state.loadDemoWheel)
 
   const treadCorrected = view.tire.tread.source === 'manual' || view.tire.tread.source === 'mixed'
   const initialTreadFailures = treadCorrected
@@ -158,6 +163,8 @@ function WheelCapture({ wheel, initialTab, initialZone, focusProblem = false }: 
   const [correcting, setCorrecting] = useState(false)
   const [sidewallReview, setSidewallReview] = useState<SidewallCorrectionRequiredDetail | null>(null)
   const [viewfinderOpen, setViewfinderOpen] = useState(false)
+  const [loadingDemo, setLoadingDemo] = useState(false)
+  const demoRequest = useRef<AbortController | null>(null)
   /** On queda la goma a la imatge del dibuix: depèn de com s'aguanta el mòbil. */
   const [rubberSide, setRubberSide] = useState<RubberSide>('bottom')
 
@@ -219,6 +226,46 @@ function WheelCapture({ wheel, initialTab, initialZone, focusProblem = false }: 
   const next = nextUncapturedWheel(views, CAPTURE_ORDER, wheel)
   const goNext = () => navigate(next ? `${ROUTES.capture}?roda=${next}` : ROUTES.tires)
   const nextLabel = next ? `Següent: ${WHEEL_POSITIONS[next].label.toLowerCase()}` : 'Tornar a pneumàtics'
+  // La primera roda s'ha de completar amb captura o correcció; després, la demo pot sintetitzar la resta.
+  const canSkipAnalysis = completedWheels > 0 && !wheelProgress.complete
+
+  const skipAnalysisWithDemoData = async () => {
+    demoRequest.current?.abort()
+    const controller = new AbortController()
+    const generation = useInspectionStore.getState().generation
+    demoRequest.current = controller
+    setLoadingDemo(true)
+    try {
+      const demo = await getMockInspection({ signal: controller.signal })
+      // No injecta dades ni navega si mentrestant s'ha abandonat o reiniciat la inspecció.
+      if (controller.signal.aborted || useInspectionStore.getState().generation !== generation) return
+      // Primer valida i aplica la fixture; una resposta invàlida no ha de cancel·lar cap feina útil.
+      loadDemoWheel(wheel, demo)
+      // Després elimina les feines perquè una resposta real tardana no sobreescrigui el mock.
+      cancel(`${wheel}:sidewall`)
+      cancel(`${wheel}:tread`)
+      toast(`Roda ${WHEEL_POSITIONS[wheel].label.toLowerCase()} completada amb dades simulades.`, {
+        id: 'demo-wheel-skip',
+        title: 'Mode demo',
+        tone: 'info',
+        durationMs: 5_000,
+      })
+      goNext()
+    } catch {
+      if (controller.signal.aborted) return
+      toast("No s'han pogut carregar les dades simulades. Comprova el backend i torna-ho a provar.", {
+        title: 'Mode demo',
+        tone: 'error',
+      })
+    } finally {
+      if (demoRequest.current === controller) {
+        demoRequest.current = null
+        if (!controller.signal.aborted) setLoadingDemo(false)
+      }
+    }
+  }
+
+  useEffect(() => () => demoRequest.current?.abort(), [])
 
   const treadCount = TREAD_ZONE_ORDER.filter((key) => treadShots[key]).length
   const treadComplete = treadCount === TREAD_IMAGE_COUNT
@@ -343,6 +390,18 @@ function WheelCapture({ wheel, initialTab, initialZone, focusProblem = false }: 
       primary={primary}
       secondary={
         <>
+          {canSkipAnalysis && (
+            <Button
+              variant="link"
+              className="w-full min-w-full basis-full whitespace-nowrap lg:w-auto lg:min-w-0 lg:basis-auto"
+              icon={<SkipForward className="size-4" aria-hidden />}
+              loading={loadingDemo}
+              onClick={() => void skipAnalysisWithDemoData()}
+              aria-label="Saltar anàlisi i carregar dades simulades per a aquesta roda"
+            >
+              {loadingDemo ? 'Carregant demo…' : 'Saltar anàlisi (demo)'}
+            </Button>
+          )}
           {tab === 'dibuix' && !treadCapturing && (
             <Button
               variant="link"

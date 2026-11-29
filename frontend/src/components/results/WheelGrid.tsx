@@ -10,6 +10,8 @@ export interface WheelGridItem {
   /** Dibuix mínim (TreadResult.minimum_mm). Sense dada: «—». */
   mm?: number | null
   manual?: boolean
+  /** Almenys un dels resultats de la roda prové de la fixture sintètica. */
+  mock?: boolean
   error?: boolean
 }
 
@@ -46,7 +48,7 @@ export function WheelGrid({ items, selected = null, next = null, onSelect }: Whe
               aria-pressed={isSelected}
               aria-label={`${WHEEL_POSITIONS[id].label}: ${stateLabel}${
                 item.mm != null ? `, ${formatMm(item.mm)} mm` : ''
-              }${item.manual ? ', introduït a mà' : ''}`}
+              }${item.manual ? ', introduït a mà' : ''}${item.mock ? ', dades simulades' : ''}`}
               className={`pressable relative flex min-h-[72px] w-full flex-col justify-between gap-1.5 px-3 py-2.5 text-left outline-offset-[-2px] ${
                 isSelected ? 'shadow-[inset_0_0_0_2px_var(--color-rodi)]' : ''
               }`}
@@ -54,7 +56,14 @@ export function WheelGrid({ items, selected = null, next = null, onSelect }: Whe
               <span className="flex items-start gap-2">
                 <span className={`num text-[13px] font-bold ${isSelected ? 'text-rodi' : 'text-fg'}`}>{id}</span>
                 <span className="min-w-0 flex-1 text-xs leading-tight text-muted">{WHEEL_POSITIONS[id].label}</span>
-                {next === id && <span aria-hidden className="mt-1 size-1.5 shrink-0 rounded-full bg-fg-2" title="Següent" />}
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {item.mock && (
+                    <span className="rounded-full border border-line-2 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-muted">
+                      Simulat
+                    </span>
+                  )}
+                  {next === id && <span aria-hidden className="size-1.5 rounded-full bg-fg-2" title="Següent" />}
+                </span>
               </span>
               <span className="flex items-end justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold text-fg-2">
@@ -93,6 +102,7 @@ export function wheelGridItems(
           status: statuses[id],
           mm: tire.tread.minimum_mm,
           manual: tire.tread.source === 'manual' || tire.sidewall.source === 'manual',
+          mock: tire.tread.mock || tire.sidewall.mock,
           // També és error un 200 parcial amb failed_zones, o una reanàlisi fallida que conserva
           // l'últim resultat bo. No s'ha d'amagar perquè encara hi hagi un valor anterior.
           error: error !== null || Object.keys(tire.tread.failedZones).length > 0,
