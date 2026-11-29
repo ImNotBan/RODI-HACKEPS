@@ -28,6 +28,16 @@ describe('treadFailure', () => {
     expect(failure).toEqual({ zone: 'outer', advice: expect.stringMatching(/no s'ha pogut obrir/) })
   })
 
+  it('conserva la zona quan una foto supera la mida màxima', () => {
+    expect(treadFailure({
+      code: 'TREAD_IMAGE_TOO_LARGE',
+      message: 'center: Upload a tread photo no larger than 15 MB.',
+    })).toEqual({
+      zone: 'center',
+      advice: expect.stringMatching(/massa gran/),
+    })
+  })
+
   it('keeps an unknown reason as it is', () => {
     expect(treadFailure({ code: 'TREAD_ANALYSIS_FAILED', message: 'outer: something new' })).toEqual({
       zone: 'outer',

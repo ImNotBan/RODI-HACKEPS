@@ -15,6 +15,7 @@ import { WHEEL_POSITIONS, type WheelId } from '../../lib/wheel-positions'
 import type { SidewallCorrectionRequiredDetail } from '../../services/api-types'
 import { toApiError, type ApiError } from '../../services/http/client'
 import { correctionRequiredDetail, submitSidewallManual } from '../../services/inspection.service'
+import { useAnalysisQueue } from '../../store/analysis-queue.store'
 import { useInspectionStore, type SidewallCorrection } from '../../store/inspection.store'
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
@@ -88,6 +89,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
   const state = useInspectionStore((store) => store.wheels[wheel])
   const setSidewallCorrection = useInspectionStore((store) => store.setSidewallCorrection)
   const setTreadCorrection = useInspectionStore((store) => store.setTreadCorrection)
+  const cancelAnalysis = useAnalysisQueue((store) => store.cancel)
   const hasCorrection = kind === 'flanc' ? state.sidewallCorrection !== null : state.treadCorrection !== null
   const hasAi = kind === 'flanc' ? state.sidewall !== null : state.tread !== null
 
@@ -130,6 +132,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
               try {
                 const response = await submitSidewallManual({ values: toManualValues(correction) })
                 setSidewallCorrection(wheel, correctionFromResult(response.result))
+                cancelAnalysis(`${wheel}:sidewall`)
                 toast('Valor corregit') // Edmon: avís d'interfície
                 onDone()
                 return
@@ -141,6 +144,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
                 }
                 if (serverUnavailable(toApiError(caught))) {
                   setSidewallCorrection(wheel, correction)
+                  cancelAnalysis(`${wheel}:sidewall`)
                   toast('Valor corregit') // Edmon: avís d'interfície
                   onDone()
                   return
@@ -159,6 +163,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
                 variant="ghost"
                 onClick={() => {
                   setSidewallCorrection(wheel, unvalidated)
+                  cancelAnalysis(`${wheel}:sidewall`)
                   toast('Valor corregit') // Edmon: avís d'interfície
                   onDone()
                 }}
@@ -173,6 +178,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
           initialValue={state.treadCorrection ?? state.tread?.result ?? null}
           onSubmit={(correction) => {
             setTreadCorrection(wheel, correction)
+            cancelAnalysis(`${wheel}:tread`)
             toast('Valor corregit') // Edmon: avís d'interfície
             onDone()
           }}

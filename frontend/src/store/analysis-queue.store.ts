@@ -13,8 +13,9 @@
  * - Com a màxim MAX_CONCURRENCY peticions alhora; la resta esperen en ordre d'arribada.
  * - Errors transitoris (xarxa, temps límit, 5xx): un reintent automàtic, excepte el vídeo
  *   de danys per evitar tornar a pujar-lo a Gemini. La resta, error directe i retry() manual.
- * - Les fotos i vídeos (File) només són en memòria: aquest store no es persisteix,
- *   i s'alliberen en acabar bé.
+ * - Les fotos i vídeos (File) només són en memòria: aquest store no es persisteix.
+ *   S'alliberen en acabar bé, excepte les tres fotos d'un dibuix parcial: es conserven perquè
+ *   es pugui substituir només la zona fallida i esborrar-les després de la reanàlisi completa.
  * - Començar o esborrar la inspecció buida la cua.
  *
  * Estat d'una feina: pending (a la cua) → processing (enviant) → done | error.
@@ -44,7 +45,7 @@ export interface AnalysisJob {
   token: number
   /** generation de la inspecció quan es va encuar; si canvia, el resultat es descarta. */
   inspectionGeneration: number
-  /** Només en memòria. Es buida quan la feina acaba bé. */
+  /** Només en memòria. En un dibuix parcial es conserva fins a la reanàlisi completa. */
   files: File[]
   status: ProcessingStatus
   error: ApiError | null
@@ -71,6 +72,12 @@ export const MAX_CONCURRENCY = 2
 export const MAX_ATTEMPTS = 2
 /** El vídeo de 360° pot pesar desenes de MB. */
 export const DAMAGES_TIMEOUT_MS = 360_000
+
+interface SendResult {
+  retainFiles: boolean
+  /** Aplica la resposta només després de comprovar que aquesta feina encara és la vigent. */
+  commit: () => void
+}
 
 export function jobKey(target: AnalysisTarget): JobKey {
   return target.kind === 'damages' ? 'damages' : `${target.wheel}:${target.kind}`
@@ -111,32 +118,38 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
     controllers.delete(job.token)
   }
 
-  const send = (job: AnalysisJob, signal: AbortSignal): Promise<void> => {
+  const send = (job: AnalysisJob, signal: AbortSignal): Promise<SendResult> => {
     const { target, files } = job
-    const inspection = useInspectionStore.getState()
-    const stillSameInspection = () =>
-      useInspectionStore.getState().generation === job.inspectionGeneration
 
     switch (target.kind) {
       case 'sidewall':
-        return analyzeSidewall(files[0], { signal }).then((response) => {
-          if (stillSameInspection()) {
-            inspection.setSidewallResult(target.wheel, { result: response.result, mock: response.mock })
-          }
-        })
+        return analyzeSidewall(files[0], { signal }).then((response) => ({
+          retainFiles: false,
+          commit: () => useInspectionStore.getState().setSidewallResult(
+            target.wheel,
+            { result: response.result, mock: response.mock },
+          ),
+        }))
       case 'tread':
         return analyzeTread(files, { signal }).then((response) => {
-          if (stillSameInspection()) {
-            inspection.setTreadResult(target.wheel, { result: response.result, mock: response.mock })
+          const partial = response.result.inner_mm === null || response.result.center_mm === null || response.result.outer_mm === null
+          return {
+            retainFiles: partial,
+            commit: () => useInspectionStore.getState().setTreadResult(
+              target.wheel,
+              { result: response.result, mock: response.mock },
+            ),
           }
         })
       case 'damages':
-        return analyzeDamages(files[0], { signal, timeoutMs: DAMAGES_TIMEOUT_MS }).then((response) => {
-          if (stillSameInspection()) {
-            // El report d'aquest endpoint és només de danys; l'informe global es compon al frontend.
-            inspection.setDamagesResult({ result: response.result, mock: response.mock })
-          }
-        })
+        return analyzeDamages(files[0], { signal, timeoutMs: DAMAGES_TIMEOUT_MS }).then((response) => ({
+          retainFiles: false,
+          // El report d'aquest endpoint és només de danys; l'informe global es compon al frontend.
+          commit: () => useInspectionStore.getState().setDamagesResult({
+            result: response.result,
+            mock: response.mock,
+          }),
+        }))
     }
   }
 
@@ -147,9 +160,10 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
     patchJob(job.key, job.token, { status: 'processing', error: null, attempts })
 
     send(job, controller.signal)
-      .then(() => {
-        if (!isCurrent(job)) return
-        patchJob(job.key, job.token, { status: 'done', files: [] })
+      .then(({ retainFiles, commit }) => {
+        if (!isCurrent(job) || useInspectionStore.getState().generation !== job.inspectionGeneration) return
+        commit()
+        patchJob(job.key, job.token, { status: 'done', files: retainFiles ? job.files : [] })
       })
       .catch((caught: unknown) => {
         if (!isCurrent(job)) return
@@ -182,6 +196,13 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
   const enqueue = (target: AnalysisTarget, files: File[]) => {
     const key = jobKey(target)
     abortJob(get().jobs[key])
+    // Una captura nova torna a donar prioritat al resultat automàtic només d'aquest bloc.
+    // retry() no passa per aquí: repetir el mateix enviament no altera correccions manuals.
+    if (target.kind === 'sidewall') {
+      useInspectionStore.getState().setSidewallCorrection(target.wheel, null)
+    } else if (target.kind === 'tread') {
+      useInspectionStore.getState().setTreadCorrection(target.wheel, null)
+    }
     const job: AnalysisJob = {
       key,
       target,
@@ -204,7 +225,16 @@ export const useAnalysisQueue = create<QueueState>()((set, get) => {
     retry: (key) => {
       const job = get().jobs[key]
       if (!job || job.status !== 'error') return
-      patchJob(key, job.token, { status: 'pending', error: null, attempts: 0 })
+      // Un reintent manual és un enviament nou: el token nou permet distingir-ne també
+      // la notificació i descartar qualsevol callback endarrerit de l'intent anterior.
+      const retried: AnalysisJob = {
+        ...job,
+        token: nextToken++,
+        status: 'pending',
+        error: null,
+        attempts: 0,
+      }
+      set((state) => ({ jobs: { ...state.jobs, [key]: retried } }))
       pump()
     },
     cancel: (key) => {

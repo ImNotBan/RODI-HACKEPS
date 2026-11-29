@@ -16,6 +16,7 @@ import { CapturePage } from '../pages/CapturePage'
 import { ExteriorPage } from '../pages/ExteriorPage'
 import { ReviewPage } from '../pages/ReviewPage'
 import { ReportPage } from '../pages/ReportPage'
+import { AnalysisToasts } from './AnalysisToasts'
 
 // Només en desenvolupament: comprovació de la connexió amb el backend (/dev/api).
 // Vite substitueix import.meta.env.DEV per false al build i elimina aquest import.
@@ -25,6 +26,7 @@ export function AppRouter() {
   useApplyTheme()
   return (
     <BrowserRouter>
+      <AnalysisToasts />
       <Routes>
         <Route path={ROUTES.start} element={<StartPage />} />
         <Route path={ROUTES.vehicle} element={<VehiclePage />} />

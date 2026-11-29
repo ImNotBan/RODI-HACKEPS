@@ -65,7 +65,10 @@ export function ReviewPage() {
   const openErrors = queue.error - correctedAnalysisErrors(views)
   if (openErrors > 0) missing.push(`${openErrors} anàlisis amb error`)
   // La matrícula no bloqueja: la pantalla del vehicle permet ometre-la.
-  const canGenerate = completeness.missingWheels.length === 0 && completeness.damagesAnalyzed && !queue.busy
+  const canGenerate = completeness.missingWheels.length === 0
+    && completeness.damagesAnalyzed
+    && !queue.busy
+    && openErrors === 0
 
   const goCapture = (id: WheelId) => {
     closePanel()

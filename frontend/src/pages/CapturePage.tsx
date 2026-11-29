@@ -1,6 +1,6 @@
 import { ArrowRight, Camera, Check, ImageUp, Pencil, RotateCcw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
@@ -53,13 +53,29 @@ const firstMissingZone = (shots: TreadShots): TreadZoneKey | undefined =>
   TREAD_ZONE_ORDER.find((zone) => !shots[zone])
 
 /**
+ * Recupera les fotos que la cua conserva després d'un error o resultat parcial. Les zones que
+ * han fallat s'ometen: així, si n'hi ha dues, no es reenvia res fins que totes dues siguin noves.
+ */
+const retainedTreadShots = (
+  job: AnalysisJob | undefined,
+  failedZones: readonly TreadZoneKey[] = [],
+  clearAll = false,
+): TreadShots => {
+  if (clearAll || job?.files.length !== TREAD_IMAGE_COUNT) return {}
+  const failed = new Set(failedZones)
+  return Object.fromEntries(
+    TREAD_ZONE_ORDER.flatMap((zone, index) => failed.has(zone) ? [] : [[zone, job.files[index]]]),
+  ) as TreadShots
+}
+
+/**
  * 4 · Escaneig i anàlisi, amb pestanyes Flanc / Dibuix.
  *
  * Cada foto s'envia a la cua d'anàlisi en fer-la; el recepcionista pot passar a la roda
  * següent sense esperar el resultat.
  * El dibuix necessita tres fotos, una per zona (interior, centre i exterior), que s'envien
  * juntes i en aquest ordre quan hi són totes (docs/api.md · POST /api/analyze/tread).
- * Repetir-ne una torna a enviar les tres.
+ * Quan s'han repetit totes les zones fallides, es tornen a enviar les tres.
  *
  * La càmera s'obre al visor de l'app amb la guia a sobre (CameraViewfinder), perquè el text
  * del flanc o la moneda s'encaixin abans de fer la foto. Sense HTTPS, o si el visor falla,
@@ -67,10 +83,24 @@ const firstMissingZone = (shots: TreadShots): TreadZoneKey | undefined =>
  */
 export function CapturePage() {
   const [params] = useSearchParams()
+  const location = useLocation()
   const requested = params.get('roda')
   const wheel: WheelId = WHEEL_IDS.find((id) => id === requested) ?? CAPTURE_ORDER[0]
-  // key: cada roda comença amb l'estat local net (pestanya i fotos).
-  return <WheelCapture key={wheel} wheel={wheel} />
+  const requestedType = params.get('tipus')
+  const initialTab: CaptureMode | undefined = requestedType === 'flanc' || requestedType === 'dibuix' ? requestedType : undefined
+  const requestedZone = params.get('zona')
+  const initialZone = TREAD_ZONE_ORDER.find((candidate) => candidate === requestedZone)
+  const focusProblem = Boolean((location.state as { focusAnalysisProblem?: boolean } | null)?.focusAnalysisProblem)
+  // La clau també inclou el focus del toast: navegar a una roda ja oberta aplica pestanya i zona.
+  return (
+    <WheelCapture
+      key={`${wheel}:${initialTab ?? 'auto'}:${initialZone ?? 'auto'}:${location.key}`}
+      wheel={wheel}
+      initialTab={initialTab}
+      initialZone={initialZone}
+      focusProblem={focusProblem}
+    />
+  )
 }
 
 /** Estat de l'anàlisi per a la targeta i el text que l'acompanya. */
@@ -87,16 +117,44 @@ function analysisBadge(
   return { status: 'pendent', label: emptyLabel }
 }
 
-function WheelCapture({ wheel }: { wheel: WheelId }) {
+interface WheelCaptureProps {
+  wheel: WheelId
+  initialTab?: CaptureMode
+  initialZone?: TreadZoneKey
+  focusProblem?: boolean
+}
+
+function WheelCapture({ wheel, initialTab, initialZone, focusProblem = false }: WheelCaptureProps) {
   const navigate = useNavigate()
   const views = useWheelViews()
   const view: WheelView = views[wheel]
   const { enqueueSidewall, enqueueTread, retry } = useAnalysisQueue()
 
-  const [tab, setTab] = useState<CaptureMode>(() => (view.sidewallCaptured && !view.treadCaptured ? 'dibuix' : 'flanc'))
-  const [treadShots, setTreadShots] = useState<TreadShots>({})
+  const treadCorrected = view.tire.tread.source === 'manual' || view.tire.tread.source === 'mixed'
+  const initialTreadFailures = treadCorrected
+    ? []
+    : view.treadJob?.status === 'error'
+      ? treadFailures(view.treadJob.error)
+      : zoneFailures(view.tire.tread.failedZones)
+  const sidewallCorrected = view.tire.sidewall.source === 'manual' || view.tire.sidewall.source === 'mixed'
+  const sidewallFailed = view.sidewallJob?.status === 'error' && !sidewallCorrected
+  const failedTreadZones = initialTreadFailures.flatMap((failure) =>
+    failure.zone ? [failure.zone] : [],
+  )
+  const hasUnscopedTreadFailure = initialTreadFailures.some((failure) => failure.zone === null)
+  const [tab, setTab] = useState<CaptureMode>(() =>
+    initialTab
+      ?? (sidewallFailed
+        ? 'flanc'
+        : initialTreadFailures.length > 0 || (view.sidewallCaptured && !view.treadCaptured)
+          ? 'dibuix'
+          : 'flanc'),
+  )
+  const [treadShots, setTreadShots] = useState<TreadShots>(() =>
+    retainedTreadShots(view.treadJob, failedTreadZones, hasUnscopedTreadFailure),
+  )
   /** Zona on anirà la propera foto del dibuix (i la que es previsualitza). */
-  const [zone, setZone] = useState<TreadZoneKey>(TREAD_ZONE_ORDER[0])
+  const [zone, setZone] = useState<TreadZoneKey>(() => initialZone ?? initialTreadFailures[0]?.zone ?? TREAD_ZONE_ORDER[0])
   const [correcting, setCorrecting] = useState(false)
   const [sidewallReview, setSidewallReview] = useState<SidewallCorrectionRequiredDetail | null>(null)
   const [viewfinderOpen, setViewfinderOpen] = useState(false)
@@ -120,6 +178,40 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
       else enqueueTread(wheel, TREAD_ZONE_ORDER.map((key) => shots[key] as File))
     },
   })
+
+  const failureSignature = initialTreadFailures.length > 0
+    ? failedTreadZones.join(',') || 'all'
+    : ''
+  const failureEvent = failureSignature && !treadCorrected
+    ? view.treadJob?.status === 'error'
+      ? `${view.treadJob.token}:error:${failureSignature}`
+      : view.treadJob?.status === 'done'
+        ? `${view.treadJob.token}:partial:${failureSignature}`
+        : !view.treadJob
+          ? `persisted:${failureSignature}`
+          : null
+    : null
+
+  // Una fallada també pot arribar mentre aquesta pantalla continua oberta.
+  useEffect(() => {
+    if (!failureEvent) return
+    setTreadShots((current) => {
+      if (hasUnscopedTreadFailure) return {}
+      const next = { ...current }
+      for (const failed of failedTreadZones) delete next[failed]
+      return next
+    })
+    const focusZone = initialZone ?? failedTreadZones[0]
+    if (focusZone) setZone(focusZone)
+  }, [failureEvent])
+
+  // Quan l'anàlisi ja és completa o hi ha correcció manual, allibera els File locals.
+  useEffect(() => {
+    const completed = view.treadJob?.status === 'done' && view.treadJob.files.length === 0
+    if (!completed && !treadCorrected) return
+    setTreadShots({})
+    treadPhoto.clear()
+  }, [treadCorrected, treadPhoto.clear, view.treadJob?.files.length, view.treadJob?.status])
   const photo = tab === 'flanc' ? sidewallPhoto : treadPhoto
   const treadPreview = useObjectUrl(treadShots[zone])
   const previewUrl = tab === 'flanc' ? sidewallPhoto.previewUrl : treadPreview
@@ -163,8 +255,15 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     const upright = await rotateImageFile(file, quarterTurnsToBottom(rubberSide)).catch(() => file)
     treadPhoto.selectFile(upright)
   }
-  /** Fotos del dibuix a mig fer, o cap encara i sense resultat anterior: cal capturar. */
-  const treadCapturing = !treadComplete && (treadCount > 0 || !view.treadCaptured)
+  const treadJobError = view.treadJob?.status === 'error' && !treadCorrected ? view.treadJob.error : null
+  const knownTreadFailures = treadJobError
+    ? treadFailures(treadJobError)
+    : treadCorrected
+      ? []
+      : zoneFailures(view.tire.tread.failedZones)
+  /** Fotos a mig fer, absents o perdudes després d'una fallada: cal capturar les que falten. */
+  const treadCapturing = !treadComplete
+    && (treadCount > 0 || !view.treadCaptured || Boolean(treadJobError) || knownTreadFailures.length > 0)
 
   const job = tab === 'flanc' ? view.sidewallJob : view.treadJob
   const treadZoneValues = Object.values(view.tire.tread.zones).filter((zone) => zone.value !== null).length
@@ -187,25 +286,18 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const review = tab === 'flanc' ? correctionRequiredDetail(jobError) : null
   const analyzing = job?.status === 'pending' || job?.status === 'processing'
 
-  // Edmon: el missatge d'error queda sota la guia al mòbil; un avís breu diu que cal mirar-lo.
-  const lastJobStatus = useRef(job?.status)
-  useEffect(() => {
-    const wasRunning = lastJobStatus.current === 'pending' || lastJobStatus.current === 'processing'
-    if (wasRunning && job?.status === 'error') toast("L'anàlisi no s'ha completat: repeteix la foto o introdueix-ho a mà")
-    lastJobStatus.current = job?.status
-  }, [job?.status])
   /**
    * Zona i motiu concret de cada zona que falla en la mesura amb la moneda: de l'error, si
    * no s'ha llegit cap zona, o del resultat parcial, si n'hi ha alguna de llegida.
    */
-  const failures =
-    tab !== 'dibuix' || analyzing
-      ? []
-      : jobError
-        ? treadFailures(jobError)
-        : zoneFailures(view.tire.tread.failedZones)
+  const failures = tab !== 'dibuix' || analyzing ? [] : knownTreadFailures
   const failure = failures[0] ?? null
   const showProblem = Boolean(jobError) || failures.length > 0
+
+  useEffect(() => {
+    if (!focusProblem || !showProblem) return
+    requestAnimationFrame(() => document.getElementById('wheel-analysis-problem')?.focus())
+  }, [focusProblem, showProblem])
 
   const openCorrection = (withReview: SidewallCorrectionRequiredDetail | null = null) => {
     setSidewallReview(withReview)
@@ -223,9 +315,12 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
       </Button>
     )
   } else if (treadCapturing) {
+    const repeatingZone = knownTreadFailures.some((item) => item.zone === zone)
     primary = (
       <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={openCamera}>
-        {`Fes la foto ${zonePhrase[zone]} (${treadCount + 1}/${TREAD_IMAGE_COUNT})`}
+        {repeatingZone
+          ? `Repetir ${ZONE_LABEL[zone].toLowerCase()}`
+          : `Fes la foto ${zonePhrase[zone]} (${treadCount + 1}/${TREAD_IMAGE_COUNT})`}
       </Button>
     )
   } else {
@@ -357,6 +452,8 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
             </div>
             {showProblem ? (
               <StateMessage
+                id="wheel-analysis-problem"
+                tabIndex={-1}
                 tone="error"
                 title={
                   review

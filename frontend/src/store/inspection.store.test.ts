@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { InspectionData } from './inspection.store'
-import { toPersistedInspectionData } from './inspection.store'
+import type { InspectionData, WheelState } from './inspection.store'
+import { getWheelProgress, toPersistedInspectionData } from './inspection.store'
 
 const emptyWheel = () => ({
   sidewall: null,
@@ -40,5 +40,43 @@ describe('persistència privada de la inspecció', () => {
       evidence: null,
     })
     expect(JSON.stringify(persisted)).not.toContain('/9j/private')
+  })
+})
+
+describe('progrés de roda', () => {
+  it('no considera complet un resultat parcial del dibuix', () => {
+    const wheel: WheelState = {
+      ...emptyWheel(),
+      sidewall: {
+        mock: false,
+        result: {
+          width_mm: 205,
+          aspect_ratio: 55,
+          construction: 'R',
+          rim_inches: 16,
+          load_index: 91,
+          load_kg: 615,
+          speed_index: 'V',
+          speed_kmh: 240,
+          dot_week: 34,
+          dot_year: 2023,
+          confidence: 0.9,
+        },
+      },
+      tread: {
+        mock: false,
+        result: {
+          inner_mm: 4.8,
+          center_mm: null,
+          outer_mm: 4.6,
+          minimum_mm: 4.6,
+          status: 'ok',
+          confidence: 0.7,
+          failed_zones: { center: 'Unreadable.' },
+        },
+      },
+    }
+
+    expect(getWheelProgress(wheel)).toEqual({ sidewall: 'analyzed', tread: 'missing', complete: false })
   })
 })

@@ -22,7 +22,7 @@ import type { SidewallAnalysisResponse, SidewallResult, TreadResult } from '../s
 import { ApiError } from '../services/http/client'
 import * as service from '../services/inspection.service'
 import { DAMAGES_TIMEOUT_MS, MAX_CONCURRENCY, useAnalysisQueue } from './analysis-queue.store'
-import { useInspectionStore } from './inspection.store'
+import { useInspectionStore, type SidewallCorrection, type TreadCorrection } from './inspection.store'
 
 vi.mock('../services/inspection.service', () => ({
   analyzeSidewall: vi.fn(),
@@ -37,6 +37,28 @@ const SIDEWALL: SidewallResult = {
 }
 const TREAD: TreadResult = {
   inner_mm: 4.7, center_mm: 4.8, outer_mm: 4.6, minimum_mm: 4.6, status: 'ok', confidence: 0.91,
+}
+const SIDEWALL_CORRECTION: SidewallCorrection = {
+  width_mm: 225,
+  aspect_ratio: 45,
+  construction: 'R',
+  rim_inches: 18,
+  load_index: 95,
+  load_kg: 690,
+  speed_index: 'W',
+  speed_kmh: 270,
+  dot_week: 12,
+  dot_year: 2025,
+}
+const TREAD_CORRECTION: TreadCorrection = { inner_mm: 5.2, center_mm: 5.1, outer_mm: 5 }
+const PARTIAL_TREAD: TreadResult = {
+  inner_mm: 4.7,
+  center_mm: null,
+  outer_mm: 4.6,
+  minimum_mm: 4.6,
+  status: 'ok',
+  confidence: 0.78,
+  failed_zones: { center: 'No readable coin ring detected.' },
 }
 
 interface Call {
@@ -106,6 +128,26 @@ describe('analysis queue', () => {
     expect(inspection().wheels.DE.tread?.result.minimum_mm).toBe(4.6)
   })
 
+  it('conserva només en memòria les tres fotos quan el dibuix és parcial', async () => {
+    const shots = [photo('inner.jpg'), photo('center.jpg'), photo('outer.jpg')]
+    queue().enqueueTread('PE', shots)
+
+    treadCalls[0].resolve({
+      mock: false,
+      filenames: ['inner.jpg', 'center.jpg', 'outer.jpg'],
+      result: PARTIAL_TREAD,
+    })
+    await flush()
+
+    expect(queue().jobs['PE:tread']).toMatchObject({ status: 'done' })
+    expect(queue().jobs['PE:tread']?.files.map((file) => file.name)).toEqual([
+      'inner.jpg',
+      'center.jpg',
+      'outer.jpg',
+    ])
+    expect(inspection().wheels.PE.tread?.result.failed_zones).toEqual(PARTIAL_TREAD.failed_zones)
+  })
+
   it('repetir la foto cancel·la la feina anterior i ignora la seva resposta', async () => {
     queue().enqueueSidewall('PE', photo('old.jpg'))
     sidewallCalls[0].resolve({ mock: true, filename: 'old.jpg', result: SIDEWALL })
@@ -124,6 +166,78 @@ describe('analysis queue', () => {
     expect(inspection().wheels.PE.sidewall?.result.width_mm).toBe(205)
   })
 
+  it('una resposta que ignora l\'abort no pot sobreescriure la captura més nova', async () => {
+    let resolveOld!: (value: SidewallAnalysisResponse) => void
+    let resolveNew!: (value: SidewallAnalysisResponse) => void
+    vi.mocked(service.analyzeSidewall)
+      .mockReset()
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveNew = resolve }))
+
+    queue().enqueueSidewall('PE', photo('old.jpg'))
+    queue().enqueueSidewall('PE', photo('new.jpg'))
+
+    resolveNew({ mock: false, filename: 'new.jpg', result: SIDEWALL })
+    await flush()
+    expect(inspection().wheels.PE.sidewall?.result.width_mm).toBe(205)
+
+    resolveOld({ mock: false, filename: 'old.jpg', result: { ...SIDEWALL, width_mm: 999 } })
+    await flush()
+    expect(inspection().wheels.PE.sidewall?.result.width_mm).toBe(205)
+  })
+
+  it("una resposta tardana d'una inspecció anterior no escriu encara que ignori l'abort", async () => {
+    let resolveOld!: (value: SidewallAnalysisResponse) => void
+    vi.mocked(service.analyzeSidewall)
+      .mockReset()
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
+
+    queue().enqueueSidewall('DE', photo('old-inspection.jpg'))
+    inspection().startInspection()
+    expect(queue().jobs).toEqual({})
+
+    resolveOld({ mock: false, filename: 'old-inspection.jpg', result: SIDEWALL })
+    await flush()
+    expect(inspection().wheels.DE.sidewall).toBeNull()
+    expect(queue().jobs).toEqual({})
+  })
+
+  it('una captura nova elimina només la correcció manual del mateix bloc', () => {
+    inspection().setSidewallCorrection('DE', SIDEWALL_CORRECTION)
+    inspection().setTreadCorrection('DE', TREAD_CORRECTION)
+    inspection().setSidewallResult('DE', { result: SIDEWALL, mock: false })
+
+    queue().enqueueSidewall('DE', photo('new-sidewall.jpg'))
+
+    expect(inspection().wheels.DE.sidewallCorrection).toBeNull()
+    expect(inspection().wheels.DE.treadCorrection).toEqual(TREAD_CORRECTION)
+    expect(inspection().wheels.DE.sidewall?.result).toEqual(SIDEWALL)
+  })
+
+  it('una captura nova del dibuix conserva la correcció del flanc', () => {
+    inspection().setSidewallCorrection('DD', SIDEWALL_CORRECTION)
+    inspection().setTreadCorrection('DD', TREAD_CORRECTION)
+
+    queue().enqueueTread('DD', [photo('inner.jpg'), photo('center.jpg'), photo('outer.jpg')])
+
+    expect(inspection().wheels.DD.sidewallCorrection).toEqual(SIDEWALL_CORRECTION)
+    expect(inspection().wheels.DD.treadCorrection).toBeNull()
+  })
+
+  it('retry i una captura de danys no eliminen correccions manuals', async () => {
+    queue().enqueueSidewall('PD', photo())
+    sidewallCalls[0].reject(new ApiError('UNSUPPORTED_MEDIA_TYPE', 'bad', 415))
+    await flush()
+    inspection().setSidewallCorrection('PD', SIDEWALL_CORRECTION)
+    inspection().setTreadCorrection('PD', TREAD_CORRECTION)
+
+    queue().retry('PD:sidewall')
+    expect(inspection().wheels.PD.sidewallCorrection).toEqual(SIDEWALL_CORRECTION)
+    queue().enqueueDamages(new File(['v'], 'walk.mp4', { type: 'video/mp4' }))
+    expect(inspection().wheels.PD.sidewallCorrection).toEqual(SIDEWALL_CORRECTION)
+    expect(inspection().wheels.PD.treadCorrection).toEqual(TREAD_CORRECTION)
+  })
+
   it('reintenta una vegada els errors transitoris i després queda en error', async () => {
     queue().enqueueSidewall('PD', photo())
     sidewallCalls[0].reject(new ApiError('NETWORK_ERROR', 'offline'))
@@ -136,7 +250,9 @@ describe('analysis queue', () => {
     expect(queue().jobs['PD:sidewall']).toMatchObject({ status: 'error', attempts: 2 })
     expect(queue().jobs['PD:sidewall']?.files).toHaveLength(1) // es conserva per al retry
 
+    const failedToken = queue().jobs['PD:sidewall']?.token
     queue().retry('PD:sidewall')
+    expect(queue().jobs['PD:sidewall']?.token).not.toBe(failedToken)
     expect(sidewallCalls).toHaveLength(3)
     sidewallCalls[2].resolve({ mock: true, filename: 'p.jpg', result: SIDEWALL })
     await flush()

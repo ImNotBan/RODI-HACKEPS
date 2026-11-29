@@ -196,8 +196,13 @@ export function useWheelViews(): Record<WheelId, WheelView> {
       const treadJob = jobs[`${id}:tread`]
       const sidewallBusy = isActive(sidewallJob)
       const treadBusy = isActive(treadJob)
-      const sidewallCaptured = Boolean(sidewallJob) || tire.sidewall.source !== 'missing'
-      const treadCaptured = Boolean(treadJob) || tire.tread.source !== 'missing'
+      const sidewallCorrected = tire.sidewall.source === 'manual' || tire.sidewall.source === 'mixed'
+      const treadCorrected = tire.tread.source === 'manual' || tire.tread.source === 'mixed'
+      const sidewallError = sidewallJob?.status === 'error' && !sidewallCorrected ? sidewallJob.error : null
+      const treadError = treadJob?.status === 'error' && !treadCorrected ? treadJob.error : null
+      const treadPartial = !treadCorrected && Object.keys(tire.tread.failedZones).length > 0
+      const sidewallCaptured = (Boolean(sidewallJob) || tire.sidewall.source !== 'missing') && !sidewallError
+      const treadCaptured = (Boolean(treadJob) || tire.tread.source !== 'missing') && !treadError && !treadPartial
       const status: VisualStatus = tire.tread.status
         ? TREAD_TO_VISUAL[tire.tread.status]
         : sidewallBusy || treadBusy
@@ -215,10 +220,8 @@ export function useWheelViews(): Record<WheelId, WheelView> {
           captured: sidewallCaptured && treadCaptured,
           sidewallCaptured,
           treadCaptured,
-          // Només errors definitius: una feina pendent de reintent automàtic no és un error.
-          error:
-            (sidewallJob?.status === 'error' ? sidewallJob.error : null) ??
-            (treadJob?.status === 'error' ? treadJob.error : null),
+          // Només errors definitius i encara no resolts a mà.
+          error: sidewallError ?? treadError,
         },
       ]
     })

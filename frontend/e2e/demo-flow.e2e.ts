@@ -65,6 +65,162 @@ test('sense backend: avís a l\'inici i correcció manual a la captura', async (
   await expect(page.getByRole('heading', { name: /introduir a mà/i })).toBeVisible()
 })
 
+test('una fallada en segon pla identifica la roda i torna al bloc que cal repetir', async ({ page }) => {
+  await page.route('**/api/analyze/sidewall', (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        detail: {
+          code: 'SIDEWALL_CORRECTION_REQUIRED',
+          message: 'Check and enter the marked sidewall fields.',
+          readable_values: {},
+          fields: [{ field: 'dot_date', message: 'Enter the DOT.' }],
+        },
+      }),
+    }),
+  )
+
+  await page.goto('/')
+  await page.getByRole('button', { name: /nova inspecci/i }).click()
+  await page.getByRole('textbox', { name: /matrícula/i }).fill('1234 BBC')
+  await page.getByRole('button', { name: /passar als pneum/i }).click()
+  await page.getByRole('button', { name: /fotografiar roda de/i }).click()
+
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Galeria' }).click()
+  await (await chooser).setFiles({ name: 'flanc.png', mimeType: 'image/png', buffer: PNG_1PX })
+
+  // La captura canvia a «Dibuix», però l'observador global no perd l'error del flanc.
+  await expect(page.getByRole('tab', { name: /dibuix/i })).toHaveAttribute('aria-selected', 'true')
+  const notice = page.getByRole('alert').filter({ hasText: 'Roda DE · Davantera esquerra' })
+  await expect(notice).toContainText("No s'han pogut llegir tots els camps del flanc")
+  await notice.getByRole('button', { name: 'Revisar roda' }).focus()
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(/\/escaneig\?roda=DE&tipus=flanc$/)
+  await expect(page.getByRole('tab', { name: /flanc/i })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByText('Falten camps del flanc')).toBeVisible()
+  await expect(page.locator('#wheel-analysis-problem')).toBeFocused()
+})
+
+test('un resultat parcial conserva les fotos i enfoca només la zona fallida', async ({ page }) => {
+  await page.route('**/api/analyze/tread', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        mock: false,
+        filenames: ['inner.png', 'center.png', 'outer.png'],
+        result: {
+          inner_mm: 4.8,
+          center_mm: null,
+          outer_mm: 4.6,
+          minimum_mm: 4.6,
+          status: 'ok',
+          confidence: 0.78,
+          failed_zones: { center: 'No readable coin ring detected.' },
+        },
+      }),
+    }),
+  )
+
+  await page.goto('/')
+  await page.getByRole('button', { name: /nova inspecci/i }).click()
+  await page.getByRole('textbox', { name: /matrícula/i }).fill('1234 BBC')
+  await page.getByRole('button', { name: /passar als pneum/i }).click()
+  await page.getByRole('button', { name: /fotografiar roda de/i }).click()
+  await page.getByRole('tab', { name: /dibuix/i }).click()
+
+  for (const name of ['inner.png', 'center.png', 'outer.png']) {
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Galeria' }).click()
+    await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: PNG_1PX })
+  }
+
+  const notice = page.getByRole('status').filter({ hasText: 'Roda DE · Davantera esquerra' })
+  await expect(notice).toContainText("No s'ha pogut llegir la zona central del dibuix")
+  await notice.getByRole('button', { name: 'Repetir la foto' }).click()
+
+  await expect(page).toHaveURL(/\/escaneig\?roda=DE&tipus=dibuix&zona=center$/)
+  await expect(page.getByRole('button', { name: 'Repetir centre' })).toBeVisible()
+  await expect(page.getByText('Falta llegir una zona')).toBeVisible()
+})
+
+test('dues zones fallides es repeteixen totes abans de reanalitzar', async ({ page }) => {
+  let treadRequests = 0
+  const requestBodies: string[] = []
+  await page.route('**/api/analyze/tread', (route) => {
+    treadRequests++
+    requestBodies.push(route.request().postData() ?? '')
+    const result = treadRequests === 1
+      ? {
+          inner_mm: null,
+          center_mm: 4.8,
+          outer_mm: null,
+          minimum_mm: 4.8,
+          status: 'ok',
+          confidence: 0.62,
+          failed_zones: {
+            inner: 'No one-euro coin circle detected.',
+            outer: 'No readable coin ring detected.',
+          },
+        }
+      : {
+          inner_mm: 4.7,
+          center_mm: 4.8,
+          outer_mm: 4.6,
+          minimum_mm: 4.6,
+          status: 'ok',
+          confidence: 0.91,
+        }
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        mock: false,
+        filenames: ['inner.png', 'center.png', 'outer.png'],
+        result,
+      }),
+    })
+  })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: /nova inspecci/i }).click()
+  await page.getByRole('textbox', { name: /matrícula/i }).fill('1234 BBC')
+  await page.getByRole('button', { name: /passar als pneum/i }).click()
+  await page.getByRole('button', { name: /fotografiar roda de/i }).click()
+  await page.getByRole('tab', { name: /dibuix/i }).click()
+
+  for (const name of ['inner.png', 'center.png', 'outer.png']) {
+    const chooser = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: 'Galeria' }).click()
+    await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: PNG_1PX })
+  }
+
+  const notice = page.getByRole('status').filter({ hasText: 'Roda DE · Davantera esquerra' })
+  await expect(notice).toContainText('zones interior i exterior')
+  await notice.getByRole('button', { name: 'Repetir les fotos' }).click()
+
+  await expect(page.getByRole('button', { name: 'Repetir interior' })).toBeVisible()
+  let chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Galeria' }).click()
+  await (await chooser).setFiles({ name: 'inner-2.png', mimeType: 'image/png', buffer: PNG_1PX })
+  await expect.poll(() => treadRequests).toBe(1)
+
+  await expect(page.getByRole('button', { name: 'Repetir exterior' })).toBeVisible()
+  chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Galeria' }).click()
+  await (await chooser).setFiles({ name: 'outer-2.png', mimeType: 'image/png', buffer: PNG_1PX })
+
+  await expect.poll(() => treadRequests).toBe(2)
+  expect(requestBodies[1]).toContain('inner-2.png')
+  expect(requestBodies[1]).toContain('center.png')
+  expect(requestBodies[1]).toContain('outer-2.png')
+  await expect(page.getByRole('status').filter({ hasText: 'Roda DE · Davantera esquerra' }))
+    .toContainText("La reanàlisi del dibuix s'ha completat")
+})
+
 const PNG_1PX = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',

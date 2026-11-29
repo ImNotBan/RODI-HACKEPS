@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { CircleAlert, Pencil } from 'lucide-react'
 import { STATUS_COLOR, STATUS_LABEL, type VisualStatus } from '../ui/status'
 import { STATUS_ICON } from '../ui/StatusBadge'
 import { formatMm } from '../ui/format'
@@ -34,7 +34,9 @@ export function WheelGrid({ items, selected = null, next = null, onSelect }: Whe
     <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] bg-line" aria-label="Rodes">
       {LAYOUT.map((id) => {
         const item = items[id]
-        const Icon = STATUS_ICON[item.status]
+        const Icon = item.error ? CircleAlert : STATUS_ICON[item.status]
+        const stateLabel = item.error ? "Error d'anàlisi" : STATUS_LABEL[item.status]
+        const stateColor = item.error ? STATUS_COLOR.critic : STATUS_COLOR[item.status]
         const isSelected = selected === id
         return (
           <li key={id} className="min-w-0 bg-surface">
@@ -42,9 +44,9 @@ export function WheelGrid({ items, selected = null, next = null, onSelect }: Whe
               type="button"
               onClick={() => onSelect(id)}
               aria-pressed={isSelected}
-              aria-label={`${WHEEL_POSITIONS[id].label}: ${STATUS_LABEL[item.status]}${
+              aria-label={`${WHEEL_POSITIONS[id].label}: ${stateLabel}${
                 item.mm != null ? `, ${formatMm(item.mm)} mm` : ''
-              }${item.manual ? ', introduït a mà' : ''}${item.error ? ", error d'anàlisi" : ''}`}
+              }${item.manual ? ', introduït a mà' : ''}`}
               className={`pressable relative flex min-h-[72px] w-full flex-col justify-between gap-1.5 px-3 py-2.5 text-left outline-offset-[-2px] ${
                 isSelected ? 'shadow-[inset_0_0_0_2px_var(--color-rodi)]' : ''
               }`}
@@ -59,7 +61,7 @@ export function WheelGrid({ items, selected = null, next = null, onSelect }: Whe
                   <Icon
                     aria-hidden
                     className={`size-4 shrink-0 ${item.status === 'processant' ? 'animate-spin' : ''}`}
-                    style={{ color: STATUS_COLOR[item.status] }}
+                    style={{ color: stateColor }}
                   />
                   <span className="truncate">{item.error ? 'Error' : STATUS_LABEL[item.status]}</span>
                 </span>
@@ -91,7 +93,9 @@ export function wheelGridItems(
           status: statuses[id],
           mm: tire.tread.minimum_mm,
           manual: tire.tread.source === 'manual' || tire.sidewall.source === 'manual',
-          error: error !== null && tire.tread.status === null,
+          // També és error un 200 parcial amb failed_zones, o una reanàlisi fallida que conserva
+          // l'últim resultat bo. No s'ha d'amagar perquè encara hi hagi un valor anterior.
+          error: error !== null || Object.keys(tire.tread.failedZones).length > 0,
         },
       ]
     }),

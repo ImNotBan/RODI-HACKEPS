@@ -1,8 +1,8 @@
 /**
  * Motiu concret d'un error de l'anàlisi del dibuix.
  *
- * El backend (backend/app/algorithms/coin.py) respon TREAD_ANALYSIS_FAILED o
- * INVALID_TREAD_IMAGE amb un missatge «<zona>: <motiu>», p. ex.
+ * El backend (backend/app/algorithms/coin.py i app/main.py) respon TREAD_ANALYSIS_FAILED,
+ * INVALID_TREAD_IMAGE o TREAD_IMAGE_TOO_LARGE amb «<zona>: <motiu>», p. ex.
  * «center: Tread surface edge is not visible on both sides of the coin.».
  * Aquí se n'extreu la zona i es tradueix el motiu en una indicació per al recepcionista,
  * perquè sàpiga quina foto ha de repetir i què ha de canviar.
@@ -17,7 +17,11 @@ export interface TreadFailure {
   advice: string
 }
 
-const TREAD_FAILURE_CODES = new Set(['TREAD_ANALYSIS_FAILED', 'INVALID_TREAD_IMAGE'])
+const TREAD_FAILURE_CODES = new Set([
+  'TREAD_ANALYSIS_FAILED',
+  'INVALID_TREAD_IMAGE',
+  'TREAD_IMAGE_TOO_LARGE',
+])
 
 /** Fragment del missatge del backend → indicació. L'ordre importa: el primer que coincideix. */
 const ADVICE: readonly [RegExp, string][] = [
@@ -35,6 +39,7 @@ const ADVICE: readonly [RegExp, string][] = [
   [/intersect the lower half of the coin/i, 'La goma ha de tapar la part de baix de la moneda. Introdueix-la fins al fons del solc.'],
   [/indistinguishable from the coin bottom/i, "No es veu quina part de la moneda queda tapada. Posa la càmera a l'altura de la goma, no des de dalt."],
   [/not a supported image|cannot be empty/i, "La foto no s'ha pogut obrir. Repeteix-la."],
+  [/no larger than|too large|exceeds/i, 'La foto és massa gran. Fes-ne una altra amb menys resolució.'],
 ]
 
 const ZONE_PREFIX = /^(inner|center|outer):\s*/

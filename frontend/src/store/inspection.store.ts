@@ -239,9 +239,16 @@ function stepProgress(analyzed: unknown, corrected: unknown): StepProgress {
   return 'missing'
 }
 
+function hasCompleteTread(record: AnalysisRecord<TreadResult> | null): boolean {
+  if (!record) return false
+  const { inner_mm, center_mm, outer_mm } = record.result
+  return inner_mm !== null && center_mm !== null && outer_mm !== null
+}
+
 export function getWheelProgress(wheel: WheelState): WheelProgress {
   const sidewall = stepProgress(wheel.sidewall, wheel.sidewallCorrection)
-  const tread = stepProgress(wheel.tread, wheel.treadCorrection)
+  // Un 200 parcial amb una zona null encara necessita foto o correcció i no completa la roda.
+  const tread = stepProgress(hasCompleteTread(wheel.tread), wheel.treadCorrection)
   return { sidewall, tread, complete: sidewall !== 'missing' && tread !== 'missing' }
 }
 

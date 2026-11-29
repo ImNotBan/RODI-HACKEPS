@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 type Tone = 'empty' | 'error' | 'loading'
 
 interface StateMessageProps {
+  id?: string
+  tabIndex?: number
   tone: Tone
   title: string
   /** Text d'ajuda: què ha passat i què pot fer el recepcionista. */
@@ -20,11 +22,13 @@ const ICON: Record<Tone, LucideIcon> = { empty: Inbox, error: CircleAlert, loadi
  * Estat buit, d'error o de càrrega dins d'una targeta o llista.
  * L'error usa el vermell d'alerta de la interfície amb icona i text; mai el groc Rodi.
  */
-export function StateMessage({ tone, title, children, action, icon, className = '' }: StateMessageProps) {
+export function StateMessage({ id, tabIndex, tone, title, children, action, icon, className = '' }: StateMessageProps) {
   const Icon = icon ?? ICON[tone]
   const isError = tone === 'error'
   return (
     <div
+      id={id}
+      tabIndex={tabIndex}
       role={isError ? 'alert' : tone === 'loading' ? 'status' : undefined}
       className={`flex flex-col gap-3 rounded-[var(--radius-card)] border px-5 py-5 ${
         isError ? 'border-crit/35 bg-bg-2' : 'border-line-2 bg-bg-2/60'
