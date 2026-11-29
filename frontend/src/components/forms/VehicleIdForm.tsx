@@ -59,7 +59,6 @@ export function VehicleIdForm({
     initialPlate && !isValidPlate(initialPlate, 'spanish') ? 'manual' : 'spanish',
   )
   const plateBox = useRef<HTMLDivElement>(null)
-  const pasted = useRef(false)
   const [values, setValues] = useState<VehicleFormValues>({
     plate: filterPlateInput(initialPlate, initialPlate && !isValidPlate(initialPlate, 'spanish') ? 'manual' : 'spanish').value,
     make: defaultValues?.make ?? '',
@@ -106,11 +105,10 @@ export function VehicleIdForm({
     navigator.vibrate?.(15)
   }
 
-  const update = (field: VehicleField) => (value: string) => {
+  const update = (field: VehicleField) => (value: string, strategy: 'skip' | 'prefix' = 'skip') => {
     if (field === 'plate') {
       // Edmon: màscara mentre s'escriu; en enganxar, només la part vàlida des del principi.
-      const filtered = filterPlateInput(value, plateMode, pasted.current ? 'prefix' : 'skip')
-      pasted.current = false
+      const filtered = filterPlateInput(value, plateMode, strategy)
       if (filtered.rejected) rejectKey()
       value = filtered.value
       controller.current?.abort()
@@ -136,6 +134,11 @@ export function VehicleIdForm({
   const plateValid = isValidPlate(values.plate, plateMode)
   useEffect(() => onPlateValidChange?.(plateValid), [plateValid, onPlateValidChange])
   const switchPlateMode = () => {
+    // Edmon: una lectura de foto en curs es descarta (es va demanar amb l'altre format)
+    controller.current?.abort()
+    setProcessing(false)
+    setPhoto(null)
+    setReading(null)
     const next: PlateMode = plateMode === 'spanish' ? 'manual' : 'spanish'
     setPlateMode(next)
     setValues((current) => ({ ...current, plate: filterPlateInput(current.plate, next).value }))
@@ -152,7 +155,15 @@ export function VehicleIdForm({
           name="plate"
           required
           value={formatPlate(values.plate, plateMode)}
-          onPaste={() => { pasted.current = true }}
+          onPaste={(event) => {
+            // Edmon: s'enganxa normalitzat abans del límit de longitud (maxLength retallaria «1234 b.c-d»)
+            event.preventDefault()
+            const input = event.currentTarget
+            const start = input.selectionStart ?? input.value.length
+            const end = input.selectionEnd ?? input.value.length
+            const text = event.clipboardData.getData('text')
+            update('plate')(input.value.slice(0, start) + text + input.value.slice(end), 'prefix')
+          }}
           onChange={(event) => update('plate')(event.target.value)}
           error={errors.plate}
           inputMode={plateInputMode(values.plate, plateMode)}
@@ -190,7 +201,7 @@ export function VehicleIdForm({
         {reading && !reading.ok && <p role="alert">{reading.message}</p>}
         {plateMode === 'spanish' && !plateValid && !errors.plate && <p>{PLATE_FORMAT_HINT}</p>}
       </div>
-      <button type="button" onClick={switchPlateMode} className="-mt-3 self-start text-xs text-fg-2 underline underline-offset-4 hover:text-rodi focus-visible:outline-2 focus-visible:outline-rodi">
+      <button type="button" onClick={switchPlateMode} className="-mt-3 inline-flex min-h-11 items-center self-start px-1 text-xs text-fg-2 underline underline-offset-4 hover:text-rodi focus-visible:outline-2 focus-visible:outline-rodi">
         {plateMode === 'spanish' ? 'Matrícula antiga o estrangera' : 'Tornar al format actual (1234 BCD)'}
       </button>
       <Input
