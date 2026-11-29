@@ -69,7 +69,8 @@ export function Sheet({ open, onClose, title, aside, children, footer, size = 'f
       const first = els[0]
       const last = els[els.length - 1]
       const active = document.activeElement
-      if (e.shiftKey && (active === first || !panel.contains(active))) {
+      // El focus inicial és al panell: Shift+Tab des d'allà també ha de tornar a l'últim control
+      if (e.shiftKey && (active === first || active === panel || !panel.contains(active))) {
         e.preventDefault()
         last.focus()
       } else if (!e.shiftKey && (active === last || !panel.contains(active))) {

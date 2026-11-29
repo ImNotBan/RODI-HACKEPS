@@ -31,6 +31,7 @@ describe('matrícula amb format estricte (FR-09)', () => {
 
   it('normalitza el text enganxat amb guions i talla a la part vàlida', () => {
     expect(filterPlateInput('1234-bcd')).toEqual({ value: '1234BCD', rejected: false })
+    expect(filterPlateInput('1234 b.c-d')).toEqual({ value: '1234BCD', rejected: false })
     expect(filterPlateInput('12a34bcd').value).toBe('12')
     expect(filterPlateInput('1234 BAD').value).toBe('1234B')
   })
