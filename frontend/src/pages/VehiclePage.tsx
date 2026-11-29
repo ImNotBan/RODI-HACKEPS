@@ -59,7 +59,7 @@ export function VehiclePage() {
           hideSubmit
           defaultValues={vehicle}
           onSubmit={onSubmit}
-          plateHint={PLATE_PHOTO_ENABLED ? 'Escriu-la o fes-ne una foto.' : 'Obligatòria.'}
+          plateHint={PLATE_PHOTO_ENABLED ? 'Escriu-la o fes-ne una foto.' : ''}
           onPlateValidChange={setPlateValid}
         />
       </div>

@@ -16,7 +16,7 @@ import type {
 import { WHEEL_POSITIONS, type WheelId } from '../../lib/wheel-positions'
 import { CAPTURE_ORDER } from '../vehicle/capture-order'
 import { StatusBadge } from '../ui/StatusBadge'
-import { DASH, formatConfidence, formatDate, formatMm } from '../ui/format'
+import { DASH, formatDate, formatMm } from '../ui/format'
 import {
   OVERALL_STATUS_LABEL,
   OVERALL_STATUS_VISUAL,
@@ -112,13 +112,14 @@ function Tag({ icon, children, dashed, color = 'var(--report-muted, #4b5059)' }:
 
 const MANUAL_COLOR = 'var(--report-manual, #6a46c8)'
 
-function OriginTags({ source, mock, confidence }: { source?: DataSource; mock?: boolean; confidence?: number }) {
+/** Origen de la dada (automàtic, a mà, simulat). La confiança en % és per al taller, no per al client. */
+function OriginTags({ source, mock }: { source?: DataSource; mock?: boolean }) {
   if (!source && !mock) return null
   return (
     <span className="flex min-w-0 flex-wrap gap-1">
       {(source === 'auto' || source === 'mixed') && (
         <Tag icon={<ScanSearch className="size-3" aria-hidden />}>
-          Automàtic{source === 'auto' && confidence != null ? ` · ${formatConfidence(confidence)}` : ''}
+          Automàtic
         </Tag>
       )}
       {(source === 'manual' || source === 'mixed') && (
@@ -222,7 +223,7 @@ function TireCell({ id, data, index }: { id: WheelId; data: ReportTire; index: n
       </p>
       {tire?.recommendation && <p className="text-[13px] leading-snug">{tire.recommendation}</p>}
       <div className="mt-auto">
-        <OriginTags source={source} mock={mock} confidence={tire?.tread?.confidence} />
+        <OriginTags source={source} mock={mock} />
       </div>
     </li>
   )
@@ -272,7 +273,7 @@ function DamageCard({ d }: { d: ReportDamage }) {
           </p>
         )}
         <div className="mt-auto pt-1">
-          <OriginTags source={d.source} mock={d.mock} confidence={damage.confidence} />
+          <OriginTags source={d.source} mock={d.mock} />
         </div>
       </div>
     </li>

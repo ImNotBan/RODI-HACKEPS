@@ -242,7 +242,9 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     <AppShell
       route="capture"
       title={`Roda ${wheel}`}
-      skippable={!viewfinderOpen}
+      // Sense «Saltar secció»: des d'una roda saltava tots els pneumàtics que queden. Per sortir,
+      // la fletxa enrere torna a la llista de pneumàtics, que sí que té el salt de secció.
+      skippable={false}
       primary={primary}
       secondary={
         <>

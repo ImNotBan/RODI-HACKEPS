@@ -33,7 +33,7 @@ export function ScenePanel({ summary, children, label }: ScenePanelProps) {
           aria-expanded={open}
           aria-controls={id}
           aria-label={open ? 'Amagar el detall' : 'Veure el detall'}
-          className="grid h-6 w-full shrink-0 place-items-center lg:hidden"
+          className="-mb-2.5 grid h-11 w-full shrink-0 place-items-center lg:hidden"
         >
           <span aria-hidden className="h-[5px] w-9 rounded-full bg-line-2" />
         </button>

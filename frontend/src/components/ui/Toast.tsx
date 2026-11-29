@@ -26,14 +26,17 @@ export const useToast = create<ToastState>((set) => ({
 /** Mostra un avís des de fora de React (p. ex. un callback). */
 export const toast = (message: string) => useToast.getState().show(message)
 
-/** Avís discret a sobre de la barra d'accions. Es llegeix amb lector de pantalla (role=status). */
+/**
+ * Avís discret a dalt, sota la capçalera. A baix tapava la instrucció de la guia de captura, que és
+ * just el que cal llegir després de fer la foto. Es llegeix amb lector de pantalla (role=status).
+ */
 export function Toaster() {
   const { message, key } = useToast()
   return (
     <div
       aria-live="polite"
       className="pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4"
-      style={{ bottom: 'calc(var(--kb, 0px) + env(safe-area-inset-bottom) + 136px)' }}
+      style={{ top: 'calc(env(safe-area-inset-top) + 76px)' }}
     >
       {message && (
         <p
