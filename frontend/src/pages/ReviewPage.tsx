@@ -19,6 +19,7 @@ import { useReportData } from '../hooks/useReportData'
 import { useAnalysisQueueSummary } from '../store/analysis-queue.store'
 import { useInspectionStore } from '../store/inspection.store'
 import {
+  correctedAnalysisErrors,
   damageEvidenceUrl,
   sidewallFieldsVisual,
   treadZonesVisual,
@@ -60,7 +61,9 @@ export function ReviewPage() {
   if (missingWheels.length > 0) missing.push(`Falten resultats de: ${missingWheels.join(', ')}`)
   if (!completeness.damagesAnalyzed) missing.push('Falta analitzar la volta de 360°')
   if (queue.busy) missing.push(`${queue.pending + queue.processing} anàlisis en curs`)
-  if (queue.error > 0) missing.push(`${queue.error} anàlisis amb error`)
+  // Edmon: els errors ja corregits a mà no són feina pendent.
+  const openErrors = queue.error - correctedAnalysisErrors(views)
+  if (openErrors > 0) missing.push(`${openErrors} anàlisis amb error`)
   // La matrícula no bloqueja: la pantalla del vehicle permet ometre-la.
   const canGenerate = completeness.missingWheels.length === 0 && completeness.damagesAnalyzed && !queue.busy
 

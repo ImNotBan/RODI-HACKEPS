@@ -515,3 +515,21 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
     }),
   }
 }
+
+/**
+ * Edmon: anàlisis de rodes amb error que ja s'han corregit a mà (FR-09). La revisió les resta
+ * del recompte d'errors: un cop introduïdes les dades, l'error ja no és una feina pendent.
+ */
+export function correctedAnalysisErrors(
+  views: Record<WheelId, Pick<WheelView, 'tire' | 'sidewallJob' | 'treadJob'>>,
+): number {
+  const corrected = (source: string) => source === 'manual' || source === 'mixed'
+  return WHEEL_IDS.reduce((count, id) => {
+    const { tire, sidewallJob, treadJob } = views[id]
+    return (
+      count +
+      (sidewallJob?.status === 'error' && corrected(tire.sidewall.source) ? 1 : 0) +
+      (treadJob?.status === 'error' && corrected(tire.tread.source) ? 1 : 0)
+    )
+  }, 0)
+}
