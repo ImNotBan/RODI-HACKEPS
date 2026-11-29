@@ -380,7 +380,9 @@
 [data-theme="light"] .brand-swap .brand-on-light { display: block; }
 @media print {
   .brand-swap .brand-on-dark { display: none !important; }
-  .brand-swap .brand-on-light { display: block !important; }
+  /* L'informe s'imprimeix en grisos i el groc de «RODI» hi queda gairebé blanc: en paper,
+     logotip monocrom en negre (la variant habitual d'una marca en blanc i negre). */
+  .brand-swap .brand-on-light { display: block !important; filter: brightness(0); }
 }
 
 /* Edmon: llenguatge visual de Rodi. Groc en blocs, angles tallats en diagonal i recursos SVG propis. */
