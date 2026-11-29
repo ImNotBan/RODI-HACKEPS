@@ -133,6 +133,8 @@ npm run dev
 
 Obre `http://localhost:5173`. El frontend crida rutes relatives `/api/...` i Vite les reenvia (proxy) a `http://127.0.0.1:8000`, de manera que no cal configurar CORS ni la IP del backend. Comprovació ràpida: `http://localhost:5173/api/health` ha de respondre `{"status":"ok", ...}`.
 
+Proves del frontend: `npm test` (Vitest) i, amb el backend en marxa, `npm run test:e2e` (Playwright, flux de demo a 390×844; la primera vegada cal `npx playwright install chromium`).
+
 Des del mòbil (mateixa xarxa Wi-Fi que el portàtil):
 
 ```powershell
