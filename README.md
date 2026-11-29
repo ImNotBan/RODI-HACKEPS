@@ -144,7 +144,7 @@ Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la 
 
 **Demo sense captures:** a l'inici, «Veure una demo» carrega `GET /api/mock/inspection` (dades simulades, marcades com a tals) i permet recórrer totes les pantalles sense fotos ni formularis.
 
-**Cotxe 3D:** és una berlina genèrica generada per codi (`frontend/src/components/vehicle/Vehicle3D/sedan.ts`), sense model extern, marca ni llicència de tercers.
+**Cotxe 3D:** model «Car Concept» de Khronos (CC-BY 4.0) optimitzat a `frontend/public/models/car.glb`, amb l'entorn d'il·luminació local de Poly Haven (CC0). Atribucions a [Recursos de tercers](#recursos-de-tercers). Si el 3D falla o va lent, el visor passa a la vista 2D.
 
 ### Branca `stable`
 
