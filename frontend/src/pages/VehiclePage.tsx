@@ -11,7 +11,7 @@ const FORM_ID = 'vehicle-form'
 /**
  * 2 · Dades del vehicle.
  * - «Començar pneumàtics» valida i desa la matrícula (obligatòria), la marca i el model.
- * - «Ometre» continua sense dades del vehicle: la inspecció no queda bloquejada.
+ * - «Saltar secció» continua sense dades del vehicle: la inspecció no queda bloquejada.
  * Marca i model són text lliure: el contracte (VehicleResult) els té com a string i no hi ha catàleg.
  */
 export function VehiclePage() {
@@ -31,23 +31,15 @@ export function VehiclePage() {
     navigate(ROUTES.tires)
   }
 
-  const skip = () => {
-    ensureStarted()
-    navigate(ROUTES.tires)
-  }
-
   return (
     <AppShell
       route="vehicle"
       title="Nou vehicle"
+      skippable
+      onSkip={ensureStarted}
       primary={
         <Button type="submit" form={FORM_ID} variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />}>
           Començar pneumàtics
-        </Button>
-      }
-      secondary={
-        <Button variant="ghost" onClick={skip}>
-          Ometre
         </Button>
       }
     >
@@ -66,7 +58,7 @@ export function VehiclePage() {
             hideSubmit
             defaultValues={vehicle}
             onSubmit={onSubmit}
-            plateHint="Obligatòria per continuar. Si no la tens a mà, fes «Ometre»."
+            plateHint="Obligatòria per continuar. Si no la tens a mà, fes «Saltar secció»."
           />
         </div>
 

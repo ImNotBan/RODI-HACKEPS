@@ -78,6 +78,7 @@ export function ReviewPage() {
     <AppShell
       route="review"
       immersive
+      skippable={!canGenerate && !queue.busy}
       primary={
         <Button
           variant="primary"
@@ -88,13 +89,6 @@ export function ReviewPage() {
         >
           {queue.busy ? 'Esperant les anàlisis…' : 'Generar informe'}
         </Button>
-      }
-      secondary={
-        !canGenerate && !queue.busy ? (
-          <Button variant="ghost" onClick={() => navigate(ROUTES.report)}>
-            Generar informe incomplet
-          </Button>
-        ) : undefined
       }
     >
       {/* Escena principal: el cotxe amb el color de cada roda i els danys numerats */}

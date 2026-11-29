@@ -48,11 +48,20 @@ _DAMAGE_VIDEO_TYPES = {
     "video/3gpp": ".3gp",
     "video/avi": ".avi",
     "video/mp4": ".mp4",
+    "video/mov": ".mov",
     "video/mpeg": ".mpeg",
+    "video/mpg": ".mpg",
     "video/quicktime": ".mov",
     "video/webm": ".webm",
+    "video/wmv": ".wmv",
+    "video/x-flv": ".flv",
     "video/x-msvideo": ".avi",
     "video/x-ms-wmv": ".wmv",
+}
+_GEMINI_DAMAGE_MIME_TYPES = {
+    "video/quicktime": "video/mov",
+    "video/x-msvideo": "video/avi",
+    "video/x-ms-wmv": "video/wmv",
 }
 _DAMAGE_VIDEO_LIMIT = 250_000_000
 _TREAD_IMAGE_LIMIT = 15_000_000
@@ -287,7 +296,9 @@ def analyze_damages(file: Annotated[UploadFile, File()]):
         video_path = _save_damage_video(file, mime_type)
         try:
             analysis = damages.analyze_damage_video(
-                video_path, mime_type, authorized_for_gemini=True
+                video_path,
+                _GEMINI_DAMAGE_MIME_TYPES.get(mime_type, mime_type),
+                authorized_for_gemini=True,
             )
         except DamageGeminiError:
             raise HTTPException(

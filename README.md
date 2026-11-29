@@ -93,7 +93,7 @@ No s'ha d'activar amb fotografies o vídeos privats de RODI fins que RODI o els 
 
 ### Frontend i backend junts a Windows (PowerShell)
 
-Calen Python 3.12 i Node.js 22 o posterior. Obre dues finestres de PowerShell a l'arrel del repositori.
+Calen Python 3.12 i Node.js 22.22 o posterior. Obre dues finestres de PowerShell a l'arrel del repositori.
 
 Finestra 1 · backend (port `8000`):
 
@@ -127,6 +127,30 @@ Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la 
 **Demo sense captures:** a l'inici, «Veure una demo» carrega `GET /api/mock/inspection` (dades simulades, marcades com a tals) i permet recórrer totes les pantalles sense fotos ni formularis.
 
 **Cotxe 3D:** és una berlina genèrica generada per codi (`frontend/src/components/vehicle/Vehicle3D/sedan.ts`), sense model extern, marca ni llicència de tercers.
+
+### PWA i desplegament de la demo en una sola URL
+
+El build de producció és una PWA instal·lable. El manifest, les icones i el service worker viuen al frontend; durant la primera visita el service worker desa només la interfície i els recursos estàtics generats per Vite. Les rutes `/api`, les respostes d'anàlisi, les fotografies i els vídeos sempre passen per xarxa i no entren a la memòria cau ni a una cua offline. Per tant, la PWA pot obrir la interfície sense connexió després d'una primera visita completada, però l'anàlisi continua necessitant el backend (`Q-13`). Les actualitzacions no forcen una recàrrega d'una inspecció en curs.
+
+El `Dockerfile` de l'arrel construeix Vite i serveix la PWA i FastAPI des d'un sol procés i origen. Això conserva les crides relatives `/api`, evita configurar CORS i dona a la càmera el context HTTPS que necessita el mòbil. Prova local reproduïble:
+
+```bash
+docker build -t rodi-vision-demo .
+docker run --rm -p 8000:8000 --name rodi-vision-demo rodi-vision-demo
+```
+
+Obre `http://localhost:8000` i comprova `http://localhost:8000/api/health`. `localhost` és un context segur al mateix ordinador; per a la càmera d'un mòbil cal la URL HTTPS del desplegament o el procediment local certificat de l'apartat anterior. El contenidor usa un sol worker per limitar la memòria durant OpenCV i els uploads.
+
+Per a la demo, l'opció més simple és crear un **Render Web Service** des d'un commit revisat del repositori, seleccionar el runtime Docker, indicar `/api/health` com a health check i deixar que Render assigni `PORT` i la URL HTTPS. El pla gratuït dorm després de 15 minuts i pot trigar aproximadament un minut a despertar; per al jurat, convé un pla sense suspensió o, com a mínim, obrir la URL uns minuts abans i no deixar-la inactiva. La configuració actual de Render i les limitacions del pla gratuït són a la [documentació de serveis web](https://render.com/docs/web-services), [Docker](https://render.com/docs/docker) i [pla gratuït](https://render.com/docs/free).
+
+Abans de la demo allotjada:
+
+1. Deixar absents `SIDEWALL_GEMINI_ENABLED`, `DAMAGE_GEMINI_ENABLED` i `TREAD_DEBUG_DIR`; així el flanc i els danys usen els mocks marcats i no s'envien a Google ni es desen captures de debug.
+2. Provar al mateix pla una fotografia del dibuix i un vídeo representatiu creat per l'equip; el contracte admet fins a 250 MB, però el límit real del proveïdor i els còdecs H.264/HEVC s'han de validar.
+3. Verificar `/`, una ruta profunda com `/informe`, `/api/health` i el flux «Veure una demo». Preparar també el vídeo o les captures de reserva recomanats pel repte.
+4. Instal·lar-la des de Chrome amb «Instal·la l'aplicació» o, a iOS, amb «Compartir → Afegir a la pantalla d'inici», i comprovar càmera i mode standalone abans de l'assaig.
+
+Render és un servei extern opcional: si es desplega, rep totes les peticions i uploads abans que FastAPI els processi, i el seu sistema de fitxers és efímer. Això no demostra esborrat immediat ni autoritza material privat. La URL tampoc no té autenticació. Per `SEC-01`–`SEC-03`, la demo pública ha d'usar només dades sintètiques o creades i autoritzades per l'equip, i el servei s'ha d'apagar després de l'ús. Activar Gemini afegeix una segona exposició a Google i continua bloquejat per `Q-11` fins que hi hagi autorització explícita.
 
 ### Branca `stable`
 

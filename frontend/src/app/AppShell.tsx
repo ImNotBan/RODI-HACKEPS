@@ -1,8 +1,9 @@
 import { ChevronLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
-import { FLOW, prevRoute, routeDef, type RouteKey } from './routes'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { FLOW, nextSectionRoute, prevRoute, routeDef, type RouteKey } from './routes'
 import { ThemeToggle } from './ThemeToggle'
+import { Button } from '../components/ui/Button'
 
 interface AppShellProps {
   route: RouteKey
@@ -14,6 +15,12 @@ interface AppShellProps {
   primary?: ReactNode
   /** Accions secundàries, al costat o a sobre del botó principal. */
   secondary?: ReactNode
+  /** Permet deixar aquesta secció incompleta i avançar. No modifica l'estat de la inspecció. */
+  skippable?: boolean
+  /** Text visible de l'acció de salt; per defecte, «Saltar secció». */
+  skipLabel?: string
+  /** Efecte local necessari abans de navegar, com iniciar una inspecció encara no creada. */
+  onSkip?: () => void
   /**
    * Escena a pantalla completa: el contingut ocupa tot l'espai entre la capçalera i la barra
    * d'accions, sense marges ni desplaçament (el cotxe 3D és el fons i els panells hi suren).
@@ -48,7 +55,7 @@ function FlowLine({ index }: { index: number }) {
           />
           <span className="sr-only">
             {r.title}
-            {i === index ? ' (pantalla actual)' : i < index ? ' (fet)' : ''}
+            {i === index ? ' (pantalla actual)' : i < index ? ' (pantalla anterior)' : ''}
           </span>
         </li>
       ))}
@@ -60,12 +67,44 @@ function FlowLine({ index }: { index: number }) {
  * Capçalera mínima (marca, pas actual i progrés), contingut i barra de l'acció principal.
  * Mòbil: l'acció principal queda fixa a baix, a l'abast del polze.
  */
-export function AppShell({ route, title, headerAside, primary, secondary, immersive = false, children }: AppShellProps) {
+export function AppShell({
+  route,
+  title,
+  headerAside,
+  primary,
+  secondary,
+  skippable = false,
+  skipLabel = 'Saltar secció',
+  onSkip,
+  immersive = false,
+  children,
+}: AppShellProps) {
+  const navigate = useNavigate()
+  const location = useLocation()
   const def = routeDef(route)
-  const back = prevRoute(route)
+  const skipDestination = skippable ? nextSectionRoute(route) : undefined
   const heading = title ?? def.title
+  const skippedFrom = (
+    location.state as {
+      sectionSkippedFrom?: { path: string; title: string }
+    } | null
+  )?.sectionSkippedFrom
+  const back = skippedFrom ?? prevRoute(route)
   const index = FLOW.findIndex((r) => r.key === route)
-  const hasActions = Boolean(primary || secondary)
+  const hasActions = Boolean(primary || secondary || skipDestination)
+
+  const skip = () => {
+    if (!skipDestination) return
+    onSkip?.()
+    navigate(skipDestination.path, {
+      state: {
+        sectionSkippedFrom: {
+          path: `${location.pathname}${location.search}`,
+          title: heading,
+        },
+      },
+    })
+  }
 
   return (
     <div className={`flex w-full flex-col ${immersive ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
@@ -120,7 +159,21 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
       {hasActions && (
         <footer className="glass no-print sticky bottom-0 z-30 border-t border-line/70 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 lg:flex-row lg:items-center lg:justify-end">
-            {secondary && <div className="flex flex-wrap gap-2 [&>*]:flex-1 lg:flex-nowrap lg:[&>*]:flex-none">{secondary}</div>}
+            {(secondary || skipDestination) && (
+              <div className="flex flex-wrap gap-2 [&>*]:flex-1 lg:flex-nowrap lg:[&>*]:flex-none">
+                {secondary}
+                {skipDestination && (
+                  <Button
+                    variant="ghost"
+                    onClick={skip}
+                    aria-label={`${skipLabel}. Anar a ${skipDestination.title}`}
+                    className="whitespace-nowrap"
+                  >
+                    {skipLabel}
+                  </Button>
+                )}
+              </div>
+            )}
             {primary && <div className="[&>*]:w-full lg:[&>*]:w-auto lg:[&>*]:min-w-64">{primary}</div>}
           </div>
         </footer>

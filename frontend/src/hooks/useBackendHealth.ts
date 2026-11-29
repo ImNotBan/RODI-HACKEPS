@@ -30,8 +30,13 @@ export function useBackendHealth(): { status: BackendHealth; retry: () => void }
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   useEffect(() => {
+    const markOffline = () => setStatus('down')
     window.addEventListener('online', retry)
-    return () => window.removeEventListener('online', retry)
+    window.addEventListener('offline', markOffline)
+    return () => {
+      window.removeEventListener('online', retry)
+      window.removeEventListener('offline', markOffline)
+    }
   }, [retry])
 
   return { status, retry }

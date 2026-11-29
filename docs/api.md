@@ -265,7 +265,7 @@ Resposta per defecte (`DAMAGE_GEMINI_ENABLED` absent o diferent d'`1`):
 
 Amb `DAMAGE_GEMINI_ENABLED=1`, `GEMINI_API_KEY` i `GEMINI_VIDEO_MODEL` configurats, una anàlisi completada retorna `mock: false`. Cada dany inclou `evidence` amb `timestamp_seconds`, `mime_type: "image/jpeg"` i `image_base64`; el fotograma es deriva localment del vídeo al timestamp proposat per Gemini. El frontend el mostra des de la resposta en memòria i l'exclou de `sessionStorage`. `confidence` és `0.0` fins que l'equip calibra el detector amb vídeos anotats. El resum utilitza llenguatge de possibilitat i exigeix revisió humana; no afirma avaries mecàniques, causes, reparacions ni costos.
 
-`filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer. L'anàlisi real admet `video/mp4`, `video/mpeg`, `video/quicktime`, `video/webm`, `video/3gpp`, `video/avi`, `video/x-msvideo` i `video/x-ms-wmv`.
+`filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer. L'anàlisi real admet `video/mp4`, `video/mpeg`, `video/mpg`, `video/quicktime`, `video/mov`, `video/webm`, `video/3gpp`, `video/avi`, `video/x-msvideo`, `video/wmv`, `video/x-ms-wmv` i `video/x-flv`. Els àlies habituals de navegador per a MOV, AVI i WMV es normalitzen al MIME admès per Gemini abans de la pujada.
 
 ## Errors
 

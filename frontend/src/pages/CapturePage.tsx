@@ -148,7 +148,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     photo.openGallery()
   }
 
-  const onViewfinderCapture = (file: File) => {
+  const onViewfinderCapture = async (file: File) => {
     if (tab === 'flanc') {
       setViewfinderOpen(false)
       sidewallPhoto.selectFile(file)
@@ -158,9 +158,8 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     const remaining = firstMissingZone({ ...treadShots, [zone]: file })
     if (!remaining) setViewfinderOpen(false)
     // La foto s'envia sempre amb la goma a baix, com espera l'anàlisi.
-    void rotateImageFile(file, quarterTurnsToBottom(rubberSide))
-      .catch(() => file)
-      .then((upright) => treadPhoto.selectFile(upright))
+    const upright = await rotateImageFile(file, quarterTurnsToBottom(rubberSide)).catch(() => file)
+    treadPhoto.selectFile(upright)
   }
   /** Fotos del dibuix a mig fer, o cap encara i sense resultat anterior: cal capturar. */
   const treadCapturing = !treadComplete && (treadCount > 0 || !view.treadCaptured)
@@ -228,6 +227,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     <AppShell
       route="capture"
       title={`${wheel} · ${WHEEL_POSITIONS[wheel].label}`}
+      skippable={!viewfinderOpen}
       primary={primary}
       secondary={
         <>

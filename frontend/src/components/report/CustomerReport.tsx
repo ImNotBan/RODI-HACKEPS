@@ -228,7 +228,11 @@ function DamageCard({ d }: { d: ReportDamage }) {
     <li className="flex break-inside-avoid flex-col overflow-hidden rounded-xl border border-[var(--report-line)]">
       <div className="relative aspect-[4/3] bg-[var(--report-inset)]">
         {d.photoUrl ? (
-          <img src={d.photoUrl} alt={`Dany ${d.number}`} className="size-full object-cover" />
+          <img
+            src={d.photoUrl}
+            alt={`Captura del vídeo del dany ${d.number}: ${d.zoneLabel ?? damage.location}`}
+            className="size-full object-contain"
+          />
         ) : (
           <span className="grid size-full place-items-center text-center text-xs text-[var(--report-muted)]">
             <span className="flex flex-col items-center gap-1">
@@ -255,6 +259,11 @@ function DamageCard({ d }: { d: ReportDamage }) {
         </div>
         <p className="text-xs text-[var(--report-muted)]">{d.typeLabel ?? damage.damage_type}</p>
         {damage.description && <p className="text-[13px] leading-snug text-[var(--report-ink)]">{damage.description}</p>}
+        {d.photoUrl && damage.evidence && (
+          <p className="font-mono text-[11px] text-[var(--report-muted)]">
+            Fotograma del vídeo · {damage.evidence.timestamp_seconds.toLocaleString('ca-ES')} s
+          </p>
+        )}
         <div className="mt-auto pt-1">
           <OriginTags source={d.source} mock={d.mock} confidence={damage.confidence} />
         </div>

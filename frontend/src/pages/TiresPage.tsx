@@ -48,6 +48,7 @@ export function TiresPage() {
     <AppShell
       route="tires"
       immersive
+      skippable
       primary={
         next ? (
           <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={() => goCapture(next)}>

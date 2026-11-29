@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Rodi Vision</title>
+  <rect width="512" height="512" fill="#060709" />
+  <rect x="116" y="126" width="28" height="260" rx="14" fill="#ffcc00" />
+  <g fill="#f1f3f6" font-family="Arial, Helvetica, sans-serif" font-size="154" font-weight="700">
+    <text x="174" y="330">R</text>
+    <text x="285" y="330">V</text>
+  </g>
+</svg>

@@ -37,6 +37,11 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       ...(mode === 'mobile' && !useLocalMobileCertificate ? [basicSsl()] : []),
     ],
+    build: {
+      // The service worker reads this list once during installation so the
+      // complete Vite shell (including lazy chunks and fonts) works offline.
+      manifest: true,
+    },
     server: {
       host: true, // accessible des del mòbil a la mateixa xarxa
       allowedHosts,

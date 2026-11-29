@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/web-manifest-combined.json",
+  "id": "/",
+  "name": "Rodi Vision",
+  "short_name": "Rodi Vision",
+  "description": "Inspecció mòbil de pneumàtics i carrosseria per a la recepció del taller.",
+  "lang": "ca",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#060709",
+  "theme_color": "#090A0C",
+  "categories": ["business", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/rodi-vision-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/rodi-vision-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

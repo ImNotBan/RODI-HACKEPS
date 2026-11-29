@@ -16,7 +16,7 @@ interface CameraViewfinderProps {
   /** Contingut sota el marc, p. ex. les zones del dibuix ja fetes. */
   progress?: ReactNode
   /** Rep cada foto feta. El visor no es tanca sol: ho decideix qui l'obre. */
-  onCapture: (file: File) => void
+  onCapture: (file: File) => void | Promise<void>
   onClose: () => void
   /** Obre la càmera nativa del mòbil (input capture) quan el visor no és possible. */
   onUseNativeCamera: () => void
@@ -113,7 +113,7 @@ function Viewfinder({
     window.setTimeout(() => setFlash(false), 140)
     try {
       const file = await camera.capture(`${mode}-${Date.now()}.jpg`)
-      onCapture(file)
+      await onCapture(file)
     } catch {
       setCaptureError("No s'ha pogut fer la foto. Torna-ho a provar.")
     } finally {

@@ -648,8 +648,8 @@ def _rotate_image(image: np.ndarray, angle_deg: float) -> np.ndarray:
     center = (width / 2, height / 2)
     matrix = cv2.getRotationMatrix2D(center, angle_deg, 1.0)
     cos, sin = abs(matrix[0, 0]), abs(matrix[0, 1])
-    new_width = int(round(height * sin + width * cos))
-    new_height = int(round(height * cos + width * sin))
+    new_width = round(height * sin + width * cos)
+    new_height = round(height * cos + width * sin)
     matrix[0, 2] += new_width / 2 - center[0]
     matrix[1, 2] += new_height / 2 - center[1]
     return cv2.warpAffine(

@@ -30,6 +30,20 @@ export const ROUTES = Object.fromEntries(FLOW.map((r) => [r.key, r.path])) as Re
 
 export const routeDef = (key: RouteKey) => FLOW.find((r) => r.key === key)!
 
+const NEXT_SECTION: Partial<Record<RouteKey, RouteKey>> = {
+  vehicle: 'tires',
+  tires: 'exterior',
+  capture: 'exterior',
+  exterior: 'review',
+  review: 'report',
+}
+
+/** Destí del salt de secció. Les pantalles de pneumàtics comparteixen el mateix destí. */
+export const nextSectionRoute = (key: RouteKey): RouteDef | undefined => {
+  const next = NEXT_SECTION[key]
+  return next ? routeDef(next) : undefined
+}
+
 export const prevRoute = (key: RouteKey): RouteDef | undefined => {
   const i = FLOW.findIndex((r) => r.key === key)
   return i > 0 ? FLOW[i - 1] : undefined

@@ -153,6 +153,7 @@ export function ExteriorPage() {
     <AppShell
       route="exterior"
       immersive
+      skippable={!hasVideo && !video.recording}
       primary={primary}
       secondary={
         <>
@@ -170,11 +171,6 @@ export function ExteriorPage() {
           >
             Carregar vídeo
           </Button>
-          {!hasVideo && !video.recording && (
-            <Button variant="ghost" onClick={() => navigate(ROUTES.review)} className="whitespace-nowrap">
-              Ometre la volta
-            </Button>
-          )}
         </>
       }
     >

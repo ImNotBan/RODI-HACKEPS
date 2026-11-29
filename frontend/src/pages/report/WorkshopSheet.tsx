@@ -150,6 +150,34 @@ export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
                 ))}
               </tbody>
             </table>
+            {data.damages.some((damage) => damage.photoUrl) && (
+              <div className="mt-4 grid grid-cols-1 gap-3 min-[520px]:grid-cols-2">
+                {data.damages.map((damage) =>
+                  damage.photoUrl ? (
+                    <figure
+                      key={`${damage.id}-evidence`}
+                      className="break-inside-avoid overflow-hidden rounded-xl border border-[var(--report-line)] bg-[var(--report-inset)]"
+                    >
+                      <img
+                        src={damage.photoUrl}
+                        alt={`Captura del vídeo del dany ${damage.number}: ${damage.zone}`}
+                        className="aspect-[4/3] w-full object-contain"
+                      />
+                      <figcaption className="bg-[var(--report-card)] px-3 py-2 text-xs text-[var(--report-muted)]">
+                        <span className="font-semibold text-[var(--report-ink)]">
+                          Dany {damage.number} · {damage.zone}
+                        </span>
+                        {damage.evidenceTimestampSeconds !== undefined && (
+                          <span className="mt-0.5 block font-mono">
+                            Fotograma del vídeo · {damage.evidenceTimestampSeconds.toLocaleString('ca-ES')} s
+                          </span>
+                        )}
+                      </figcaption>
+                    </figure>
+                  ) : null,
+                )}
+              </div>
+            )}
           </div>
         )}
         {data.discardedCount > 0 && (

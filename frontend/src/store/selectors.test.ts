@@ -143,9 +143,18 @@ describe("visuals de l'informe", () => {
     damages: damages
       ? {
           result: [
-            { id: 'd1', damage_type: 'dent', location: 'rear_right_door', severity: 'medium' as const, description: 'Cop', evidence_available: true, confidence: 0.82 },
+            {
+              id: 'd1',
+              damage_type: 'dent',
+              location: 'rear_right_door',
+              severity: 'medium' as const,
+              description: 'Cop',
+              evidence_available: true,
+              evidence: { timestamp_seconds: 1.25, mime_type: 'image/jpeg' as const, image_base64: '/9j/report' },
+              confidence: 0.82,
+            },
           ],
-          mock: true,
+          mock: false,
         }
       : null,
   })
@@ -177,18 +186,30 @@ describe("visuals de l'informe", () => {
     expect(visual.tires.PE).toMatchObject({ status: 'pendent', tire: undefined, source: undefined })
 
     expect(visual.damages).toEqual([
-      expect.objectContaining({ number: 1, zoneLabel: 'Porta posterior dreta', typeLabel: 'Cop', source: 'auto', mock: true }),
+      expect.objectContaining({
+        number: 1,
+        photoUrl: 'data:image/jpeg;base64,/9j/report',
+        zoneLabel: 'Porta posterior dreta',
+        typeLabel: 'Cop',
+        source: 'auto',
+        mock: false,
+      }),
     ])
   })
 
   it('fitxa del taller: origen de l\'estat, confiança, mancances i danys', () => {
-    const sheet = workshopSheetVisual(buildReportData(input(false)), new Date('2026-11-28T12:00:00Z'))
+    const sheet = workshopSheetVisual(buildReportData(input(true)), new Date('2026-11-28T12:00:00Z'))
     expect(sheet.tires[0]).toMatchObject({ wheel: 'DE', statusOrigin: 'IA', minimum: '2,6', aiConfidence: '90 %', mock: true })
     expect(sheet.tires[1]).toMatchObject({ wheel: 'DD', statusOrigin: 'Calculat (valors a mà)', minimum: '5,0', mock: false })
     expect(sheet.tires[1].zones[0]).toEqual({ label: 'Interior', value: '5,0', manual: true })
-    expect(sheet.missing).toEqual(['Sense resultat complet: DD, PE, PD', 'Volta de 360° no analitzada'])
+    expect(sheet.missing).toEqual(['Sense resultat complet: DD, PE, PD'])
     expect(sheet.make).toBe('SEAT')
     expect(sheet.model).toBeUndefined()
+    expect(sheet.damages[0]).toMatchObject({
+      photoUrl: 'data:image/jpeg;base64,/9j/report',
+      evidenceTimestampSeconds: 1.25,
+      evidence: 'Sí · fotograma 1,25 s',
+    })
   })
 })
 

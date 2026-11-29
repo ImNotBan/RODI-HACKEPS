@@ -429,6 +429,9 @@ export interface WorkshopDamageRow {
   confidence: string
   review: string
   evidence: string
+  /** URL efímera del JPEG retornat per l'anàlisi; no es persisteix. */
+  photoUrl?: string
+  evidenceTimestampSeconds?: number
 }
 
 export interface WorkshopSheetVisual {
@@ -495,6 +498,8 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
         description: damage.description,
         confidence: confidenceText(damage.confidence, data.damages.mock) ?? '—',
         review: confirmed.has(damage.id) ? 'Confirmat' : 'Pendent de revisar',
+        photoUrl: damageEvidenceUrl(damage),
+        evidenceTimestampSeconds: damage.evidence?.timestamp_seconds,
         evidence: damage.evidence
           ? `Sí · fotograma ${damage.evidence.timestamp_seconds.toLocaleString('ca-ES')} s`
           : damage.evidence_available

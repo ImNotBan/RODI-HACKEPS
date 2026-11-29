@@ -125,6 +125,7 @@ def test_video_pipeline_returns_validated_report_and_local_evidence(
     assert fake.interactions.calls[0]["model"] == "gemini-test"
     interaction_input = fake.interactions.calls[0]["input"]
     assert interaction_input[0]["type"] == "video"
+    assert interaction_input[0]["processing"]["type"] == "static"
     assert interaction_input[0]["processing"]["fps"] == 2.0
     assert interaction_input[1]["type"] == "text"
     assert fake.interactions.calls[0]["response_format"]["mime_type"] == "application/json"
@@ -276,6 +277,47 @@ def test_enabled_damage_endpoint_returns_real_report_and_removes_temp_file(
     assert response.json()["report"]["overall_status"] == "attention"
     assert seen_path is not None
     assert seen_path.exists() is False
+
+
+@pytest.mark.parametrize(
+    ("upload_mime_type", "gemini_mime_type"),
+    [
+        ("video/quicktime", "video/mov"),
+        ("video/x-msvideo", "video/avi"),
+        ("video/x-ms-wmv", "video/wmv"),
+    ],
+)
+def test_enabled_damage_endpoint_normalizes_provider_mime_aliases(
+    upload_mime_type: str,
+    gemini_mime_type: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen_mime_type: str | None = None
+
+    def fake_analysis(path: Path, mime_type: str, *, authorized_for_gemini: bool):
+        nonlocal seen_mime_type
+        assert path.exists()
+        assert authorized_for_gemini is True
+        seen_mime_type = mime_type
+        return DamageAnalysis(
+            damages=[],
+            report=ReportResult(
+                overall_status="ok",
+                summary="No s'han identificat danys visibles.",
+                recommendations=["Revisar visualment el vehicle."],
+            ),
+        )
+
+    monkeypatch.setenv("DAMAGE_GEMINI_ENABLED", "1")
+    monkeypatch.setattr("app.main.damages.analyze_damage_video", fake_analysis)
+    response = client.post(
+        "/api/analyze/damages",
+        files={"file": ("walkaround.mov", b"synthetic-video", upload_mime_type)},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["mock"] is False
+    assert seen_mime_type == gemini_mime_type
 
 
 def test_enabled_damage_endpoint_removes_temp_file_when_analysis_fails(
