@@ -8,9 +8,11 @@
  */
 
 import { Pencil } from 'lucide-react'
+import { joinCatalan } from '../../lib/damage-zones'
 import { isValidPlate } from '../../lib/plate'
 import type { WorkshopSheetVisual } from '../../store/selectors'
 import { StatusBadge } from '../../components/ui/StatusBadge'
+import { EvidencePhoto } from './EvidencePhoto'
 
 interface WorkshopSheetProps {
   data: WorkshopSheetVisual
@@ -18,6 +20,62 @@ interface WorkshopSheetProps {
 }
 
 const Manual = () => <Pencil className="ml-1 inline size-3 text-[var(--report-muted)]" aria-label="Introduït a mà" />
+
+/** Camp per omplir a mà en paper (com a la fitxa d'entrada de referència). */
+function BlankField({ label }: { label: string }) {
+  return (
+    <div className="flex min-w-0 items-end gap-2">
+      <dt className="shrink-0 text-xs text-[var(--report-muted)]">{label}</dt>
+      <dd className="h-5 min-w-0 flex-1 border-b border-dashed border-[var(--report-line)]" aria-label={`${label}: per omplir`} />
+    </div>
+  )
+}
+
+const STATUS_TONE: Record<string, string> = {
+  Confirmat: 'text-[#b3261e] font-semibold',
+  'Pendent de verificar': 'text-[#8a6400] font-semibold',
+}
+
+/** Conformitat del client, per signar en paper. Comença en una pàgina nova en imprimir. */
+function CustomerConformity() {
+  const signatureBox = (title: string) => (
+    <div className="rounded-lg border border-[var(--report-line)]">
+      <p className="border-b border-[var(--report-line)] bg-[var(--report-inset)] px-3 py-1.5 text-sm font-semibold">{title}</p>
+      {['Nom i cognoms', 'DNI / NIE', 'Data', 'Signatura'].map((field) => (
+        <div key={field} className={`border-b border-[var(--report-line)] px-3 pt-1 last:border-b-0 ${field === 'Signatura' ? 'h-24' : 'h-12'}`}>
+          <p className="text-xs text-[var(--report-muted)]">{field}</p>
+        </div>
+      ))}
+    </div>
+  )
+  return (
+    <section className="mt-8 break-before-page border-t border-[var(--report-line)] pt-6 print:mt-0 print:border-t-0 print:pt-0">
+      <h2 className="text-lg font-semibold">Conformitat del client</h2>
+      <p className="mt-2 text-sm leading-relaxed">
+        El client declara haver revisat el vehicle amb el personal de Rodi Motor Services i està conforme amb l'estat descrit
+        en aquesta fitxa a l'entrada al taller. Qualsevol dany que no hi consti s'ha d'indicar a les observacions abans de signar.
+      </p>
+      <ul className="mt-3 flex flex-col gap-2 text-sm">
+        {['Conforme amb la fitxa', 'Conforme amb observacions (indicades a sota)'].map((option) => (
+          <li key={option} className="flex items-center gap-2">
+            <span aria-hidden className="size-4 shrink-0 rounded-[3px] border border-[var(--report-ink)]" />
+            {option}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-xs text-[var(--report-muted)]">Observacions</p>
+      <div aria-hidden className="mt-1 flex flex-col">
+        {[0, 1, 2].map((line) => (
+          <span key={line} className="h-8 border-b border-[var(--report-line)]" />
+        ))}
+      </div>
+      <div className="mt-5 grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 print:grid-cols-2">
+        {signatureBox('Client')}
+        {signatureBox('Recepció · Rodi Motor Services')}
+      </div>
+    </section>
+  )
+}
 
 export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
   return (
@@ -47,6 +105,12 @@ export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
           ))}
         </dl>
       </header>
+
+      <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm min-[420px]:grid-cols-2">
+        {['Color', "Núm. d'ordre", 'Client', 'Centre'].map((label) => (
+          <BlankField key={label} label={label} />
+        ))}
+      </dl>
 
       {data.missing.length > 0 && (
         <section className="mt-5 rounded-xl border border-[var(--report-line)] p-3">
@@ -131,7 +195,7 @@ export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
                   <th className="py-1.5 pr-2">Tipus</th>
                   <th className="py-1.5 pr-2">Gravetat</th>
                   <th className="py-1.5 pr-2">Confiança IA</th>
-                  <th className="py-1.5 pr-2">Revisió</th>
+                  <th className="py-1.5 pr-2">Estat</th>
                   <th className="py-1.5">Foto</th>
                 </tr>
               </thead>
@@ -146,29 +210,38 @@ export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
                     <td className="py-1.5 pr-2">{damage.type}</td>
                     <td className="py-1.5 pr-2">{damage.severity}</td>
                     <td className="py-1.5 pr-2">{damage.confidence}</td>
-                    <td className="py-1.5 pr-2">{damage.review}</td>
+                    <td className={`py-1.5 pr-2 ${STATUS_TONE[damage.review] ?? ''}`}>{damage.review}</td>
                     <td className="py-1.5 text-xs">{damage.evidence}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {data.damages.some((damage) => damage.photoUrl) && (
-              <div className="mt-4 grid grid-cols-1 gap-3 min-[520px]:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-3">
                 {data.damages.map((damage) =>
                   damage.photoUrl ? (
                     <figure
                       key={`${damage.id}-evidence`}
-                      className="break-inside-avoid overflow-hidden rounded-xl border border-[var(--report-line)] bg-[var(--report-inset)]"
+                      className="flex break-inside-avoid flex-col gap-2 overflow-hidden rounded-xl border border-[var(--report-line)] bg-[var(--report-card)] p-2 sm:flex-row sm:items-start"
                     >
-                      <img
-                        src={damage.photoUrl}
-                        alt={`Captura del vídeo del dany ${damage.number}: ${damage.zone}`}
-                        className="aspect-[4/3] w-full object-contain"
-                      />
-                      <figcaption className="bg-[var(--report-card)] px-3 py-2 text-xs text-[var(--report-muted)]">
+                      <div className="w-full sm:w-[440px] sm:shrink-0">
+                        <EvidencePhoto
+                          src={damage.photoUrl}
+                          region={damage.photoRegion}
+                          number={damage.number}
+                          alt={`Captura del vídeo del dany ${damage.number}: ${damage.zone}`}
+                          withZoom
+                        />
+                      </div>
+                      <figcaption className="min-w-0 flex-1 px-1 pt-1 text-xs text-[var(--report-muted)] sm:pt-0">
                         <span className="font-semibold text-[var(--report-ink)]">
                           Dany {damage.number} · {damage.zone}
                         </span>
+                        <span className="mt-1 block text-[13px] leading-snug text-[var(--report-ink)]">{damage.description}</span>
+                        <span className="mt-1 block">
+                          Estat: <span className={STATUS_TONE[damage.review] ?? 'text-[var(--report-ink)]'}>{damage.review}</span>
+                        </span>
+                        {damage.photoRegion && <span className="mt-0.5 block">Esquerra: vista general. Dreta: ampliació de la zona.</span>}
                         {damage.evidenceTimestampSeconds !== undefined && (
                           <span className="mt-0.5 block font-mono">
                             Fotograma del vídeo · {damage.evidenceTimestampSeconds.toLocaleString('ca-ES')} s
@@ -182,6 +255,11 @@ export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
             )}
           </div>
         )}
+        {data.damagesAnalyzed && data.undamagedAreas && data.undamagedAreas.length > 0 && (
+          <p className="mt-3 text-sm text-[var(--report-muted)]">
+            Sense danys detectats a: {joinCatalan(data.undamagedAreas)}.
+          </p>
+        )}
         {data.discardedCount > 0 && (
           <p className="mt-2 text-xs text-[var(--report-muted)]">
             {data.discardedCount === 1 ? '1 detecció descartada' : `${data.discardedCount} deteccions descartades`} en la revisió.
@@ -193,6 +271,8 @@ export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
         <Pencil className="mr-1 inline size-3" aria-hidden /> Valor introduït o modificat a mà pel recepcionista. La resta prové de
         l'anàlisi automàtica{data.usesMockData ? ', que en aquesta versió és simulada' : ''}.
       </footer>
+
+      <CustomerConformity />
     </article>
   )
 }

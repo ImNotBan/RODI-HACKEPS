@@ -291,7 +291,12 @@ Resposta per defecte (`DAMAGE_GEMINI_ENABLED` absent o diferent d'`1`):
 }
 ```
 
-Amb `DAMAGE_GEMINI_ENABLED=1`, `GEMINI_API_KEY` i `GEMINI_VIDEO_MODEL` configurats, una anàlisi completada retorna `mock: false`. Cada dany inclou `evidence` amb `timestamp_seconds`, `mime_type: "image/jpeg"` i `image_base64`; el fotograma es deriva localment del vídeo al timestamp proposat per Gemini. El frontend el mostra des de la resposta en memòria i l'exclou de `sessionStorage`. `confidence` és `0.0` fins que l'equip calibra el detector amb vídeos anotats. El resum utilitza llenguatge de possibilitat i exigeix revisió humana; no afirma avaries mecàniques, causes, reparacions ni costos.
+Amb `DAMAGE_GEMINI_ENABLED=1`, `GEMINI_API_KEY` i `GEMINI_VIDEO_MODEL` configurats, una anàlisi completada retorna `mock: false`. Cada dany inclou `evidence` amb `timestamp_seconds`, `mime_type: "image/jpeg"` i `image_base64`; el fotograma es deriva localment del vídeo al timestamp proposat per Gemini. El frontend el mostra des de la resposta en memòria i l'exclou de `sessionStorage`. `confidence` és `0.0` fins que l'equip calibra el detector amb vídeos anotats. Camps opcionals afegits per a la fitxa d'entrada, que poden faltar o valer `null` (dades sintètiques o respostes antigues):
+
+- `certainty`: `"confirmed"` si el dany es veu clarament o `"possible"` si és dubtós. Els dubtosos no s'ometen: el frontend els mostra com a «Pendent de verificar» amb el client.
+- `evidence.region`: `{ "x", "y", "width", "height" }`, en fraccions de 0 a 1 de l'amplada i l'alçada del fotograma, amb el requadre aproximat del dany. Es calcula a partir del `box_2d` de Gemini (`[ymin, xmin, ymax, xmax]` de 0 a 1000); un requadre invàlid es descarta sense descartar el dany. El frontend hi dibuixa el cercle i en fa la vista ampliada.
+
+La zona (`location`) es demana en català, amb la peça, l'eix, el costat si n'hi ha i, si es veu, la posició dins la peça (p. ex. «para-xocs posterior, cantonada dreta»). El resum utilitza llenguatge de possibilitat i exigeix revisió humana; no afirma avaries mecàniques, causes, reparacions ni costos.
 
 `filename` té tipus `string | null`. El valor de l'exemple representa una pujada amb nom de fitxer. L'anàlisi real admet `video/mp4`, `video/mpeg`, `video/mpg`, `video/quicktime`, `video/mov`, `video/webm`, `video/3gpp`, `video/avi`, `video/x-msvideo`, `video/wmv`, `video/x-ms-wmv` i `video/x-flv`. Els àlies habituals de navegador per a MOV, AVI i WMV es normalitzen al MIME admès per Gemini abans de la pujada.
 

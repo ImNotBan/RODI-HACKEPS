@@ -44,10 +44,21 @@ class TireResult(BaseModel):
     recommendation: str
 
 
+class DamageRegion(BaseModel):
+    """Approximate damage box inside the evidence frame, as fractions of its width and height."""
+
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    width: float = Field(gt=0, le=1)
+    height: float = Field(gt=0, le=1)
+
+
 class DamageEvidence(BaseModel):
     timestamp_seconds: float = Field(ge=0)
     mime_type: Literal["image/jpeg"]
     image_base64: str = Field(min_length=1)
+    # Optional: only when the provider located the damage inside the frame.
+    region: DamageRegion | None = None
 
 
 class DamageResult(BaseModel):
@@ -59,6 +70,9 @@ class DamageResult(BaseModel):
     evidence_available: bool
     evidence: DamageEvidence | None = None
     confidence: float = Field(ge=0, le=1)
+    # confirmed: clearly visible; possible: doubtful, to verify with the customer.
+    # None when the source does not say (synthetic data, older responses).
+    certainty: Literal["confirmed", "possible"] | None = None
 
     @model_validator(mode="after")
     def evidence_flag_matches_payload(self) -> "DamageResult":

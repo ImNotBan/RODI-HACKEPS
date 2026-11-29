@@ -6,7 +6,7 @@ from typing import Any
 
 import cv2
 
-from ..contracts import DamageEvidence, DamageResult, ReportResult
+from ..contracts import DamageEvidence, DamageRegion, DamageResult, ReportResult
 from .damage_gemini import (
     DamageGeminiError,
     GeminiDamage,
@@ -75,7 +75,20 @@ def _extract_evidence(
         timestamp_seconds=finding.timestamp_seconds,
         mime_type="image/jpeg",
         image_base64=base64.b64encode(jpeg.tobytes()).decode("ascii"),
+        region=_region_from_box(finding.box_2d),
     )
+
+
+def _region_from_box(box: list[int] | None) -> DamageRegion | None:
+    """Convert Gemini's [ymin, xmin, ymax, xmax] (0-1000) into frame fractions.
+
+    The frame keeps its aspect ratio when resized, so fractions stay valid. The box is
+    approximate: Gemini samples the video at 2 fps and the frame is read at the exact time.
+    """
+    if box is None:
+        return None
+    ymin, xmin, ymax, xmax = (value / 1000 for value in box)
+    return DamageRegion(x=xmin, y=ymin, width=xmax - xmin, height=ymax - ymin)
 
 
 def _build_report(damages: list[DamageResult]) -> ReportResult:
@@ -98,6 +111,10 @@ def _build_report(damages: list[DamageResult]) -> ReportResult:
             f"S'han identificat {len(damages)} possibles danys visibles; "
             "el resultat requereix confirmació humana."
         )
+    doubtful = sum(1 for damage in damages if damage.certainty == "possible")
+    if doubtful:
+        summary += f" {doubtful} {'és dubtós' if doubtful == 1 else 'són dubtosos'}: cal verificar-los amb el client."
+
     return ReportResult(
         overall_status=overall_status,
         summary=summary,
@@ -143,6 +160,7 @@ def analyze_damage_video(
                     evidence_available=True,
                     evidence=evidence,
                     confidence=0.0,
+                    certainty=finding.certainty,
                 )
             )
     finally:

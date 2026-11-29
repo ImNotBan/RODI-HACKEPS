@@ -372,3 +372,64 @@ def test_enabled_damage_endpoint_rejects_unsupported_video_type(
 
     assert response.status_code == 415
     assert response.json()["detail"]["code"] == "UNSUPPORTED_DAMAGE_VIDEO_TYPE"
+
+
+def test_certainty_and_box_become_contract_fields(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A doubtful finding stays in the report (to verify with the customer) and its box
+    becomes a frame region in fractions; a degenerate box is dropped, not the finding."""
+    video_path = tmp_path / "walkaround.avi"
+    make_video(video_path)
+    payload = json.dumps(
+        {
+            "damages": [
+                {
+                    "damage_type": "cop",
+                    "location": "para-xocs posterior, cantonada dreta",
+                    "severity": "medium",
+                    "description": "Cop amb deformació.",
+                    "timestamp_seconds": 0.6,
+                    "certainty": "confirmed",
+                    "box_2d": [250, 100, 750, 500],
+                },
+                {
+                    "damage_type": "rascada",
+                    "location": "porta del maleter, a l'esquerra del logotip",
+                    "severity": "low",
+                    "description": "Possible rascada superficial.",
+                    "timestamp_seconds": 0.6,
+                    "certainty": "possible",
+                    "box_2d": [500, 500, 400, 600],
+                },
+            ]
+        }
+    )
+    fake = FakeGeminiClient(states=["ACTIVE"], output_text=payload)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_VIDEO_MODEL", "gemini-test")
+
+    analysis = analyze_damage_video(
+        video_path,
+        "video/x-msvideo",
+        authorized_for_gemini=True,
+        client_factory=lambda api_key: fake,
+        sleep=lambda _: None,
+    )
+
+    clear, doubtful = analysis.damages
+    assert clear.certainty == "confirmed"
+    assert clear.evidence is not None and clear.evidence.region is not None
+    region = clear.evidence.region
+    assert (region.x, region.y, region.width, region.height) == (0.1, 0.25, 0.4, 0.5)
+    assert doubtful.certainty == "possible"
+    assert doubtful.evidence is not None and doubtful.evidence.region is None
+    assert "1 és dubtós" in analysis.report.summary
+
+
+def test_findings_without_certainty_default_to_confirmed() -> None:
+    from app.vision.damage_gemini import GeminiDamageReport
+
+    report = GeminiDamageReport.model_validate_json(gemini_payload())
+    assert report.damages[0].certainty == "confirmed"
+    assert report.damages[0].box_2d is None

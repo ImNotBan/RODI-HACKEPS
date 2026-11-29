@@ -15,10 +15,11 @@ import { useReportData } from '../hooks/useReportData'
 import type { ReportData, SidewallReport, TireReport, TreadReport, TreadZone } from '../lib/report-data'
 import type { DataSource, ReportDamage, ReportTire, ReportTireData } from '../components/report/CustomerReport'
 import { buildReportResult } from '../lib/report-text'
-import { damageTypeLabel, damageZoneLabel, resolveDamageZone } from '../lib/damage-zones'
+import { damageTypeLabel, damageZoneLabel, resolveDamageZone, undamagedAreas, type VehicleArea } from '../lib/damage-zones'
 import { formatTreadMm, tryClassifyTread } from '../lib/tread-status'
 import { WHEEL_IDS, type WheelId } from '../lib/wheel-positions'
 import type {
+  DamageRegion,
   DamageResult,
   InspectionMetadata,
   ReportResult,
@@ -433,11 +434,20 @@ export interface WorkshopDamageRow {
   severity: string
   description: string
   confidence: string
+  /** «Confirmat» (revisat), «Pendent de verificar» (dubtós segons l'anàlisi) o «Pendent de revisar». */
   review: string
   evidence: string
   /** URL efímera del JPEG retornat per l'anàlisi; no es persisteix. */
   photoUrl?: string
+  /** Requadre aproximat del dany al fotograma, per encerclar-lo (DamageEvidence.region). */
+  photoRegion?: DamageRegion | null
   evidenceTimestampSeconds?: number
+}
+
+/** Estat del dany a la fitxa, amb el vocabulari de la fitxa d'entrada de referència. */
+export function damageReviewLabel(confirmed: boolean, certainty: DamageResult['certainty']): string {
+  if (confirmed) return 'Confirmat'
+  return certainty === 'possible' ? 'Pendent de verificar' : 'Pendent de revisar'
 }
 
 export interface WorkshopSheetVisual {
@@ -452,6 +462,8 @@ export interface WorkshopSheetVisual {
   damagesMock: boolean
   discardedCount: number
   damages: WorkshopDamageRow[]
+  /** Zones sense cap dany detectat; null si no es pot afirmar (algun dany sense zona reconeguda). */
+  undamagedAreas: VehicleArea[] | null
 }
 
 /** Dades de la fitxa del taller: tot el detall, amb l'origen de cada valor. */
@@ -503,8 +515,9 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
         severity: described.severityLabel,
         description: damage.description,
         confidence: confidenceText(damage.confidence, data.damages.mock) ?? '—',
-        review: confirmed.has(damage.id) ? 'Confirmat' : 'Pendent de revisar',
+        review: damageReviewLabel(confirmed.has(damage.id), damage.certainty),
         photoUrl: damageEvidenceUrl(damage),
+        photoRegion: damage.evidence?.region ?? null,
         evidenceTimestampSeconds: damage.evidence?.timestamp_seconds,
         evidence: damage.evidence
           ? `Sí · fotograma ${damage.evidence.timestamp_seconds.toLocaleString('ca-ES')} s`
@@ -513,6 +526,7 @@ export function workshopSheetVisual(data: ReportData, reference = new Date()): W
             : 'No',
       }
     }),
+    undamagedAreas: data.damages.analyzed ? undamagedAreas(data.damages.items.map((damage) => damage.location)) : null,
   }
 }
 

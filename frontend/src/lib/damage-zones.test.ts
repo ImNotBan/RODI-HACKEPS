@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { damageTypeLabel, damageZoneLabel, resolveDamageZone } from './damage-zones'
+import { damageTypeLabel, damageZoneLabel, joinCatalan, resolveDamageZone, undamagedAreas } from './damage-zones'
 
 const zoneKey = (text: string) => resolveDamageZone(text)?.key ?? null
 
@@ -71,5 +71,16 @@ describe('etiquetes', () => {
     expect(damageTypeLabel('dent')).toBe('Cop')
     expect(damageTypeLabel('Esquerda al far')).toBe('Esquerda')
     expect(damageTypeLabel('rust')).toBe('Rust')
+  })
+
+  it('zones sense danys: prudent amb els danys sense costat i sense afirmar res si no es reconeix', () => {
+    // Referència del vídeo del Toyota: danys darrere a la dreta, maleter i llanta davantera dreta.
+    expect(
+      undamagedAreas(['para-xocs posterior, cantonada dreta', 'Aleta posterior dreta', "porta del maleter, a l'esquerra del logotip", 'Llanta davantera dreta']),
+    ).toEqual(['frontal', 'capó', 'lateral esquerre', 'sostre', 'llunes'])
+    expect(undamagedAreas(['Front wheel'])).toEqual(['frontal', 'capó', 'sostre', 'llunes', 'part posterior'])
+    expect(undamagedAreas(['zona no identificada'])).toBeNull()
+    expect(undamagedAreas([])).toHaveLength(7)
+    expect(joinCatalan(['frontal', 'capó', 'sostre'])).toBe('frontal, capó i sostre')
   })
 })

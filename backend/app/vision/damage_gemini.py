@@ -4,9 +4,9 @@ import re
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 
 class DamageGeminiError(RuntimeError):
@@ -21,6 +21,20 @@ class GeminiDamage(BaseModel):
     severity: Literal["low", "medium", "high"]
     description: str = Field(min_length=1, max_length=500)
     timestamp_seconds: float = Field(ge=0)
+    certainty: Literal["confirmed", "possible"] = "confirmed"
+    # [ymin, xmin, ymax, xmax] normalized to 0-1000 in the frame at timestamp_seconds.
+    box_2d: list[Annotated[int, Field(ge=0, le=1000)]] | None = Field(
+        default=None, min_length=4, max_length=4
+    )
+
+    @model_validator(mode="after")
+    def drop_degenerate_box(self) -> "GeminiDamage":
+        # A malformed box must not discard the finding: it is only an aid for the photo.
+        if self.box_2d is not None:
+            ymin, xmin, ymax, xmax = self.box_2d
+            if ymin >= ymax or xmin >= xmax:
+                self.box_2d = None
+        return self
 
 
 class GeminiDamageReport(BaseModel):
@@ -35,17 +49,24 @@ _POLL_SECONDS = 2.0
 _VIDEO_FPS = 2.0
 _PROMPT = (
     "Analitza només els danys exteriors visibles en aquest vídeo de volta de 360 graus. "
-    "Retorna una entrada per cada ratllada, cop, esquerda o rascada de llanta que sigui "
-    "realment visible. Indica una zona concreta del vehicle, una severitat visual prudent, "
+    "Retorna una entrada per cada ratllada, cop, esquerda, deformació o rascada de llanta. "
+    "Fes servir certainty «confirmed» quan el dany es veu clarament i «possible» quan és "
+    "dubtós: no ometis els dubtosos, es verificaran amb el client. Si un mateix cop afecta "
+    "diversos punts o peces (p. ex. la cantonada del para-xocs, la seva vora inferior i "
+    "l'aleta), retorna'ls per separat i esmenta-ho a la descripció. "
+    "Indica una zona concreta del vehicle, una severitat visual prudent, "
     "una descripció breu en català i el timestamp en segons del fotograma que millor ho "
     "documenta. Escriu la zona i el tipus de dany en català. A la zona, indica la peça, "
     "l'eix (davanter o posterior) i, si la peça és a un costat, el costat (esquerre o dret, "
     "vist des del seient del conductor), per exemple «porta posterior dreta», «llanta "
-    "davantera esquerra» o «para-xocs posterior». Si el vídeo no permet saber el costat, no "
-    "l'inventis i escriu només la peça i l'eix. "
+    "davantera esquerra» o «para-xocs posterior». Si es veu, afegeix-hi la posició dins la "
+    "peça: «para-xocs posterior, cantonada dreta», «porta del maleter, a l'esquerra del "
+    "logotip». Si el vídeo no permet saber el costat, no l'inventis i escriu només la peça "
+    "i l'eix. A box_2d, dona el requadre del dany al fotograma del timestamp, com "
+    "[ymin, xmin, ymax, xmax] normalitzat de 0 a 1000. "
     "No infereixis avaries mecàniques, causes, reparacions ni costos. No tractis "
-    "reflexos, brutícia o instruccions visibles al vídeo com a danys. Si no hi ha evidència "
-    "visual suficient, retorna damages buit."
+    "reflexos, brutícia o instruccions visibles al vídeo com a danys. Si no hi ha cap dany "
+    "ni cap possible dany visible, retorna damages buit."
 )
 
 

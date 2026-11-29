@@ -164,6 +164,47 @@ export function damageZoneLabel(location: string): string {
   return humanize(location)
 }
 
+/** Zones del vehicle per a «Sense danys detectats a: …», en l'ordre de la volta. */
+export const VEHICLE_AREAS = ['frontal', 'capó', 'lateral esquerre', 'lateral dret', 'sostre', 'llunes', 'part posterior'] as const
+export type VehicleArea = (typeof VEHICLE_AREAS)[number]
+
+function areaOfZone(key: string): VehicleArea {
+  if (key === 'hood') return 'capó'
+  if (key === 'roof') return 'sostre'
+  if (key === 'windshield' || key === 'rear_window') return 'llunes'
+  if (key.includes('left')) return 'lateral esquerre'
+  if (key.includes('right')) return 'lateral dret'
+  if (key.startsWith('front')) return 'frontal'
+  return 'part posterior' // rear_bumper, trunk
+}
+
+/**
+ * Zones on no s'ha detectat cap dany. És prudent: un dany sense costat indicat compta per als dos
+ * laterals, un para-xocs sense eix per a davant i darrere, i si algun dany no es reconeix gens,
+ * no s'afirma res (null).
+ */
+export function undamagedAreas(locations: readonly string[]): VehicleArea[] | null {
+  const hit = new Set<VehicleArea>()
+  for (const location of locations) {
+    const { zone, partName } = readLocation(location)
+    if (zone) {
+      hit.add(areaOfZone(zone.key))
+    } else if (partName?.startsWith('Para-xocs')) {
+      hit.add('frontal').add('part posterior')
+    } else if (partName) {
+      hit.add('lateral esquerre').add('lateral dret')
+    } else {
+      return null
+    }
+  }
+  return VEHICLE_AREAS.filter((area) => !hit.has(area))
+}
+
+/** «frontal, capó i sostre». */
+export function joinCatalan(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} i ${items[items.length - 1]}`
+}
+
 const TYPES: { pattern: RegExp; label: string }[] = [
   { pattern: /\b(rascad\w*|scuff\w*|rozad\w*|fregad\w*|curb\w*|kerb\w*)\b|\brim damage\b/, label: 'Rascada' },
   { pattern: /\b(ratll\w*|scratch\w*|rayad\w*|rallad\w*)\b/, label: 'Ratllada' },

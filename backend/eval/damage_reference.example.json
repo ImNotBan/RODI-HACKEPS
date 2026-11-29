@@ -1,0 +1,9 @@
+{
+  "video": "exemple-volta.mp4",
+  "note": "Exemple inventat. Les anotacions reals de RODI van a data/private/ (ignorat per Git).",
+  "damages": [
+    { "id": "1", "label": "Para-xocs davanter, cantonada esquerra", "part": "bumper", "axis": "front", "side": "left", "status": "confirmed" },
+    { "id": "2", "label": "Porta posterior dreta", "part": "door", "axis": "rear", "side": "right", "status": "confirmed" },
+    { "id": "3", "label": "Llanta posterior esquerra", "part": "wheel", "axis": "rear", "side": "left", "status": "possible" }
+  ]
+}

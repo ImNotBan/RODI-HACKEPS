@@ -88,7 +88,12 @@ python -m scripts.read_sidewall fotos/ --allow-gemini --env-file .env --out-dir 
 
 # Nivell 3 · profunditat del dibuix: tres fotos amb la moneda d'1 €
 python -m scripts.measure_tread --inner interior.jpg --center centre.jpg --outer exterior.jpg
+
+# Nivell 5 · comparar els danys detectats amb una anotació de referència
+python -m scripts.evaluate_damages --reference ../data/private/referencia.json --predicted ../data/private/resposta.json
 ```
+
+`evaluate_damages` compara la resposta de `POST /api/analyze/damages` amb una anotació feta per una persona (format a `backend/eval/damage_reference.example.json`) i diu quants danys s'han trobat, quants confirmats, si el costat és correcte i quines deteccions no hi són. Les anotacions i les respostes de vídeos de RODI són privades: van a `data/private/`, que Git ignora.
 
 `read_sidewall` accepta fitxers i carpetes, i barreja `.txt` i fotos JPEG/PNG/WebP. Retorna un array amb un element per entrada, i amb `--out-dir` escriu també un `<nom>.json` per element. Cada element té `element`, `level` i `status`: `ok` amb `result` segons `SidewallResult` de [docs/api.md](docs/api.md), `correction_required` amb `readable_values` i `fields_to_correct`, o `error` amb `error.code`. El nivell 1 no surt de la màquina. Sense `--allow-gemini`, les fotos no s'envien i retornen `SIDEWALL_ANALYSIS_UNAVAILABLE`; mai es retornen dades simulades. El format JSON de l'avaluador encara no s'ha proporcionat: el d'aquí és el contracte de l'equip i caldrà adaptar-lo quan es conegui.
 

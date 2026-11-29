@@ -67,12 +67,25 @@ export interface TireResult {
   recommendation: string
 }
 
+/** contracts.py · DamageRegion. Requadre aproximat del dany, en fraccions (0–1) del fotograma. */
+export interface DamageRegion {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 /** contracts.py · DamageEvidence. JPEG inline retornat només per l'anàlisi real de vídeo. */
 export interface DamageEvidence {
   timestamp_seconds: number
   mime_type: 'image/jpeg'
   image_base64: string
+  /** Opcional: només quan l'anàlisi ha situat el dany dins el fotograma. */
+  region?: DamageRegion | null
 }
+
+/** confirmed: es veu clarament; possible: dubtós, a verificar amb el client. */
+export type DamageCertainty = 'confirmed' | 'possible'
 
 /** contracts.py · DamageResult. damage_type i location són text lliure al contracte. */
 export interface DamageResult {
@@ -86,6 +99,8 @@ export interface DamageResult {
   evidence?: DamageEvidence | null
   /** 0 ≤ confidence ≤ 1 */
   confidence: number
+  /** Opcional: falta (o és null) a les dades sintètiques i a respostes antigues. */
+  certainty?: DamageCertainty | null
 }
 
 /** contracts.py · ReportResult */
