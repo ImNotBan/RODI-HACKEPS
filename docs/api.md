@@ -81,7 +81,7 @@ El bloc del vehicle inclou:
 ```json
 {
   "vehicle": {
-    "plate": "0000-XXX",
+    "plate": "4827 KLM",
     "make": "SEAT",
     "model": "León",
     "color": "Blanc",

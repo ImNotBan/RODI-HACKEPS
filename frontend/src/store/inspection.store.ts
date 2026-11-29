@@ -19,6 +19,7 @@ import type {
   VehicleResult,
 } from '../services/api-types'
 import { WHEEL_IDS, wheelIdFromApiPosition, type WheelId } from '../lib/wheel-positions'
+import { normalizePlate } from '../lib/plate'
 
 // --- Tipus ------------------------------------------------------------------
 
@@ -203,7 +204,8 @@ export const useInspectionStore = create<InspectionState>()(
               startedAt: new Date().toISOString(),
               generation: state.generation + 1,
               // Edmon: també els km de la resposta simulada, perquè l'informe de la demo no surti amb «—».
-              vehicle: { plate: demo.vehicle.plate, make: demo.vehicle.make, model: demo.vehicle.model, mileage_km: demo.vehicle.mileage_km },
+              // La matrícula es desa sense espais, com la del formulari («4827KLM»); EuPlate la formata.
+              vehicle: { plate: normalizePlate(demo.vehicle.plate), make: demo.vehicle.make, model: demo.vehicle.model, mileage_km: demo.vehicle.mileage_km },
               wheels,
               damages: { result: demo.damages, mock: demo.mock },
             }

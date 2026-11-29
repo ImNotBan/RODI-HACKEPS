@@ -36,7 +36,7 @@ def test_mock_inspection_contains_complete_visual_contract() -> None:
 
     assert response.status_code == 200
     assert payload["mock"] is True
-    assert payload["vehicle"]["plate"] == "0000-XXX"
+    assert payload["vehicle"]["plate"] == "4827 KLM"
     assert payload["vehicle"]["mileage_km"] == 84210
     assert payload["inspection"]["id"] == "demo-rodi-001"
     assert len(payload["tires"]) == 4
