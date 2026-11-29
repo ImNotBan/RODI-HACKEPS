@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { FLOW, prevRoute, routeDef, type RouteKey } from './routes'
 import { ThemeToggle } from './ThemeToggle'
 import { useKeyboardInset } from '../hooks/useKeyboardInset'
-import { BRAND_FOOTER, BrandLogoInline } from '../components/brand/BrandLogo'
+import { BRAND_FOOTER, BRAND_NETWORK, BrandLogo, BrandPlate } from '../components/brand/BrandLogo'
 import { VehicleChip } from '../components/vehicle/VehicleChip'
 import { Toaster } from '../components/ui/Toast'
 
@@ -115,9 +115,10 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
     <div className={`flex w-full flex-col ${immersive ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
       <header
         className={`sticky top-0 z-30 px-2 pt-[env(safe-area-inset-top)] sm:px-4 ${
-          isStart ? 'bg-transparent' : 'glass border-b border-line/70'
+          isStart ? 'bg-rodi text-rodi-ink [&_button]:!text-rodi-ink' : 'glass border-b border-line/70'
         }`}
       >
+        {/* Edmon: a la portada, franja superior groga amb el logotip, com el web de Rodi */}
         <div className="relative mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-1">
           {back ? (
             <button
@@ -128,15 +129,22 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
             >
               <ChevronLeft className="size-6" aria-hidden />
             </button>
+          ) : isStart ? (
+            <BrandPlate width={184} className="-ml-2 self-stretch sm:-ml-4" />
           ) : (
             <span className="size-11 shrink-0" aria-hidden />
           )}
           {!isStart && (
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-fg-2">
-              <BrandLogoInline />
-              <h1 className="min-w-0 truncate font-display text-[18px] leading-5 font-semibold tracking-[0.03em] text-fg">
-                <span className="text-muted">{`Pas ${index + 1} de ${FLOW.length} · `}</span>
-                {heading}
+              <BrandLogo width={147} />
+              <h1 className="flex min-w-0 items-center gap-2 font-display text-[18px] leading-5 font-semibold tracking-[0.03em] text-fg uppercase">
+                {/* Pas actual en un bloc groc tallat en diagonal */}
+                <span className="cut-r shrink-0 bg-rodi py-px pr-3 pl-1.5 text-[15px] font-bold text-rodi-ink">
+                  <span className="sr-only">Pas </span>
+                  {index + 1}
+                  <span className="opacity-60">/{FLOW.length}</span>
+                </span>
+                <span className="min-w-0 truncate">{heading}</span>
               </h1>
             </div>
           )}
@@ -146,6 +154,7 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
             <ThemeToggle />
           </div>
         </div>
+        {isStart && <div aria-hidden className="hazard -mx-2 h-2 sm:-mx-4" />}
         {!isStart && (
           <div className="mx-auto w-full max-w-6xl px-2 pb-2">
             <FlowLine index={index} />
@@ -177,6 +186,9 @@ export function AppShell({ route, title, headerAside, primary, secondary, immers
               <div className="flex flex-wrap justify-center gap-2 [&>*]:flex-1 lg:flex-nowrap lg:[&>*]:flex-none">{secondary}</div>
             )}
             {primary && <div className="[&>*]:w-full lg:[&>*]:w-auto lg:[&>*]:min-w-72">{primary}</div>}
+            {isStart && (
+              <p className="pt-1 text-center text-[11px] font-semibold tracking-[0.16em] text-muted uppercase lg:hidden">{BRAND_NETWORK}</p>
+            )}
           </div>
         </footer>
       )}

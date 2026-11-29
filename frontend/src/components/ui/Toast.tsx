@@ -39,7 +39,8 @@ export function Toaster() {
         <p
           key={key}
           role="status"
-          className="flex animate-rise items-center gap-2 rounded-full border border-line-2 bg-surface-3/95 px-4 py-2.5 text-sm font-medium text-fg shadow-raised backdrop-blur motion-reduce:animate-none"
+          // Edmon: rectangle discret amb franja groga de marca a l'esquerra
+          className="flex animate-rise items-center gap-2 border border-l-4 border-line-2 border-l-rodi bg-surface-3/95 py-2.5 pr-4 pl-3 text-sm font-medium text-fg shadow-raised backdrop-blur motion-reduce:animate-none"
         >
           <Check className="size-4 text-ok" aria-hidden />
           {message}

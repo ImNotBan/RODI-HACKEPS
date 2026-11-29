@@ -33,6 +33,8 @@ interface PreparedCar {
   centers: Record<WheelId, Vector3>
   /** Materials de goma de cada roda (clonats): el tint de l'estat s'hi aplica roda a roda. */
   tires: Record<WheelId, MeshStandardMaterial[]>
+  /** Nodes de roda (per fer-los girar en seleccionar-los). */
+  nodes: Partial<Record<WheelId, Object3D>>
 }
 
 const isPaint = (name: string) => /^Paint|Panel Sides/.test(name)
@@ -53,13 +55,30 @@ function prepare(source: Object3D, colors: SceneColors, library: Record<string, 
   root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale)
   root.updateMatrixWorld(true)
 
+  // Grafit fosc metal·litzat amb vernís: la més premium de les dues provades (vegeu el commit)
   const paint = new MeshPhysicalMaterial({
     color: new Color(colors.body),
-    metalness: 0.72,
-    roughness: 0.32,
+    metalness: 0.78,
+    roughness: 0.3,
     clearcoat: 1,
-    clearcoatRoughness: 0.06,
-    envMapIntensity: 1.25,
+    clearcoatRoughness: 0.04,
+    envMapIntensity: 1.35,
+  })
+  // Pinces de fre en groc Rodi (l'única peça del cotxe amb el color de marca)
+  const caliper = new MeshPhysicalMaterial({
+    color: new Color(colors.rodi),
+    metalness: 0.35,
+    roughness: 0.32,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.1,
+  })
+  // Llantes metàl·liques fosques
+  const rim = new MeshPhysicalMaterial({
+    color: new Color(colors.rim),
+    metalness: 1,
+    roughness: 0.26,
+    clearcoat: 0.5,
+    envMapIntensity: 1.2,
   })
   const plate = new MeshStandardMaterial({ color: new Color(colors.plate), roughness: 0.6 })
   const swap = new Map<Material, Material>()
@@ -69,15 +88,24 @@ function prepare(source: Object3D, colors: SceneColors, library: Record<string, 
     if (!mesh.isMesh) return
     mesh.castShadow = false
     mesh.receiveShadow = false
+    // Logotip de Khronos al volant: exclòs de la llicència CC-BY, s'amaga
+    if (mesh.name === 'InteriorSteeringEmblem') mesh.visible = false
     const replace = (m: Material): Material => {
       if (isPaint(m.name)) return paint
       if (m.name === 'License') return plate
+      if (m.name === 'Brake') return caliper
+      if (/^Rim/.test(m.name)) return rim
       if (!swap.has(m)) {
         // Interior sobri: la variant grafit del mateix material (el model en porta tres)
         const graphite = /Carmine/.test(m.name) ? library[m.name.replace('Carmine', 'Graphite')] : undefined
         const own = (graphite ?? m).clone()
         const std = own as MeshStandardMaterial
         if ('envMapIntensity' in std) std.envMapIntensity = /Glass|Mirror/.test(m.name) ? 1.6 : 1.1
+        // Textures emissives fora dels llums (poden portar logotips de Khronos): neutralitzades
+        if (std.emissiveMap && !/light/i.test(m.name)) {
+          std.emissiveMap = null
+          std.emissive?.setRGB(0, 0, 0)
+        }
         // Qualsevol tapisseria de color (vermell carmí) passa a grafit: cabina sòbria
         if (std.color && !/light|Signal/i.test(m.name)) {
           const hsl = { h: 0, s: 0, l: 0 }
@@ -94,8 +122,10 @@ function prepare(source: Object3D, colors: SceneColors, library: Record<string, 
 
   const centers = {} as Record<WheelId, Vector3>
   const tires = {} as Record<WheelId, MeshStandardMaterial[]>
+  const nodes: Partial<Record<WheelId, Object3D>> = {}
   for (const id of WHEEL_IDS) {
     const node = root.getObjectByName(WHEEL_NODES[id])
+    if (node) nodes[id] = node
     centers[id] = node ? node.getWorldPosition(new Vector3()) : new Vector3()
     tires[id] = []
     node?.traverse((obj) => {
@@ -105,15 +135,18 @@ function prepare(source: Object3D, colors: SceneColors, library: Record<string, 
       const own = mats.map((m) => {
         if (!/^Tire/.test(m.name)) return m
         const t = (m as MeshStandardMaterial).clone()
-        t.roughness = Math.max(t.roughness, 0.88)
+        t.roughness = Math.max(t.roughness, 0.86)
         t.emissive = new Color(0x000000)
+        // Goma una mica més clara i relleu més marcat: el dibuix es veu
+        t.color = new Color(colors.tire)
+        t.normalScale?.setScalar(/tread/i.test(m.name) ? 2 : 1.4)
         tires[id].push(t)
         return t
       })
       mesh.material = Array.isArray(mesh.material) ? own : own[0]
     })
   }
-  return { root, centers, tires }
+  return { root, centers, tires, nodes }
 }
 
 /**
@@ -190,6 +223,7 @@ export function CarModel({
           id={id}
           position={car.centers[id]}
           tireMaterials={car.tires[id]}
+          node={car.nodes[id]}
           status={wheels[id]}
           selected={selectedWheel === id}
           showLabel={showLabels}

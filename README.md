@@ -155,6 +155,8 @@ Obre al mòbil l'adreça `https://<IP-del-portàtil>:5173` que mostra Vite a la 
 - Model 3D del visor (`frontend/public/models/car.glb`): «Car Concept» de Khronos Group
   (glTF-Sample-Assets), llicència CC-BY 4.0. Atribució i canvis a
   `frontend/public/models/car.LICENSE.txt`. Es serveix des de l'app, sense cap servei extern.
+- Entorn d'il·luminació del visor (`frontend/public/models/env/studio_small_09_1k.hdr`): «Studio Small 09»
+  de Poly Haven (https://polyhaven.com/a/studio_small_09), llicència CC0. Es serveix en local.
 
 ## Restriccions importants
 

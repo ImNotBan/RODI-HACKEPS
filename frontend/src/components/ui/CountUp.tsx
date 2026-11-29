@@ -13,7 +13,8 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3
  * no torna a comptar. Amb prefers-reduced-motion, el valor apareix de cop.
  * Per a lectors de pantalla s'anuncia sempre el valor final.
  */
-export function CountUpMm({ value, id }: { value: number | null | undefined; id: string }) {
+/** Edmon: `delayMs` espera l'escaneig de la roda abans de comptar. */
+export function CountUpMm({ value, id, delayMs = 0 }: { value: number | null | undefined; id: string; delayMs?: number }) {
   const key = `${id}:${value}`
   const [shown, setShown] = useState<number | null | undefined>(() =>
     value == null || seen.has(key) || prefersReducedMotion() ? value : 0,
@@ -27,15 +28,15 @@ export function CountUpMm({ value, id }: { value: number | null | undefined; id:
       return
     }
     seen.add(key)
-    const start = performance.now()
+    const start = performance.now() + delayMs
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / DURATION_MS)
+      const t = Math.max(0, Math.min(1, (now - start) / DURATION_MS))
       setShown(Math.round(value * easeOut(t) * 100) / 100)
       if (t < 1) raf.current = requestAnimationFrame(tick)
     }
     raf.current = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf.current)
-  }, [key, value])
+  }, [key, value, delayMs])
 
   return (
     <>

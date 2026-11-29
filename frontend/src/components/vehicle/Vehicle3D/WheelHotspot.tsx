@@ -1,23 +1,32 @@
 import { Html } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useRef, type RefObject } from 'react'
-import { Color, type MeshStandardMaterial, type Vector3 } from 'three'
+import { Color, Quaternion, Vector3 as V3, type Mesh, type MeshStandardMaterial, type Object3D, type Vector3 } from 'three'
 import { StatusBadge } from '../../ui/StatusBadge'
 import { STATUS_LABEL, type VisualStatus } from '../../ui/status'
 import { WHEEL_POSITIONS, type WheelId } from '../../../lib/wheel-positions'
 import type { SceneColors } from './colors'
-import { WHEEL_OUTER_OFFSET, WHEEL_RADIUS } from './model'
+import { WHEEL_OUTER_OFFSET, WHEEL_RADIUS, WHEEL_WIDTH } from './model'
 
 const FLASH_MS = 300
+/** Edmon: en seleccionar, la roda gira una mica i una línia d'escàner recorre el dibuix (≤ 400 ms). */
+const SCAN_MS = 400
+const SPIN_RAD = 0.7
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
+/** Eix de les rodes: el lateral del cotxe (X de l'escena; el model no té rotacions als pares). */
+const AXLE = new V3(1, 0, 0)
+const spinQ = new Quaternion()
 /** Tint de l'estat sobre la goma: prou per llegir-lo, sense que la roda sembli un neó. */
 const GLOW = 0.04
 /** Roda seleccionada: la goma s'il·lumina amb el color del seu estat. */
-const GLOW_SELECTED = 0.32
+const GLOW_SELECTED = 0.2
 
 interface WheelHotspotProps {
   id: WheelId
   /** Materials de goma d'aquesta roda (del model): s'hi aplica el tint de l'estat. */
   tireMaterials: MeshStandardMaterial[]
+  /** Node de la roda al model: gira una mica en seleccionar-la. */
+  node?: Object3D
   position: Vector3
   status: VisualStatus
   selected: boolean
@@ -36,6 +45,7 @@ interface WheelHotspotProps {
 export function WheelHotspot({
   id,
   tireMaterials,
+  node,
   position,
   status,
   selected,
@@ -74,6 +84,13 @@ export function WheelHotspot({
 
   // Etiqueta atenuada quan la roda queda a l'altra banda del cotxe (evita que s'encavalquin).
   const label = useRef<HTMLButtonElement>(null)
+  const scanRing = useRef<Mesh>(null)
+  const scan = useRef<{ start: number; q0: Quaternion } | null>(null)
+  useEffect(() => {
+    if (!selected || reducedMotion) return
+    scan.current = { start: performance.now(), q0: node?.quaternion.clone() ?? new Quaternion() }
+    invalidate()
+  }, [selected, reducedMotion, node, invalidate])
 
   useFrame(({ clock, camera }) => {
     if (label.current) {
@@ -84,6 +101,17 @@ export function WheelHotspot({
       label.current.dataset.far = String(!facing && !selected)
       // Distància a la càmera: LabelDeclutter (Scene.tsx) deixa quieta la més propera i aparta les altres.
       label.current.dataset.dist = String(camera.position.distanceTo(position))
+    }
+    if (scan.current) {
+      const t = Math.min(1, (performance.now() - scan.current.start) / SCAN_MS)
+      const e = easeOutCubic(t)
+      if (node) node.quaternion.copy(scan.current.q0).premultiply(spinQ.setFromAxisAngle(AXLE, SPIN_RAD * e))
+      if (scanRing.current) {
+        scanRing.current.visible = t < 1
+        scanRing.current.position.x = side * (-WHEEL_WIDTH / 2 + WHEEL_WIDTH * e)
+      }
+      if (t >= 1) scan.current = null
+      invalidate()
     }
     if (tireMaterials.length === 0) return
     if (flashStart.current !== null) {
@@ -150,6 +178,12 @@ export function WheelHotspot({
           <meshBasicMaterial color={colors.rodi} toneMapped={false} />
         </mesh>
       )}
+
+      {/* Línia d'escàner sobre la banda de rodolament (només durant l'escaneig de selecció) */}
+      <mesh ref={scanRing} visible={false} rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[WHEEL_RADIUS + 0.004, 0.006, 6, 64]} />
+        <meshBasicMaterial color={colors.rodi} toneMapped={false} />
+      </mesh>
 
       {showLabel && (
         <Html position={[side * (WHEEL_OUTER_OFFSET + 0.04), WHEEL_RADIUS + 0.36, 0]} center zIndexRange={[15, 0]} portal={portal}>

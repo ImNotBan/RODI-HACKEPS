@@ -1,5 +1,4 @@
 import { ChevronRight, CircleDot, FileText, Plus, RotateCcw, ScanLine } from 'lucide-react'
-import { BrandLogo } from '../components/brand/BrandLogo'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
@@ -69,18 +68,21 @@ export function StartPage() {
       }
     >
       {/* Fons: gradient radial molt suau i el cotxe 3D protagonista (quiet amb reduced-motion) */}
-      <div className="absolute inset-0 bg-[radial-gradient(70%_45%_at_50%_42%,rgb(150_160_175/0.10),transparent_70%)]" />
-      <div className="pointer-events-none absolute inset-x-0 top-[8%] h-[50%] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_78%,transparent)] sm:[mask-image:linear-gradient(to_right,transparent,black_12%)] sm:inset-y-0 sm:top-0 sm:left-[38%] sm:h-auto" aria-hidden>
+      <div className="tread-bg absolute inset-0 bg-[radial-gradient(70%_45%_at_50%_48%,rgb(150_152_158/0.10),transparent_70%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-[24%] h-[46%] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_78%,transparent)] sm:[mask-image:linear-gradient(to_right,transparent,black_12%)] sm:inset-y-0 sm:top-0 sm:left-[38%] sm:h-auto" aria-hidden>
         <VehicleViewer key={theme} wheels={ILLUSTRATION} showLabels={false} ambient />
       </div>
 
       <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col px-5 pt-1 pb-4 sm:justify-center sm:px-10">
-        <BrandLogo size="md" className="text-fg sm:absolute sm:top-2 sm:left-10" />
-
-        <div className="mt-auto flex max-w-md flex-col sm:mt-0">
-          <h1 className="font-display text-[40px] leading-[0.95] font-semibold tracking-[0.01em] sm:text-[64px]">
+        {/* Edmon: titular condensat gran, com el logotip; el cotxe queda al mig com a protagonista */}
+        <div className="flex max-w-md flex-col pt-4 sm:pt-0">
+          <p className="font-display text-[15px] font-bold tracking-[0.22em] text-rodi uppercase">Rodi Vision</p>
+          <h1 className="mt-1 font-display text-[clamp(44px,13vw,84px)] leading-[0.88] font-bold tracking-[0.005em] uppercase">
             Inspecció de pneumàtics
           </h1>
+        </div>
+
+        <div className="mt-auto flex max-w-md flex-col sm:mt-6">
           <p className="mt-3 text-[16px] leading-6 text-fg-2">Les quatre rodes mesurades i l'informe per al client, abans que el cotxe entri al taller.</p>
           <ul className="mt-5 grid grid-cols-3 border-y border-line/80 py-3" aria-label="Què inclou">
             {FACTS.map(({ icon: Icon, label }, i) => (

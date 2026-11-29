@@ -1,6 +1,7 @@
 import { CircleCheck, FlaskConical, ImageOff, Pencil, ScanSearch } from 'lucide-react'
+import { formatPlate, isValidPlate } from '../../lib/plate'
 import { useId, useState, type ReactNode } from 'react'
-import { BrandLogo, BRAND_FOOTER } from '../brand/BrandLogo'
+import { BrandLogo, BrandPlate, BRAND_FOOTER } from '../brand/BrandLogo'
 import { STATUS_ICON } from '../ui/StatusBadge'
 import type {
   DamageResult,
@@ -304,21 +305,24 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
     ['Hora', <span className="font-mono tabular-nums">{time}</span>],
   ]
   const vehicleRows: [string, ReactNode][] = [
-    ['Matrícula', <span className="font-mono font-semibold tracking-wider">{vehicle?.plate || DASH}</span>],
+    // Edmon: una matrícula fora del format actual s'ha entrat en mode manual (antiga o estrangera).
+    ['Matrícula', <span className="font-mono font-semibold tracking-wider">{vehicle?.plate ? formatPlate(vehicle.plate, isValidPlate(vehicle.plate) ? 'spanish' : 'manual') : DASH}{vehicle?.plate && !isValidPlate(vehicle.plate) && <span className="ml-1.5 font-sans text-xs font-normal tracking-normal">(format manual)</span>}</span>],
     ['Vehicle', <span className="font-semibold">{vehicleName}</span>],
     ['Quilòmetres', <span className="font-mono tabular-nums">{vehicle?.mileage_km != null ? `${vehicle.mileage_km.toLocaleString('ca')} km` : DASH}</span>],
   ]
 
   return (
-    <article className="report-document print-area mx-auto w-full max-w-3xl text-[var(--report-ink)] sm:rounded-[var(--radius-card)] sm:bg-[var(--report-paper)] sm:p-8 sm:shadow-raised sm:ring-1 sm:ring-white/10 print:max-w-none print:p-0 print:shadow-none">
+    <article className="report-document print-area mx-auto w-full max-w-3xl text-[var(--report-ink)] sm:rounded-[var(--radius-card)] sm:bg-[var(--report-paper)] sm:p-8 sm:overflow-hidden sm:shadow-raised sm:ring-1 sm:ring-white/10 print:max-w-none print:p-0 print:shadow-none">
       <header className="border-b border-[var(--report-line)] pb-5">
-        <div className="flex items-start justify-between gap-4">
-          <BrandLogo size="md" />
-          <p className="text-right font-mono text-[11px] leading-4 text-[var(--report-muted)]">
+        {/* Edmon: franja groga de marca amb el logotip sobre placa i el número d'informe (en imprimir, neta sobre blanc) */}
+        <div className="report-band -mx-4 -mt-1 flex items-stretch justify-between gap-3 bg-rodi pr-4 text-rodi-ink sm:-mx-8 sm:-mt-8 sm:pr-8 print:mx-0 print:mt-0 print:bg-transparent print:pr-0 print:text-[var(--report-ink)]">
+          <BrandPlate width={184} className="py-4 pl-4 sm:pl-8 print:!pl-0" />
+          <p className="self-center text-right font-mono text-[11px] leading-4 font-semibold whitespace-nowrap">
             Núm. informe
-            <span className="block text-[13px] font-semibold text-[var(--report-ink)]">{reportNumber(inspection)}</span>
+            <span className="block text-[12px] font-bold">{reportNumber(inspection)}</span>
           </p>
         </div>
+        <div aria-hidden className="hazard -mx-4 h-1.5 sm:-mx-8" />
         <h1 className="mt-6 font-display text-[30px] leading-[1] font-semibold sm:text-[40px]">Informe d'inspecció de pneumàtics</h1>
         <dl className="mt-4 grid grid-cols-3 gap-x-4 text-sm">
           {meta.map(([k, v]) => (
@@ -432,7 +436,7 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
           Per sota de 1,6 mm el pneumàtic no és legal.
         </p>
         <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--report-line)] pt-3">
-          <BrandLogo size="sm" className="text-[var(--report-ink)]" />
+          <BrandLogo width={184} />
           <p className="text-right text-[11px]">Generat amb {BRAND_FOOTER}</p>
         </div>
       </footer>

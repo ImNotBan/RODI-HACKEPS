@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Dibuix de pneumàtic (blocs en V i solcs), en blanc: l'opacitat la posa el CSS. Creat per Rodi Vision. -->
+  <g fill="#fff">
+    <path d="M0 6 12 0h8L8 6v6L20 18h-8L0 12Z"/>
+    <path d="M48 6 36 0h-8l12 6v6L28 18h8l12-6Z"/>
+    <path d="M0 30 12 24h8L8 30v6L20 42h-8L0 36Z"/>
+    <path d="M48 30 36 24h-8l12 6v6L28 42h8l12-6Z"/>
+    <rect x="22.5" y="0" width="3" height="48"/>
+  </g>
+</svg>

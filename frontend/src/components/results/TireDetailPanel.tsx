@@ -4,6 +4,10 @@ import { Sheet } from '../ui/Sheet'
 import { StatusBadge } from '../ui/StatusBadge'
 import type { VisualStatus } from '../ui/status'
 import { CountUpMm } from '../ui/CountUp'
+import { TreadGauge } from './TreadGauge'
+
+/** Edmon: la xifra arriba després de l'escaneig de la roda al 3D. */
+const SCAN_DELAY_MS = 380
 import { WHEEL_POSITIONS, type WheelId } from '../../lib/wheel-positions'
 import { TreadZones, type TreadZoneId, type TreadZoneVisual } from './TreadZones'
 
@@ -62,15 +66,17 @@ export function TireDetailPanel({ open, onClose, wheel, status, zones, sidewall,
             <p className="label-caps">Dibuix mínim</p>
             <p className="mt-1 flex items-baseline gap-1.5 leading-none">
               <span className={`num text-[52px] font-medium tracking-[-0.045em] ${minimum == null ? 'text-muted' : 'text-fg'}`}>
-                {wheel ? <CountUpMm id={`${wheel}-min`} value={minimum} /> : '—'}
+                {wheel ? <CountUpMm id={`${wheel}-min`} value={minimum} delayMs={SCAN_DELAY_MS} /> : '—'}
               </span>
               <span className="text-base text-muted">mm</span>
             </p>
           </div>
-          <p className="pb-1 text-right text-xs leading-4 text-muted">
-            Mínim legal
-            <span className="num block text-sm text-fg-2">1,6 mm</span>
-          </p>
+          <div className="flex flex-col items-end gap-1">
+            <TreadGauge key={wheel ?? 'none'} value={minimum} delayMs={SCAN_DELAY_MS} className="w-[112px]" />
+            <p className="text-right text-xs leading-4 text-muted">
+              Mínim legal <span className="num text-fg-2">1,6 mm</span>
+            </p>
+          </div>
         </div>
 
         <TreadZones zones={zones} />

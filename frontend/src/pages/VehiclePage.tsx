@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { AppShell } from '../app/AppShell'
@@ -19,6 +20,8 @@ export function VehiclePage() {
   const vehicle = useInspectionStore((state) => state.vehicle)
   const setVehicle = useInspectionStore((state) => state.setVehicle)
   const startInspection = useInspectionStore((state) => state.startInspection)
+  // Edmon: el botó principal s'activa només amb una matrícula vàlida.
+  const [plateValid, setPlateValid] = useState(false)
 
   /** Si s'arriba aquí sense passar per Inici, es comença la inspecció (no esborra res si ja n'hi ha una). */
   const ensureStarted = () => {
@@ -41,7 +44,7 @@ export function VehiclePage() {
       route="vehicle"
       title="Vehicle"
       primary={
-        <Button type="submit" form={FORM_ID} variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />}>
+        <Button type="submit" form={FORM_ID} disabled={!plateValid} variant="primary" size="lg" icon={<ArrowRight className="size-5" aria-hidden />}>
           Passar als pneumàtics
         </Button>
       }
@@ -63,6 +66,7 @@ export function VehiclePage() {
           defaultValues={vehicle}
           onSubmit={onSubmit}
           plateHint="Escriu-la o fes-ne una foto."
+          onPlateValidChange={setPlateValid}
         />
       </div>
     </AppShell>
