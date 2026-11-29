@@ -110,9 +110,11 @@ function Viewfinder({
     setBusy(true)
     setCaptureError(null)
     setFlash(true)
-    window.setTimeout(() => setFlash(false), 140)
+    window.setTimeout(() => setFlash(false), 220)
     try {
       const file = await camera.capture(`${mode}-${Date.now()}.jpg`)
+      // Confirmació tàctil lleu, si el dispositiu ho permet (Android; iOS l'ignora).
+      navigator.vibrate?.(10)
       await onCapture(file)
     } catch {
       setCaptureError("No s'ha pogut fer la foto. Torna-ho a provar.")
@@ -218,7 +220,7 @@ function Viewfinder({
             </div>
           )}
 
-          {flash && <div aria-hidden className="pointer-events-none absolute inset-0 bg-white/70" />}
+          {flash && <div aria-hidden className="pointer-events-none absolute inset-0 animate-shutter bg-white motion-reduce:hidden" />}
         </div>
       </div>
 
@@ -246,9 +248,11 @@ function Viewfinder({
           onClick={() => void takePhoto()}
           disabled={!live || busy}
           aria-label="Fer la foto"
-          className="grid size-[76px] place-items-center rounded-full border-4 border-white transition-transform duration-100 active:scale-95 disabled:opacity-40"
+          className="grid size-[76px] place-items-center rounded-full border-4 border-white transition-transform duration-150 active:scale-95 disabled:opacity-40"
         >
-          <span className="size-[58px] rounded-full bg-white" />
+          <span className="grid size-[58px] place-items-center rounded-full bg-white text-black">
+            {busy && <LoaderCircle className="size-6 animate-spin" aria-hidden />}
+          </span>
         </button>
         <button
           type="button"

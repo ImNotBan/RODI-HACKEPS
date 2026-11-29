@@ -51,6 +51,7 @@ const Y_BASE = 114 // 0 mm
 const Y_TOP = 22 // màxim de l'escala
 const GROOVE = 12
 const RIB_W = (X1 - X0 - GROOVE * 2) / 3
+const LABEL_GAP = 11 // separació vertical mínima entre dues etiquetes de l'eix (text de 9,5)
 
 const THEME = {
   dark: {
@@ -76,6 +77,8 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
   const y = (mm: number) => Y_BASE - (Math.max(0, Math.min(mm, scaleMax)) / scaleMax) * (Y_BASE - Y_TOP)
   const ticks = Array.from({ length: scaleMax / 2 + 1 }, (_, i) => i * 2)
   const yLegal = y(LEGAL_MIN_MM)
+  // L'etiqueta «1,6» del límit legal té prioritat: s'amaga la de la marca que la trepitjaria (el 2).
+  const clearsLegal = (mm: number) => Math.abs(y(mm) - yLegal) >= LABEL_GAP
 
   const ariaLabel =
     'Perfil del dibuix. ' +
@@ -112,9 +115,11 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
         {ticks.map((mm) => (
           <g key={mm}>
             <line x1={X0} x2={X1} y1={y(mm)} y2={y(mm)} style={{ stroke: t.grid }} strokeWidth={1} />
-            <text x={X0 - 6} y={y(mm) + 3.5} textAnchor="end" fontSize={9.5} style={{ fill: t.muted, fontFamily: 'var(--font-mono)' }}>
-              {mm}
-            </text>
+            {clearsLegal(mm) && (
+              <text x={X0 - 6} y={y(mm) + 3.5} textAnchor="end" fontSize={9.5} style={{ fill: t.muted, fontFamily: 'var(--font-mono)' }}>
+                {mm}
+              </text>
+            )}
           </g>
         ))}
         <text x={X0 - 6} y={Y_TOP - 10} textAnchor="end" fontSize={9} style={{ fill: t.muted }}>
@@ -173,8 +178,8 @@ export function TreadZones({ zones, overall, compact, tone = 'dark', hideTitle }
           return (
             <g
               key={id}
-              className="animate-reveal motion-reduce:animate-none"
-              style={{ animationDelay: `${i * 30}ms`, transformBox: 'fill-box' }}
+              className="animate-rise motion-reduce:animate-none"
+              style={{ animationDelay: `${i * 80}ms`, transformBox: 'fill-box' }}
             >
               <rect
                 x={x}

@@ -18,6 +18,8 @@ export interface SceneColors {
   rim: string
   edge: string
   floor: string
+  /** Fons de l'app: la boira hi esvaeix el terra. */
+  bg: string
 }
 
 let cache: SceneColors | null = null
@@ -54,6 +56,7 @@ export function getSceneColors(): SceneColors {
     rim: resolve('var(--color-car-rim)'),
     edge: resolve('var(--color-muted)'),
     floor: resolve('var(--color-car-floor)'),
+    bg: resolve('var(--color-bg)'),
   }
   return cache
 }

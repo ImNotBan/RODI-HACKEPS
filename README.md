@@ -74,6 +74,24 @@ source .venv/bin/activate
 python -m pytest
 ```
 
+### Scripts de correcció
+
+S'executen des de `backend/`, amb l'entorn virtual actiu, i escriuen el resultat en JSON per la sortida estàndard.
+
+```bash
+# Nivell 1 · text transcrit del flanc: fitxers .txt (un pneumàtic per fitxer) o --text en línia
+python -m scripts.read_sidewall --text "205/55 R16 91V DOT 4B2X 3423"
+python -m scripts.read_sidewall transcripcions/ --out-dir resultats/
+
+# Nivell 2 · fotografia del flanc (envia la imatge a Gemini: només amb dades autoritzades)
+python -m scripts.read_sidewall fotos/ --allow-gemini --env-file .env --out-dir resultats/
+
+# Nivell 3 · profunditat del dibuix: tres fotos amb la moneda d'1 €
+python -m scripts.measure_tread --inner interior.jpg --center centre.jpg --outer exterior.jpg
+```
+
+`read_sidewall` accepta fitxers i carpetes, i barreja `.txt` i fotos JPEG/PNG/WebP. Retorna un array amb un element per entrada, i amb `--out-dir` escriu també un `<nom>.json` per element. Cada element té `element`, `level` i `status`: `ok` amb `result` segons `SidewallResult` de [docs/api.md](docs/api.md), `correction_required` amb `readable_values` i `fields_to_correct`, o `error` amb `error.code`. El nivell 1 no surt de la màquina. Sense `--allow-gemini`, les fotos no s'envien i retornen `SIDEWALL_ANALYSIS_UNAVAILABLE`; mai es retornen dades simulades. El format JSON de l'avaluador encara no s'ha proporcionat: el d'aquí és el contracte de l'equip i caldrà adaptar-lo quan es conegui.
+
 Endpoints disponibles:
 
 - `GET /api/health`
@@ -155,6 +173,12 @@ Render és un servei extern opcional: si es desplega, rep totes les peticions i 
 ### Branca `stable`
 
 `stable` és l'última versió verificada de `main`: build del frontend, `pytest` del backend i una inspecció sencera a través del proxy, sense errors. Només s'actualitza des de `main` (`git merge --ff-only main`) quan tot això passa. Per integrar algoritmes reals, crea la branca a partir de `stable` i mantén el contracte de [docs/api.md](docs/api.md).
+
+## Recursos de tercers
+
+- Model 3D del visor (`frontend/public/models/car.glb`): «Car Concept» de Khronos Group
+  (glTF-Sample-Assets), llicència CC-BY 4.0. Atribució i canvis a
+  `frontend/public/models/car.LICENSE.txt`. Es serveix des de l'app, sense cap servei extern.
 
 ## Restriccions importants
 

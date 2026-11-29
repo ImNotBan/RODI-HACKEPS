@@ -40,6 +40,7 @@ http://127.0.0.1:8000
 | --- | --- | --- |
 | `GET` | `/api/health` | Comprovar que el backend està disponible. |
 | `GET` | `/api/mock/inspection` | Obtenir una inspecció sintètica completa per al frontend. |
+| `POST` | `/api/analyze/plate` | Lectura simulada de matrícula, només en memòria. |
 | `POST` | `/api/analyze/sidewall` | Analitzar una fotografia del flanc. |
 | `POST` | `/api/analyze/sidewall/manual` | Validar una transcripció o una correcció del flanc. |
 | `POST` | `/api/analyze/tread` | Mesurar les zones interior, central i exterior amb tres fotografies amb moneda d'1 €. |
@@ -95,6 +96,33 @@ El bloc del vehicle inclou:
 ```
 
 La matrícula de l'exemple és fictícia. Les matrícules reals es tracten com a dades privades.
+
+## Lectura de matrícula
+
+### `POST /api/analyze/plate`
+
+Entrada `multipart/form-data` amb un únic fitxer `image` de tipus `image/*`.
+Límit del cos multipart complet: 16 MB (inclou les capçaleres multipart).
+
+```json
+{ "plate": "0000BBB", "confidence": 0.65, "mock": true }
+```
+
+`plate` és `string | null`, `confidence` és un nombre entre 0 i 1 i `mock`
+és sempre `true` en aquesta implementació. La matrícula és sintètica, no una
+lectura real. Una entrada buida retorna `plate: null`. La UI mostra «Simulat»,
+permet correcció manual (FR-09) i avisa sense bloquejar per format no espanyol;
+el llindar provisional de confiança baixa és `< 0.8`.
+
+Errors: `413 PLATE_IMAGE_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE` i
+`422 INVALID_PLATE_IMAGE` (camp absent o multipart incorrecte).
+Tots permeten reintentar o escriure a mà.
+
+Privacitat (SEC-02/03): recepció limitada i processament en memòria, sense
+fitxers al disc ni serveis externs, independentment de la configuració Gemini.
+`backend/app/vision/plate.py::recognize_plate(image: bytes)` és independent de
+FastAPI i conté `TODO(Oriol)` per connectar OCR local. El canvi a OCR real
+requerirà actualitzar el literal `mock`, documentar-lo i provar el contracte.
 
 ## Anàlisi del flanc
 

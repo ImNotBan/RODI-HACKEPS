@@ -9,7 +9,8 @@ import { useEffect } from 'react'
 import { useUiStore, type Theme } from '../store/ui.store'
 
 /** Color de la barra del navegador (meta theme-color): el fons de cada tema. */
-const BROWSER_BAR: Record<Theme, string> = { dark: '#090A0C', light: '#F3F4F6' }
+// Edmon: #060709 = --color-bg (el mateix negre que index.html i el manifest).
+const BROWSER_BAR: Record<Theme, string> = { dark: '#060709', light: '#F3F4F6' }
 
 export function applyTheme(theme: Theme): void {
   const root = document.documentElement

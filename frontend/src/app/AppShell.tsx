@@ -1,19 +1,23 @@
 import { ChevronLeft } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { FLOW, nextSectionRoute, prevRoute, routeDef, type RouteKey } from './routes'
 import { ThemeToggle } from './ThemeToggle'
+import { BRAND_FOOTER, BrandLogoInline } from '../components/brand/BrandLogo'
 import { Button } from '../components/ui/Button'
+import { Toaster } from '../components/ui/Toast'
+import { VehicleChip } from '../components/vehicle/VehicleChip'
+import { useKeyboardInset } from '../hooks/useKeyboardInset'
 
 interface AppShellProps {
   route: RouteKey
   /** Títol visible; per defecte, el de la ruta. */
   title?: string
-  /** Element a la dreta de la capçalera (p. ex. «0/4»). */
+  /** Acció secundària a la dreta de la capçalera (opcional). */
   headerAside?: ReactNode
-  /** Botó principal (groc), a l'abast del polze al mòbil. */
+  /** Botó principal (groc), a tota l'amplada a la barra inferior: a l'abast del polze. */
   primary?: ReactNode
-  /** Accions secundàries, al costat o a sobre del botó principal. */
+  /** Accions secundàries (enllaços o botons discrets), a sobre del botó principal. */
   secondary?: ReactNode
   /** Permet deixar aquesta secció incompleta i avançar. No modifica l'estat de la inspecció. */
   skippable?: boolean
@@ -41,21 +45,46 @@ export function Brand({ className = '' }: { className?: string }) {
   )
 }
 
-/** Progrés del flux: una línia fina de 7 segments (una per pantalla). */
+/**
+ * Última pantalla del flux que s'ha mostrat: decideix si la nova entra des de la dreta
+ * (avançar) o des de l'esquerra (tornar enrere). Fora de React perquè sobrevisqui al canvi de pàgina.
+ */
+let lastFlowIndex = -1
+
+/**
+ * Enrere de la capçalera = enrere del sistema. Si hi ha historial dins de l'app, es torna
+ * enrere de veritat (el gest del mòbil i el botó fan el mateix i no es duplica cap entrada);
+ * si s'ha entrat directament a la pantalla, es va a l'anterior del flux sense afegir-ne cap.
+ * Les dades no es perden: són a l'store (sessionStorage).
+ */
+export function useFlowBack(route: RouteKey) {
+  const navigate = useNavigate()
+  const back = prevRoute(route)
+  return () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) navigate(-1)
+    else if (back) navigate(back.path, { replace: true })
+  }
+}
+
+/** Progrés del flux: línia fina de 7 segments; el segment actual s'omple en arribar-hi. */
 function FlowLine({ index }: { index: number }) {
   return (
     <ol aria-label="Progrés de la inspecció" className="grid grid-cols-7 gap-1">
       {FLOW.map((r, i) => (
         <li key={r.key} aria-current={i === index ? 'step' : undefined} className="min-w-0">
-          <span
-            aria-hidden
-            className={`block h-[2px] rounded-full transition-colors duration-300 ${
-              i === index ? 'bg-rodi' : i < index ? 'bg-fg-2/60' : 'bg-line-2'
-            }`}
-          />
+          <span aria-hidden className="block h-[2px] overflow-hidden rounded-full bg-line-2">
+            {i <= index && (
+              <span
+                className={`block h-full origin-left rounded-full ${
+                  i === index ? 'animate-fill bg-rodi motion-reduce:animate-none' : 'bg-fg-2/55'
+                }`}
+              />
+            )}
+          </span>
           <span className="sr-only">
-            {r.title}
-            {i === index ? ' (pantalla actual)' : i < index ? ' (pantalla anterior)' : ''}
+            {`Pas ${i + 1} de ${FLOW.length}: ${r.title}`}
+            {i === index ? ' (pantalla actual)' : i < index ? ' (fet)' : ''}
           </span>
         </li>
       ))}
@@ -64,8 +93,13 @@ function FlowLine({ index }: { index: number }) {
 }
 
 /**
- * Capçalera mínima (marca, pas actual i progrés), contingut i barra de l'acció principal.
- * Mòbil: l'acció principal queda fixa a baix, a l'abast del polze.
+ * Estructura de cada pantalla, pensada per al mòbil i amb una sola mà:
+ * - capçalera compacta (56 px): enrere a l'esquerra, títol al centre, acció secundària a la dreta
+ *   i la línia de progrés a sota; respecta el notch (safe-area-inset-top);
+ * - contingut desplaçable amb 16 px de marge lateral;
+ * - barra d'accions fixa a baix amb el botó principal a tota l'amplada; respecta la zona del
+ *   gest d'inici (safe-area-inset-bottom) i puja amb el teclat (--kb).
+ * A l'ordinador és el mateix flux, centrat i amb una amplada màxima.
  */
 export function AppShell({
   route,
@@ -79,6 +113,7 @@ export function AppShell({
   immersive = false,
   children,
 }: AppShellProps) {
+  useKeyboardInset()
   const navigate = useNavigate()
   const location = useLocation()
   const def = routeDef(route)
@@ -90,8 +125,14 @@ export function AppShell({
     } | null
   )?.sectionSkippedFrom
   const back = skippedFrom ?? prevRoute(route)
+  const flowBack = useFlowBack(route)
+  const goBack = () => {
+    if (skippedFrom) navigate(skippedFrom.path, { replace: true })
+    else flowBack()
+  }
   const index = FLOW.findIndex((r) => r.key === route)
   const hasActions = Boolean(primary || secondary || skipDestination)
+  const isStart = route === 'start'
 
   const skip = () => {
     if (!skipDestination) return
@@ -106,61 +147,80 @@ export function AppShell({
     })
   }
 
+  // Direcció de l'entrada: es calcula un sol cop en muntar la pantalla.
+  const [entry] = useState(() => {
+    const backwards = lastFlowIndex > index
+    lastFlowIndex = index
+    return backwards ? 'animate-page-back' : 'animate-page-in'
+  })
+
   return (
     <div className={`flex w-full flex-col ${immersive ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}>
-      <header className="glass sticky top-0 z-30 border-b border-line/70 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
-        <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center gap-2">
-          {back && (
+      <header
+        className={`sticky top-0 z-30 px-2 pt-[env(safe-area-inset-top)] sm:px-4 ${
+          isStart ? 'bg-transparent' : 'glass border-b border-line/70'
+        }`}
+      >
+        <div className="relative mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-1">
+          {back ? (
             <Link
               to={back.path}
+              onClick={(event) => {
+                event.preventDefault()
+                goBack()
+              }}
               aria-label={`Tornar a ${back.title}`}
-              className="-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full text-fg-2 transition-colors duration-200 hover:bg-surface-2 hover:text-fg"
+              className="pressable -mr-1 grid size-11 shrink-0 place-items-center rounded-full text-fg"
             >
-              <ChevronLeft className="size-5" aria-hidden />
+              <ChevronLeft className="size-6" aria-hidden />
             </Link>
+          ) : (
+            <span className="size-11 shrink-0" aria-hidden />
           )}
-          <div className="flex min-w-0 flex-1 items-baseline gap-3">
-            <Link to="/" aria-label="Rodi Vision · inici" className={`shrink-0 text-[13px] ${route === 'start' ? '' : 'hidden sm:inline-flex'}`}>
-              <Brand />
-            </Link>
-            {route !== 'start' && (
-              <>
-                <span aria-hidden className="hidden h-3 w-px bg-line-2 sm:block" />
-                <h1 className="min-w-0 truncate font-display text-lg leading-6 font-semibold tracking-[0.04em]">{heading}</h1>
-              </>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-3">
+          {!isStart && (
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-fg-2">
+              <BrandLogoInline />
+              <h1 className="min-w-0 truncate font-display text-[18px] leading-5 font-semibold tracking-[0.03em] text-fg">
+                <span className="text-muted">{`Pas ${index + 1} de ${FLOW.length} · `}</span>
+                {heading}
+              </h1>
+            </div>
+          )}
+          <div className="flex shrink-0 items-center">
             {headerAside}
-            {index > 0 && (
-              <span className="num text-xs text-muted" aria-hidden>
-                {String(index + 1).padStart(2, '0')}
-                <span className="text-line-2">/</span>
-                {String(FLOW.length).padStart(2, '0')}
-              </span>
-            )}
+            {index >= 2 && <VehicleChip />}
             <ThemeToggle />
           </div>
         </div>
-        <div className="mx-auto w-full max-w-6xl pb-2.5">{index > 0 ? <FlowLine index={index} /> : <div className="h-[2px]" />}</div>
+        {!isStart && (
+          <div className="mx-auto w-full max-w-6xl px-2 pb-2">
+            <FlowLine index={index} />
+          </div>
+        )}
       </header>
 
-      {/* Cada pantalla munta el seu AppShell: l'entrada (240 ms) fa de transició entre pantalles */}
       <main
         className={
           immersive
-            ? 'relative min-h-0 flex-1 animate-page-in overflow-hidden'
-            : 'mx-auto w-full max-w-6xl min-w-0 flex-1 animate-page-in px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-10'
+            ? `relative min-h-0 flex-1 overflow-hidden ${entry} motion-reduce:animate-none`
+            : `mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-5 pb-8 sm:px-6 lg:px-8 lg:pt-8 ${entry} motion-reduce:animate-none`
         }
       >
         {children}
+        {!immersive && (
+          <p className="no-print mt-12 text-center text-[11px] tracking-[0.14em] text-muted uppercase">{BRAND_FOOTER}</p>
+        )}
       </main>
+      <Toaster />
 
       {hasActions && (
-        <footer className="glass no-print sticky bottom-0 z-30 border-t border-line/70 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 lg:flex-row lg:items-center lg:justify-end">
+        <footer
+          className="glass no-print sticky z-30 border-t border-line/70 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8"
+          style={{ bottom: 'var(--kb, 0px)' }}
+        >
+          <div className="mx-auto flex w-full max-w-lg flex-col gap-2 lg:max-w-6xl lg:flex-row lg:items-center lg:justify-end">
             {(secondary || skipDestination) && (
-              <div className="flex flex-wrap gap-2 [&>*]:flex-1 lg:flex-nowrap lg:[&>*]:flex-none">
+              <div className="flex flex-wrap justify-center gap-2 [&>*]:flex-1 lg:flex-nowrap lg:[&>*]:flex-none">
                 {secondary}
                 {skipDestination && (
                   <Button
@@ -174,7 +234,7 @@ export function AppShell({
                 )}
               </div>
             )}
-            {primary && <div className="[&>*]:w-full lg:[&>*]:w-auto lg:[&>*]:min-w-64">{primary}</div>}
+            {primary && <div className="[&>*]:w-full lg:[&>*]:w-auto lg:[&>*]:min-w-72">{primary}</div>}
           </div>
         </footer>
       )}

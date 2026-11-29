@@ -98,6 +98,12 @@ class InspectionResult(BaseModel):
     report: ReportResult
 
 
+class PlateAnalysisResponse(BaseModel):
+    plate: str | None
+    confidence: float = Field(ge=0, le=1)
+    mock: Literal[True]
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok"]
     mock: bool

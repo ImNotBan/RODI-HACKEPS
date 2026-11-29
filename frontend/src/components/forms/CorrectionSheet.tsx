@@ -18,6 +18,7 @@ import { correctionRequiredDetail, submitSidewallManual } from '../../services/i
 import { useInspectionStore, type SidewallCorrection } from '../../store/inspection.store'
 import { Button } from '../ui/Button'
 import { Sheet } from '../ui/Sheet'
+import { toast } from '../ui/Toast'
 import { SidewallCorrectionForm, TreadCorrectionForm } from './ManualCorrectionForm'
 import { correctionFromResult, fromReadableValues, serverFieldErrors, toManualValues } from './validation'
 
@@ -129,6 +130,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
               try {
                 const response = await submitSidewallManual({ values: toManualValues(correction) })
                 setSidewallCorrection(wheel, correctionFromResult(response.result))
+                toast('Valor corregit') // Edmon: avís d'interfície
                 onDone()
                 return
               } catch (caught) {
@@ -139,6 +141,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
                 }
                 if (serverUnavailable(toApiError(caught))) {
                   setSidewallCorrection(wheel, correction)
+                  toast('Valor corregit') // Edmon: avís d'interfície
                   onDone()
                   return
                 }
@@ -156,6 +159,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
                 variant="ghost"
                 onClick={() => {
                   setSidewallCorrection(wheel, unvalidated)
+                  toast('Valor corregit') // Edmon: avís d'interfície
                   onDone()
                 }}
               >
@@ -169,6 +173,7 @@ function CorrectionBody({ wheel, initialKind, sidewallReview, onDone }: Correcti
           initialValue={state.treadCorrection ?? state.tread?.result ?? null}
           onSubmit={(correction) => {
             setTreadCorrection(wheel, correction)
+            toast('Valor corregit') // Edmon: avís d'interfície
             onDone()
           }}
           onCancel={onDone}

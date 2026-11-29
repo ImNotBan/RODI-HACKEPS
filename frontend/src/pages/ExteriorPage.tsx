@@ -154,16 +154,17 @@ export function ExteriorPage() {
       route="exterior"
       immersive
       skippable={!hasVideo && !video.recording}
+      skipLabel="Ometre la volta"
       primary={primary}
       secondary={
         <>
           {hasVideo && !video.recording && (
-            <Button variant="secondary" icon={recordIcon} onClick={record} className="whitespace-nowrap">
+            <Button variant="link" icon={recordIcon} onClick={record} className="whitespace-nowrap">
               Repetir volta
             </Button>
           )}
           <Button
-            variant="secondary"
+            variant="link"
             icon={<Upload className="size-4" aria-hidden />}
             onClick={video.openGallery}
             disabled={video.recording}
@@ -179,7 +180,7 @@ export function ExteriorPage() {
 
       {/* Escena principal: el cotxe amb la guia de la volta; mentre es grava, la càmera */}
       <div className="scene-bg absolute inset-0" />
-      <div className="absolute inset-x-0 top-0 bottom-[34%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
+      <div className="absolute inset-x-0 top-0 bottom-[38%] lg:right-[420px] lg:bottom-0 xl:right-[440px]">
         {video.recording ? (
           <video
             ref={video.liveVideoRef}
@@ -227,7 +228,7 @@ export function ExteriorPage() {
                   : error
                     ? { status: 'critic', label: 'Error' }
                     : damages.analyzed
-                      ? { status: 'correcte', label: `${damages.items.length} detectats` }
+                      ? { status: 'pendent', label: 'Analitzat' }
                       : { status: 'pendent', label: 'Sense vídeo' })}
               />
             </div>

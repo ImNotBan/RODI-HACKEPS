@@ -10,14 +10,19 @@ describe('PWA assets', () => {
     const manifest = JSON.parse(readFileSync(publicFile('manifest.webmanifest'), 'utf8')) as {
       display: string
       start_url: string
-      icons: Array<{ src: string; sizes: string; type: string }>
+      icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>
     }
 
     expect(manifest.display).toBe('standalone')
     expect(manifest.start_url).toBe('/')
-    expect(manifest.icons.map((icon) => icon.sizes)).toEqual(['192x192', '512x512'])
+    expect(manifest.icons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ sizes: '192x192', type: 'image/png', purpose: 'any' }),
+        expect.objectContaining({ sizes: '512x512', type: 'image/png', purpose: 'any' }),
+        expect.objectContaining({ sizes: '512x512', type: 'image/png', purpose: 'maskable' }),
+      ]),
+    )
     for (const icon of manifest.icons) {
-      expect(icon.type).toBe('image/png')
       expect(existsSync(publicFile(icon.src.replace(/^\//, '')))).toBe(true)
     }
   })

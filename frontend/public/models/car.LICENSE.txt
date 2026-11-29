@@ -1,0 +1,12 @@
+Model 3D: "Car Concept"
+Font: Khronos Group, glTF-Sample-Assets
+  https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Basat en «Free Concept Car 004» de Unity Fan (domini públic, CC0).
+Llicència: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+  https://creativecommons.org/licenses/by/4.0/legalcode
+La llicència exclou logotips i marques registrades de Khronos.
+
+Canvis fets per Rodi Vision (car.glb):
+- optimitzat amb gltf-transform (meshopt, textures WebP de 1024 px com a màxim);
+- a l'app: pintura grafit, interior en gris i placa de matrícula neutra (sense marques),
+  tint de color d'estat a la goma de les rodes.

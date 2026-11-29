@@ -5,10 +5,12 @@ const BUILD_MANIFEST = '/.vite/manifest.json'
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',
-  '/icons/rodi-vision.svg',
-  '/icons/rodi-vision-180.png',
-  '/icons/rodi-vision-192.png',
-  '/icons/rodi-vision-512.png',
+  '/favicon.svg',
+  '/icons/apple-touch-icon.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/icons/icon.svg',
 ]
 
 self.addEventListener('install', (event) => {
@@ -49,6 +51,7 @@ self.addEventListener('fetch', (event) => {
 
   const isStaticAsset =
     url.pathname === '/manifest.webmanifest' ||
+    url.pathname === '/favicon.svg' ||
     url.pathname === BUILD_MANIFEST ||
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/')

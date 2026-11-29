@@ -14,7 +14,7 @@ interface CaptureGuideProps {
 }
 
 export const DEFAULT_HINT: Record<CaptureMode, string> = {
-  flanc: 'Encaixa tot el pneumàtic dins del cercle: es posa verd quan està alineat',
+  flanc: 'Encaixa tot el pneumàtic dins del cercle: es posa verd quan està alineat i la mida queda visible',
   dibuix: "Moneda d'1 € vertical dins del solc, dins del cercle; la goma, a la línia",
 }
 
@@ -170,7 +170,7 @@ export function GuideOverlay({ mode, rubberSide = 'bottom', aligned = false }: G
  */
 export function CaptureGuide({ mode, hint, children, className = '' }: CaptureGuideProps) {
   return (
-    <figure className={`flex w-full flex-col overflow-hidden rounded-2xl bg-black ${className}`}>
+    <figure className={`flex w-full flex-col overflow-hidden rounded-[var(--radius-card)] bg-black ${className}`}>
       <div className="relative isolate aspect-[3/4] w-full">
         <div className="absolute inset-0 -z-10">{children}</div>
         {!children && (
@@ -179,7 +179,7 @@ export function CaptureGuide({ mode, hint, children, className = '' }: CaptureGu
         <GuideOverlay mode={mode} />
       </div>
       {/* Sota el visor: no tapa les cantonades ni la foto */}
-      <figcaption className="border-t border-white/10 bg-bg-2 px-4 py-3 text-center text-[13px] leading-[18px] text-fg-2">
+      <figcaption className="border-t border-white/10 bg-bg-2 px-4 py-2.5 text-center text-[13px] leading-[18px] text-fg-2">
         {hint ?? DEFAULT_HINT[mode]}
       </figcaption>
     </figure>

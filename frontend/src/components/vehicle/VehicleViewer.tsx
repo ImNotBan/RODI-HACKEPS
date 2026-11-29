@@ -125,10 +125,11 @@ export function VehicleViewer({ viewMode, onViewModeChange, onToggleViewMode, ..
           type="button"
           onClick={toggle}
           aria-label={show3d ? 'Canviar a la vista simple 2D' : 'Canviar a la vista 3D'}
-          className="absolute right-1 bottom-1 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line-2 bg-surface/90 px-3.5 text-xs font-semibold text-fg-2 backdrop-blur transition-colors duration-150 hover:text-fg"
+          /* A dalt a la dreta: no és una acció important, no ha d'estar a la zona del polze. */
+          className="pressable absolute top-2 right-2 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted hover:text-fg"
         >
-          {show3d ? <Square className="size-3.5" aria-hidden /> : <Box className="size-3.5" aria-hidden />}
-          {show3d ? '2D' : '3D'}
+          {show3d ? <Square className="size-4" aria-hidden /> : <Box className="size-4" aria-hidden />}
+          {show3d ? 'Vista 2D' : 'Vista 3D'}
         </button>
       )}
     </div>

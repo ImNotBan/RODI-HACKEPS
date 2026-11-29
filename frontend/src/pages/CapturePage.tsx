@@ -4,13 +4,13 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import type { VisualStatus } from '../components/ui/status'
 import { CaptureGuide, type CaptureMode } from '../components/capture/CaptureGuide'
 import { CameraViewfinder } from '../components/capture/CameraViewfinder'
 import { ScanOverlay } from '../components/capture/ScanOverlay'
 import { StateMessage } from '../components/ui/StateMessage'
+import { toast } from '../components/ui/Toast'
 import { TreadZones } from '../components/results/TreadZones'
 import { CorrectionSheet } from '../components/forms/CorrectionSheet'
 import { WHEEL_IDS, WHEEL_POSITIONS, type WheelId } from '../lib/wheel-positions'
@@ -106,12 +106,14 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
   const sidewallPhoto = usePhotoCapture({
     onSelect: (file) => {
       enqueueSidewall(wheel, file)
+      toast('Foto del flanc guardada')
       setTab('dibuix')
     },
   })
   const treadPhoto = usePhotoCapture({
     onSelect: (file) => {
       const shots = { ...treadShots, [zone]: file }
+      toast('Foto guardada')
       setTreadShots(shots)
       const missing = firstMissingZone(shots)
       if (missing) setZone(missing)
@@ -202,17 +204,20 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     setCorrecting(true)
   }
 
+  /** «Fes la foto de l'interior (1/3)»: el botó diu què fa. */
+  const zonePhrase: Record<TreadZoneKey, string> = { inner: "de l'interior", center: 'del centre', outer: "de l'exterior" }
+
   let primary
   if (tab === 'flanc') {
     primary = (
       <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={openCamera}>
-        {view.sidewallCaptured ? 'Repetir flanc' : 'Capturar flanc'}
+        {view.sidewallCaptured ? 'Repetir la foto del flanc' : 'Fes la foto del flanc'}
       </Button>
     )
   } else if (treadCapturing) {
     primary = (
       <Button variant="primary" size="lg" icon={<Camera className="size-5" aria-hidden />} onClick={openCamera}>
-        {`Capturar ${ZONE_LABEL[zone].toLowerCase()} (${treadCount + 1}/${TREAD_IMAGE_COUNT})`}
+        {`Fes la foto ${zonePhrase[zone]} (${treadCount + 1}/${TREAD_IMAGE_COUNT})`}
       </Button>
     )
   } else {
@@ -223,19 +228,20 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
     )
   }
 
+  const mock = tab === 'flanc' ? view.tire.sidewall.mock : view.tire.tread.mock
+
   return (
     <AppShell
       route="capture"
-      title={`${wheel} · ${WHEEL_POSITIONS[wheel].label}`}
+      title={`Roda ${wheel}`}
       skippable={!viewfinderOpen}
       primary={primary}
       secondary={
         <>
           {tab === 'dibuix' && !treadCapturing && (
             <Button
-              variant="secondary"
+              variant="link"
               icon={<RotateCcw className="size-4" aria-hidden />}
-              className="whitespace-nowrap"
               aria-label={treadComplete ? `Repetir la foto de la zona ${ZONE_LABEL[zone].toLowerCase()}` : 'Repetir les tres fotos del dibuix'}
               onClick={() => {
                 // Sense fotos d'aquesta sessió (p. ex. després de tornar a la pantalla) cal fer-les totes.
@@ -246,16 +252,10 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
               Repetir
             </Button>
           )}
-          <Button variant="secondary" icon={<ImageUp className="size-4" aria-hidden />} onClick={photo.openGallery}>
+          <Button variant="link" icon={<ImageUp className="size-4" aria-hidden />} onClick={photo.openGallery}>
             Galeria
           </Button>
-          <Button
-            variant="ghost"
-            icon={<Pencil className="size-4" aria-hidden />}
-            onClick={() => openCorrection()}
-            className="whitespace-nowrap"
-            aria-label="Introduir a mà"
-          >
+          <Button variant="link" icon={<Pencil className="size-4" aria-hidden />} onClick={() => openCorrection()} aria-label="Introduir a mà">
             A mà
           </Button>
         </>
@@ -267,13 +267,10 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
       <input {...treadPhoto.cameraInputProps} />
       <input {...treadPhoto.galleryInputProps} />
 
-      <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mx-auto grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
         <div className="flex flex-col gap-3">
-          <div
-            role="tablist"
-            aria-label="Tipus de foto"
-            className="grid grid-cols-2 gap-1 rounded-[14px] border border-line bg-bg-2 p-1 shadow-[inset_0_1px_2px_rgb(0_0_0/0.4)]"
-          >
+          <p className="text-center text-sm text-muted">{WHEEL_POSITIONS[wheel].label}</p>
+          <div role="tablist" aria-label="Tipus de foto" className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-bg-2 p-1">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -281,29 +278,28 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                 type="button"
                 aria-selected={tab === t.id}
                 onClick={() => setTab(t.id)}
-                className={`min-h-11 rounded-[10px] font-display text-base tracking-wide uppercase font-semibold transition-[background-color,color,box-shadow] duration-200 ease-out ${
-                  tab === t.id
-                    ? 'bg-gradient-to-b from-surface-3 to-surface-2 text-rodi shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_1px_3px_rgb(0_0_0/0.5)]'
-                    : 'text-muted hover:text-fg-2'
+                className={`pressable min-h-11 rounded-[9px] text-[15px] font-semibold ${
+                  tab === t.id ? 'bg-surface-3 text-fg shadow-card' : 'text-muted hover:text-fg-2'
                 }`}
               >
                 {t.label}
+                {(t.id === 'flanc' ? view.sidewallCaptured : view.treadCaptured) && (
+                  <Check className="ml-1.5 inline size-4 align-[-3px] text-fg-2" aria-label="fet" />
+                )}
               </button>
             ))}
           </div>
 
           {tab === 'dibuix' && (
-            <div role="group" aria-label="Zona del dibuix" className="grid grid-cols-3 gap-1">
+            <div role="group" aria-label="Zona del dibuix" className="grid grid-cols-3 gap-2">
               {TREAD_ZONE_ORDER.map((key) => (
                 <button
                   key={key}
                   type="button"
                   aria-pressed={zone === key}
                   onClick={() => setZone(key)}
-                  className={`flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border text-sm font-semibold transition-[background-color,color,border-color] duration-200 ease-out ${
-                    zone === key
-                      ? 'border-line-2 bg-gradient-to-b from-surface-3 to-surface-2 text-fg'
-                      : 'border-line text-muted hover:text-fg-2'
+                  className={`pressable flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border text-sm font-semibold ${
+                    zone === key ? 'border-rodi text-fg' : 'border-line-2 text-muted hover:text-fg-2'
                   }`}
                 >
                   {treadShots[key] && <Check className="size-4" aria-label="Foto feta" />}
@@ -316,7 +312,7 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
           <ScanOverlay
             active={analyzing}
             label={`Analitzant la foto del ${tab === 'flanc' ? 'flanc' : 'dibuix'}…`}
-            className="mx-auto w-full max-w-[39dvh] rounded-2xl border border-line shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)] lg:max-w-[420px]"
+            className="mx-auto w-full max-w-[min(100%,36dvh)] rounded-[var(--radius-card)] border border-line lg:max-w-[440px]"
           >
             <CaptureGuide
               mode={tab}
@@ -342,10 +338,10 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
           )}
         </div>
 
-        <div className="flex flex-col gap-3">
-          <Card>
+        <div className="flex flex-col gap-5">
+          <section aria-label={`Anàlisi del ${tab === 'flanc' ? 'flanc' : 'dibuix'}`} className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="label-caps">Anàlisi · {tab === 'flanc' ? 'flanc' : 'dibuix'}</p>
+              <p className="label-caps">Anàlisi</p>
               <StatusBadge status={badge.status} label={badge.label} size="sm" />
             </div>
             {showProblem ? (
@@ -402,41 +398,40 @@ function WheelCapture({ wheel }: { wheel: WheelId }) {
                 )}
               </StateMessage>
             ) : (
-              <p className="mt-2 text-xs leading-[18px] text-muted">
+              <p className="text-[13px] leading-5 text-muted">
                 {analyzing
-                  ? 'Analitzant la foto. Pots passar a la roda següent sense esperar.'
+                  ? 'Analitzant. Pots passar a la roda següent sense esperar.'
                   : tab === 'dibuix' && treadCapturing
-                    ? `Fes una foto de cada zona. Quan hi siguin les ${TREAD_IMAGE_COUNT}, s'analitzen juntes en segon pla.`
+                    ? `Una foto per zona. Amb les ${TREAD_IMAGE_COUNT}, s'analitzen juntes en segon pla.`
                     : "Cada foto s'analitza en segon pla mentre passes a la següent."}
               </p>
             )}
-            {(tab === 'flanc' ? view.tire.sidewall.mock : view.tire.tread.mock) && (
-              <p className="mt-1 text-xs text-muted">Resultat simulat: encara no prové de l'algoritme real.</p>
-            )}
-          </Card>
+            {mock && <p className="text-xs text-muted">Resultat simulat: encara no prové de l'algoritme real.</p>}
+          </section>
 
           {tab === 'dibuix' ? (
-            <Card>
-              <TreadZones
-                zones={treadZonesVisual(view.tire.tread, view.treadBusy)}
-                overall={view.tire.tread.status ? view.status : undefined}
-                compact
-              />
-            </Card>
+            <TreadZones
+              zones={treadZonesVisual(view.tire.tread, view.treadBusy)}
+              overall={view.tire.tread.status ? view.status : undefined}
+              compact
+            />
           ) : (
-            <Card heading="Dades del flanc">
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+            <section aria-labelledby="capture-flanc">
+              <p id="capture-flanc" className="label-caps mb-1">
+                Dades del flanc
+              </p>
+              <dl className="grid grid-cols-2 gap-x-6">
                 {sidewallFieldsVisual(view.tire.sidewall).map((f) => (
-                  <div key={f.label} className="flex min-w-0 items-baseline justify-between gap-2 border-b border-line pb-1.5">
-                    <dt className="truncate text-xs text-muted">{f.label}</dt>
-                    <dd className={`flex items-center gap-1 font-mono text-sm ${f.value ? 'text-fg' : 'text-muted'}`}>
+                  <div key={f.label} className="flex min-h-11 min-w-0 items-center justify-between gap-2 border-b border-line">
+                    <dt className="truncate text-sm text-muted">{f.label}</dt>
+                    <dd className={`num flex items-center gap-1 text-[15px] ${f.value ? 'text-fg' : 'text-muted'}`}>
                       {f.value ?? '—'}
-                      {f.manual && <Pencil className="size-3 text-fg-2" aria-label="Introduït a mà" />}
+                      {f.manual && <Pencil className="size-3.5 text-fg-2" aria-label="Introduït a mà" />}
                     </dd>
                   </div>
                 ))}
               </dl>
-            </Card>
+            </section>
           )}
         </div>
       </div>
