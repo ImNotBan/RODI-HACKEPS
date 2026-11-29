@@ -21,6 +21,9 @@ COPY backend/requirements.txt backend/requirements-vision.txt ./
 RUN python -m pip install --no-cache-dir --requirement requirements-vision.txt
 
 COPY --chown=appuser:appuser backend/app ./app
+COPY --chown=appuser:appuser backend/scripts ./scripts
+# OCR local de matrícules: models públics d'OpenCV Zoo, verificats per SHA-256
+RUN python -m scripts.download_plate_models
 COPY --from=frontend-builder --chown=appuser:appuser /build/frontend/dist /srv/frontend/dist
 
 USER appuser

@@ -115,7 +115,8 @@ class InspectionResult(BaseModel):
 class PlateAnalysisResponse(BaseModel):
     plate: str | None
     confidence: float = Field(ge=0, le=1)
-    mock: Literal[True]
+    # False: local OCR read the photo. True: the OCR models are not installed (no reading).
+    mock: bool
 
 
 class HealthResponse(BaseModel):
