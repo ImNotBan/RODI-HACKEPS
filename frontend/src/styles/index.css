@@ -514,5 +514,16 @@
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
-  .print-area .report-tires > li { outline: 1px solid var(--report-line); }
+  .print-area .report-tires > li { outline: 1px solid var(--report-line); outline-offset: -1px; }
+  /* Edmon: el contorn de les targetes i el darrer caràcter del text alineat a la dreta
+     sobresurten un píxel: en paper, sense retallar. */
+  .print-area { overflow: visible !important; }
+  /* Edmon: en passar a impressió, les animacions d'entrada (fill «backwards») es tornen a
+     disparar i el navegador captura les barres del perfil invisibles. En paper, sense animació. */
+  .print-area *,
+  .print-area *::before,
+  .print-area *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
