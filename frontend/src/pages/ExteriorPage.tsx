@@ -139,6 +139,8 @@ export function ExteriorPage() {
                 <span className="block truncate text-xs text-muted">
                   {item.typeLabel} · {item.severityLabel}
                   {item.review === 'confirmed' && ' · Confirmat'}
+                  {/* Sense marcador al cotxe: l'anàlisi no ha dit el costat (p. ex. «Front wheel»). */}
+                  {!item.marker && ' · Costat no indicat'}
                 </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
@@ -261,6 +263,12 @@ export function ExteriorPage() {
               </span>
               <span className="ml-2 text-sm text-muted">danys detectats</span>
             </p>
+            {damages.analyzed && damages.markers.length < damages.items.length && (
+              <p className="mt-2 text-xs leading-[18px] text-muted">
+                {damages.markers.length} {damages.markers.length === 1 ? 'situat' : 'situats'} al cotxe ·{' '}
+                {damages.items.length - damages.markers.length} només a la llista: l'anàlisi no n'ha indicat el costat.
+              </p>
+            )}
           </div>
         }
       >

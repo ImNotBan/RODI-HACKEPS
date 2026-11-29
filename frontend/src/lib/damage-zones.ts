@@ -4,7 +4,8 @@
  * El contracte els defineix com a text lliure. El mock fa servir claus (`front_bumper`), però
  * l'anàlisi real amb Gemini retorna frases en català («Para-xocs davanter», «porta del darrere
  * dreta», «rascada de llanta»). Aquí es reconeixen totes dues formes per poder posar el marcador
- * al cotxe 2D/3D. Si el text no permet situar el dany, no hi ha marcador i es mostra a la llista.
+ * al cotxe 2D/3D. Si el text no permet situar el dany (p. ex. «Front wheel», sense costat), no hi ha
+ * marcador: es mostra a la llista com a «costat no indicat», amb el nom de la peça en català.
  *
  * PROVISIONAL fins que hi hagi una taxonomia de zones acordada (Q-09).
  * Les coordenades són fraccions del vehicle vist des de dalt: x 0 = esquerra, y 0 = davant.
@@ -71,56 +72,106 @@ const REAR = /\b(darrere|darrera|posterior\w*|rear|back|trase\w*)\b/
 const side = (text: string): Side | null => (has(text, LEFT) ? 'left' : has(text, RIGHT) ? 'right' : null)
 const axis = (text: string): Axis | null => (has(text, REAR) ? 'rear' : has(text, FRONT) ? 'front' : null)
 
+const axisWord = (a: Axis | null, fem: boolean) =>
+  a === 'front' ? (fem ? ' davantera' : ' davanter') : a === 'rear' ? (fem ? ' posterior' : ' posterior') : ''
+
+interface Part {
+  pattern: RegExp
+  /** Clau de ZONES amb el costat i l'eix que s'han llegit, o null si no n'hi ha prou per situar-lo. */
+  zone: (s: Side | null, a: Axis | null) => string | null
+  /** Nom de la peça en català quan no es pot situar (sense costat): «Roda davantera». */
+  name: (a: Axis | null) => string
+}
+
 /** Peces reconegudes, en ordre: les més específiques primer («porta del maleter» és maleter, no porta). */
-const PARTS: { pattern: RegExp; zone: (s: Side | null, a: Axis | null) => string | null }[] = [
-  { pattern: /\b(retrovisor\w*|mirall\w*|mirror\w*|espejo\w*)\b/, zone: (s) => (s ? `${s}_mirror` : null) },
-  { pattern: /\b(llanta|llantes|roda|rodes|rim|rims|wheel\w*|pneumatic\w*|neumatic\w*|tapacub\w*)\b/, zone: (s, a) => (s ? `${a ?? 'front'}_${s}_wheel` : null) },
-  { pattern: /\b(maleter|porto|portaequipatges|trunk|boot|tailgate|maletero)\b/, zone: () => 'trunk' },
-  { pattern: /\b(para ?xocs|paraxocs|parachoques|bumper\w*)\b/, zone: (_s, a) => (a ? `${a}_bumper` : null) },
-  { pattern: /\b(parabris\w*|windshield|windscreen)\b/, zone: () => 'windshield' },
-  { pattern: /\b(lluna|luneta|rear window)\b/, zone: (_s, a) => (a === 'front' ? 'windshield' : 'rear_window') },
-  { pattern: /\b(far|fars|headlight\w*|faro\w*|optica)\b/, zone: (s) => (s ? `front_${s}_light` : 'front_bumper') },
-  { pattern: /\b(pilot\w*|taillight\w*|calavera\w*)\b/, zone: (s) => (s ? `rear_${s}_light` : 'rear_bumper') },
-  { pattern: /\b(capo|capot|hood|bonnet)\b/, zone: () => 'hood' },
-  { pattern: /\b(sostre|teulada|roof|techo)\b/, zone: () => 'roof' },
-  { pattern: /\b(porta|portes|door\w*|puerta\w*)\b/, zone: (s, a) => (s ? (a ? `${a}_${s}_door` : `${s}_side`) : null) },
-  { pattern: /\b(aleta|aletes|guardafang\w*|guardabarro\w*|fender\w*|wing|quarter)\b/, zone: (s, a) => (s ? (a ? `${a}_${s}_fender` : `${s}_side`) : null) },
-  { pattern: /\b(lateral\w*|costat|side|estrep|faldo\w*|bajos)\b/, zone: (s) => (s ? `${s}_side` : null) },
+const PARTS: Part[] = [
+  { pattern: /\b(retrovisor\w*|mirall\w*|mirror\w*|espejo\w*)\b/, zone: (s) => (s ? `${s}_mirror` : null), name: () => 'Retrovisor' },
+  {
+    pattern: /\b(llanta|llantes|roda|rodes|rim|rims|wheel\w*|tyre\w*|tire\w*|pneumatic\w*|neumatic\w*|tapacub\w*)\b/,
+    zone: (s, a) => (s ? `${a ?? 'front'}_${s}_wheel` : null),
+    name: (a) => `Roda${axisWord(a, true)}`,
+  },
+  { pattern: /\b(maleter|porto|portaequipatges|trunk|boot|tailgate|maletero)\b/, zone: () => 'trunk', name: () => 'Maleter' },
+  { pattern: /\b(para ?xocs|paraxocs|parachoques|bumper\w*)\b/, zone: (_s, a) => (a ? `${a}_bumper` : null), name: () => 'Para-xocs' },
+  { pattern: /\b(parabris\w*|windshield|windscreen)\b/, zone: () => 'windshield', name: () => 'Parabrisa' },
+  { pattern: /\b(lluna|luneta|rear window)\b/, zone: (_s, a) => (a === 'front' ? 'windshield' : 'rear_window'), name: () => 'Lluna posterior' },
+  { pattern: /\b(far|fars|headlight\w*|faro\w*|optica)\b/, zone: (s) => (s ? `front_${s}_light` : 'front_bumper'), name: () => 'Far' },
+  { pattern: /\b(pilot\w*|taillight\w*|calavera\w*)\b/, zone: (s) => (s ? `rear_${s}_light` : 'rear_bumper'), name: () => 'Pilot posterior' },
+  { pattern: /\b(capo|capot|hood|bonnet)\b/, zone: () => 'hood', name: () => 'Capó' },
+  { pattern: /\b(sostre|teulada|roof|techo)\b/, zone: () => 'roof', name: () => 'Sostre' },
+  {
+    pattern: /\b(porta|portes|door\w*|puerta\w*)\b/,
+    zone: (s, a) => (s ? (a ? `${a}_${s}_door` : `${s}_side`) : null),
+    name: (a) => `Porta${axisWord(a, true)}`,
+  },
+  {
+    pattern: /\b(aleta|aletes|guardafang\w*|guardabarro\w*|fender\w*|wing|quarter)\b/,
+    zone: (s, a) => (s ? (a ? `${a}_${s}_fender` : `${s}_side`) : null),
+    name: (a) => `Aleta${axisWord(a, true)}`,
+  },
+  {
+    pattern: /\b(lateral\w*|costat|side|panel\w*|rocker|sill\w*|estrep|faldo\w*|bajos)\b/,
+    zone: (s) => (s ? `${s}_side` : null),
+    name: (a) => `Lateral${axisWord(a, false)}`,
+  },
 ]
+
+interface LocationReading {
+  zone: DamageZone | null
+  /** Nom en català de la primera peça reconeguda, encara que no es pugui situar (falta el costat). */
+  partName: string | null
+}
+
+function readLocation(location: string): LocationReading {
+  const exact = ZONES[location]
+  if (exact) return { zone: { key: location, ...exact }, partName: exact.label }
+
+  const text = normalize(location)
+  if (!text) return { zone: null, partName: null }
+  const s = side(text)
+  const a = axis(text)
+  let partName: string | null = null
+  for (const part of PARTS) {
+    if (!has(text, part.pattern)) continue
+    partName ??= part.name(a)
+    const key = part.zone(s, a)
+    if (key && ZONES[key]) return { zone: { key, ...ZONES[key] }, partName }
+  }
+  // Sense peça reconeguda, però amb el costat: es marca al lateral.
+  if (s) return { zone: { key: `${s}_side`, ...ZONES[`${s}_side`] }, partName }
+  return { zone: null, partName }
+}
 
 /** Zona del vehicle per al marcador, o null si el text no permet situar el dany. */
 export function resolveDamageZone(location: string): DamageZone | null {
-  const exact = ZONES[location]
-  if (exact) return { key: location, ...exact }
-
-  const text = normalize(location)
-  if (!text) return null
-  const s = side(text)
-  const a = axis(text)
-  for (const part of PARTS) {
-    if (!has(text, part.pattern)) continue
-    const key = part.zone(s, a)
-    if (key && ZONES[key]) return { key, ...ZONES[key] }
-  }
-  // Sense peça reconeguda, però amb el costat: es marca al lateral.
-  if (s) return { key: `${s}_side`, ...ZONES[`${s}_side`] }
-  return null
+  return readLocation(location).zone
 }
 
-/** Etiqueta de zona: la del catàleg per a claus (`front_bumper`); el text de l'API si ja és una frase. */
+/** Text en anglès (Gemini de vegades no respon en català): es tradueix al nom del catàleg. */
+const ENGLISH = /\b(front|rear|back|left|right|bumper|wheel|rim|tyre|tire|door|panel|hood|bonnet|trunk|boot|tailgate|fender|quarter|mirror|roof|windshield|windscreen|headlight|taillight|side|rocker|sill)\b/
+
+/**
+ * Etiqueta de zona en català:
+ * - claus (`front_bumper`) i text en anglès («Rear bumper»): el nom del catàleg, o el de la peça si
+ *   falta el costat («Front wheel» → «Roda davantera»);
+ * - frases en català: es conserven, perquè poden dur detall («porta davantera esquerra, a prop de la maneta»).
+ */
 export function damageZoneLabel(location: string): string {
-  const zone = resolveDamageZone(location)
+  const { zone, partName } = readLocation(location)
   const isKey = /^[a-z]+(_[a-z]+)*$/.test(location)
   if (zone && (isKey || ZONES[location])) return zone.label
+  if (ENGLISH.test(normalize(location))) return zone?.label ?? partName ?? humanize(location)
   return humanize(location)
 }
 
 const TYPES: { pattern: RegExp; label: string }[] = [
-  { pattern: /\b(rascad\w*|scuff\w*|rozad\w*|fregad\w*)\b/, label: 'Rascada' },
+  { pattern: /\b(rascad\w*|scuff\w*|rozad\w*|fregad\w*|curb\w*|kerb\w*)\b|\brim damage\b/, label: 'Rascada' },
   { pattern: /\b(ratll\w*|scratch\w*|rayad\w*|rallad\w*)\b/, label: 'Ratllada' },
   { pattern: /\b(cop|cops|bony\w*|abony\w*|dent\w*|abollad\w*|bollo\w*)\b/, label: 'Cop' },
   { pattern: /\b(esquerd\w*|crack\w*|fissur\w*|griet\w*|estell\w*)\b/, label: 'Esquerda' },
   { pattern: /\b(trenca\w*|trencat\w*|broken|rot[ao]s?|rotura)\b/, label: 'Trencat' },
+  // Genèric («damage», «dany»): com a mínim, en català.
+  { pattern: /\b(damage\w*|dany|danys|daño\w*)\b/, label: 'Dany' },
 ]
 
 /** Etiqueta curta del tipus de dany; si no se'n reconeix cap, el text de l'API. */

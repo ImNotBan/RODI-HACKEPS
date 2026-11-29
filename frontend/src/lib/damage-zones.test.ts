@@ -42,6 +42,27 @@ describe('etiquetes', () => {
     expect(damageZoneLabel('unknown_zone')).toBe('Unknown zone')
   })
 
+  it('Gemini en anglès: tradueix i, si falta el costat, no situa però dona el nom de la peça', () => {
+    // Cas real de la demo: «Rear bumper», «Rear side panel», «Front wheel».
+    expect(zoneKey('Rear bumper')).toBe('rear_bumper')
+    expect(damageZoneLabel('Rear bumper')).toBe('Para-xocs posterior')
+    expect(resolveDamageZone('Rear side panel')).toBeNull()
+    expect(damageZoneLabel('Rear side panel')).toBe('Lateral posterior')
+    expect(resolveDamageZone('Front wheel')).toBeNull()
+    expect(damageZoneLabel('Front wheel')).toBe('Roda davantera')
+    // Amb el costat sí que se situen.
+    expect(zoneKey('Rear right side panel')).toBe('right_side')
+    expect(zoneKey('front left wheel rim')).toBe('front_left_wheel')
+    expect(zoneKey('rear left quarter panel')).toBe('rear_left_fender')
+    expect(damageZoneLabel('front left wheel rim')).toBe('Roda davantera esquerra')
+  })
+
+  it('tipus en anglès: rascada de llanta i dany genèric', () => {
+    expect(damageTypeLabel('Wheel rim damage')).toBe('Rascada')
+    expect(damageTypeLabel('curb rash')).toBe('Rascada')
+    expect(damageTypeLabel('paint damage')).toBe('Dany')
+  })
+
   it('tradueix el tipus de dany', () => {
     expect(damageTypeLabel('scratch')).toBe('Ratllada')
     expect(damageTypeLabel('Ratllada superficial')).toBe('Ratllada')

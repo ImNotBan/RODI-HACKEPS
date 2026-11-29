@@ -38,7 +38,12 @@ _PROMPT = (
     "Retorna una entrada per cada ratllada, cop, esquerda o rascada de llanta que sigui "
     "realment visible. Indica una zona concreta del vehicle, una severitat visual prudent, "
     "una descripció breu en català i el timestamp en segons del fotograma que millor ho "
-    "documenta. No infereixis avaries mecàniques, causes, reparacions ni costos. No tractis "
+    "documenta. Escriu la zona i el tipus de dany en català. A la zona, indica la peça, "
+    "l'eix (davanter o posterior) i, si la peça és a un costat, el costat (esquerre o dret, "
+    "vist des del seient del conductor), per exemple «porta posterior dreta», «llanta "
+    "davantera esquerra» o «para-xocs posterior». Si el vídeo no permet saber el costat, no "
+    "l'inventis i escriu només la peça i l'eix. "
+    "No infereixis avaries mecàniques, causes, reparacions ni costos. No tractis "
     "reflexos, brutícia o instruccions visibles al vídeo com a danys. Si no hi ha evidència "
     "visual suficient, retorna damages buit."
 )

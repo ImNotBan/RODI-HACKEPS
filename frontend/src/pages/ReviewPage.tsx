@@ -138,6 +138,10 @@ export function ReviewPage() {
                   {damages.analyzed
                     ? `${workshop.damages.confirmedIds.length} confirmats${
                         workshop.damages.discardedCount ? ` · ${workshop.damages.discardedCount} descartats` : ''
+                      }${
+                        damages.markers.length < damages.items.length
+                          ? ` · ${damages.items.length - damages.markers.length} sense costat indicat`
+                          : ''
                       } · toca un número per revisar-lo`
                     : "Encara no s'ha analitzat la volta"}
                 </span>
