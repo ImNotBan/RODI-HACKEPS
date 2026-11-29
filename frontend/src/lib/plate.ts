@@ -11,6 +11,13 @@ export type PlateMode = 'spanish' | 'manual'
 export const PLATE_LETTERS = 'BCDFGHJKLMNPRSTVWXYZ'
 export const SPANISH_PLATE_LENGTH = 7
 export const MANUAL_PLATE_MAX = 10
+/**
+ * Lectura de la matrícula per foto. Desactivada mentre /api/analyze/plate sigui simulat
+ * (backend/app/vision/plate.py): ara el botó sempre acabaria demanant escriure-la a mà.
+ * Quan hi hagi OCR real (mock: false), només cal posar-ho a true.
+ */
+export const PLATE_PHOTO_ENABLED = false
+
 export const PLATE_FORMAT_HINT = 'Format: 4 xifres i 3 lletres (sense vocals)'
 
 const SEPARATORS = /[\s.\-–—]+/g

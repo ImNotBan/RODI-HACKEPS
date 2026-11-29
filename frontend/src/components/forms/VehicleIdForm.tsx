@@ -22,6 +22,7 @@ import {
   plateInputMode,
   MANUAL_PLATE_MAX,
   PLATE_FORMAT_HINT,
+  PLATE_PHOTO_ENABLED,
   type PlateMode,
 } from '../../lib/plate'
 import {
@@ -179,19 +180,23 @@ export function VehicleIdForm({
           className={`[&_input]:text-xl ${lowConfidence ? '[&_input]:!border-change' : ''}`}
         />
         </div>
-        <Button
-          onClick={() => fileInput.current?.click()}
-          icon={<Camera className="size-5 shrink-0" aria-hidden />}
-          aria-label="Fotografiar la matrícula"
-          className="mt-[26px] min-h-[52px] shrink-0 px-3.5"
-        >
-          Foto
-        </Button>
-        <input ref={fileInput} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Fotografiar matrícula" onChange={(event) => {
-          const image = event.target.files?.[0]
-          event.target.value = ''
-          if (image) void photograph(image)
-        }} />
+        {PLATE_PHOTO_ENABLED && (
+          <>
+            <Button
+              onClick={() => fileInput.current?.click()}
+              icon={<Camera className="size-5 shrink-0" aria-hidden />}
+              aria-label="Fotografiar la matrícula"
+              className="mt-[26px] min-h-[52px] shrink-0 px-3.5"
+            >
+              Foto
+            </Button>
+            <input ref={fileInput} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Fotografiar matrícula" onChange={(event) => {
+              const image = event.target.files?.[0]
+              event.target.value = ''
+              if (image) void photograph(image)
+            }} />
+          </>
+        )}
       </div>
       {photoUrl && processing && <ScanOverlay active label="Analitzant la matrícula…" className="w-32 rounded-lg">
         <img src={photoUrl} alt="Foto de la matrícula" className="h-24 w-32 object-cover" />

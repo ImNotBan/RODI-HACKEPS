@@ -5,6 +5,7 @@ import { AppShell } from '../app/AppShell'
 import { ROUTES } from '../app/routes'
 import { Button } from '../components/ui/Button'
 import { VehicleIdForm } from '../components/forms/VehicleIdForm'
+import { PLATE_PHOTO_ENABLED } from '../lib/plate'
 import { useInspectionStore, type VehicleDraft } from '../store/inspection.store'
 
 const FORM_ID = 'vehicle-form'
@@ -58,7 +59,7 @@ export function VehiclePage() {
           hideSubmit
           defaultValues={vehicle}
           onSubmit={onSubmit}
-          plateHint="Escriu-la o fes-ne una foto."
+          plateHint={PLATE_PHOTO_ENABLED ? 'Escriu-la o fes-ne una foto.' : 'Obligatòria.'}
           onPlateValidChange={setPlateValid}
         />
       </div>
