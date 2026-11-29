@@ -183,7 +183,7 @@ export function AppShell({
           {!isStart && (
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 text-fg-2">
               <BrandLogo width={147} />
-              <h1 className="flex min-w-0 items-center gap-2 font-display text-[18px] leading-5 font-semibold tracking-[0.03em] text-fg uppercase">
+              <h1 className="flex min-w-0 items-center gap-2 font-display text-[16px] leading-5 font-semibold tracking-[0.03em] text-fg uppercase min-[390px]:text-[18px]">
                 {/* Pas actual en un bloc groc tallat en diagonal */}
                 <span className="cut-r shrink-0 bg-rodi py-px pr-3 pl-1.5 text-[15px] font-bold text-rodi-ink">
                   <span className="sr-only">Pas </span>

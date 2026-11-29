@@ -36,10 +36,18 @@ export function BrandLogo({ variant = 'full', width = LOGO_WIDTH, className = ''
   if (variant === 'onLight') {
     return <img src={logoOnLight} alt={LABEL} width={w} height={h} style={style} className={`block max-w-none ${className}`} />
   }
+  // Mai més ample que el seu contenidor: en mòbils estrets (320 px) s'encongeix mantenint la
+  // proporció, en lloc de quedar a sota de la matrícula de la capçalera.
+  const fluid = { width: '100%', height: 'auto' }
   return (
-    <span role="img" aria-label={LABEL} className={`brand-swap inline-block shrink-0 leading-none ${className}`} style={style}>
-      <img src={logoOnDark} alt="" width={w} height={h} style={style} className="brand-on-dark block max-w-none" />
-      <img src={logoOnLight} alt="" width={w} height={h} style={style} className="brand-on-light hidden max-w-none" />
+    <span
+      role="img"
+      aria-label={LABEL}
+      className={`brand-swap inline-block max-w-full leading-none ${className}`}
+      style={{ width: w, aspectRatio: `${LOGO_WIDTH} / ${LOGO_HEIGHT}` }}
+    >
+      <img src={logoOnDark} alt="" width={w} height={h} style={fluid} className="brand-on-dark block" />
+      <img src={logoOnLight} alt="" width={w} height={h} style={fluid} className="brand-on-light hidden" />
     </span>
   )
 }

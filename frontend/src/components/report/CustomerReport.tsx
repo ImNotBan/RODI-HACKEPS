@@ -325,8 +325,9 @@ export function CustomerReport({ vehicle, inspection, report, reportMock, tires,
       <header className="border-b border-[var(--report-line)] pb-5">
         {/* Edmon: franja groga de marca amb el logotip sobre placa i el número d'informe (en imprimir, neta sobre blanc) */}
         <div className="report-band -mx-4 -mt-1 flex items-stretch justify-between gap-3 bg-rodi pr-4 text-rodi-ink sm:-mx-8 sm:-mt-8 sm:pr-8 print:mx-0 print:mt-0 print:bg-transparent print:pr-0 print:text-[var(--report-ink)]">
-          <BrandPlate width={184} className="py-4 pl-4 sm:pl-8 print:!pl-0" />
-          <p className="self-center text-right font-mono text-[11px] leading-4 font-semibold whitespace-nowrap">
+          {/* Al mòbil estret el logotip s'encongeix (min-w-0) i el número d'informe no es retalla mai (shrink-0). */}
+          <BrandPlate width={184} className="min-w-0 py-4 pl-4 sm:pl-8 print:!pl-0" />
+          <p className="shrink-0 self-center text-right font-mono text-[11px] leading-4 font-semibold whitespace-nowrap">
             Núm. informe
             <span className="block text-[12px] font-bold">{reportNumber(inspection)}</span>
           </p>

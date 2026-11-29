@@ -51,7 +51,7 @@ export function VehicleChip() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Fitxa del vehicle: ${vehicle?.plate || 'sense matrícula'}`}
-        className="pressable grid min-h-11 place-items-center rounded-lg px-1"
+        className="pressable grid min-h-11 place-items-center rounded-lg px-1 max-[389px]:px-0 max-[389px]:[&_.num]:px-1 max-[389px]:[&_.num]:text-[11px]"
       >
         <EuPlate plate={vehicle?.plate} />
       </button>
