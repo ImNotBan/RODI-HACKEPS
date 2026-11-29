@@ -18,8 +18,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT: Record<Variant, string> = {
   // Groc Rodi: només per a l'acció principal de cada pantalla. Deshabilitat: neutre, mai groc apagat.
+  // Edmon: bloc groc amb angles tallats en diagonal i text condensat en majúscules, com el logotip.
+  // El focus va a dins (el clip-path retallaria el contorn de fora).
   primary:
-    'bg-rodi text-rodi-ink shadow-primary hover:brightness-105 active:brightness-95 disabled:bg-surface-3 disabled:text-muted disabled:shadow-none',
+    'cut !rounded-none bg-rodi text-rodi-ink font-display uppercase !tracking-[0.05em] hover:bg-rodi-web active:brightness-95 focus-visible:!outline-none focus-visible:shadow-[inset_0_0_0_3px_var(--color-rodi-ink)] disabled:bg-surface-3 disabled:text-muted',
   secondary: 'panel text-fg hover:border-line-2 disabled:text-muted disabled:shadow-none',
   ghost: 'bg-transparent text-fg-2 hover:text-fg hover:bg-surface-2 disabled:text-muted',
   // Enllaç a sobre del botó principal: només text, amb la mateixa zona de toc
@@ -45,7 +47,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={`inline-flex min-w-0 items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold tracking-[-0.005em] transition-[transform,filter,background-color,border-color,color] duration-150 ease-out select-none enabled:active:scale-[0.98] disabled:cursor-not-allowed ${
         VARIANT[variant]
-      } ${loading ? 'disabled:!cursor-progress' : ''} ${size === 'lg' ? 'min-h-[52px] px-5 text-base' : 'min-h-12 px-4 text-[15px]'} ${
+      } ${loading ? 'disabled:!cursor-progress' : ''} ${size === 'lg' ? `min-h-[52px] px-5 ${variant === 'primary' ? 'text-[20px]' : 'text-base'}` : `min-h-12 px-4 ${variant === 'primary' ? 'text-[18px]' : 'text-[15px]'}`} ${
         block ? 'w-full' : ''
       } ${className}`}
       {...rest}

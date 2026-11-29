@@ -7,6 +7,11 @@ Llicència: Creative Commons Attribution 4.0 International (CC-BY-4.0)
 La llicència exclou logotips i marques registrades de Khronos.
 
 Canvis fets per Rodi Vision (car.glb):
-- optimitzat amb gltf-transform (meshopt, textures WebP de 1024 px com a màxim);
-- a l'app: pintura grafit, interior en gris i placa de matrícula neutra (sense marques),
-  tint de color d'estat a la goma de les rodes.
+- regenerat des de l'original (CarConcept.glb, 11,8 MB) amb gltf-transform: meshopt, textures WebP
+  (oclusió compartida de carrosseria, llantes i pneumàtics a 2048 px; la resta, 1024 px o menys),
+  sense simplificar la geometria ni fusionar materials; resultat ≈ 2,8 MB;
+- es conserven clearcoat, transmission dels vidres, iridescence i emissive dels fars;
+- a l'app: pintura grafit fosc metal·litzat, pinces de fre en groc, llantes metàl·liques fosques,
+  interior en grafit, placa de matrícula neutra i tint de color d'estat a la goma de les rodes;
+- logotips de Khronos neutralitzats: emblema del volant amagat i textures emissives fora dels
+  llums desactivades.

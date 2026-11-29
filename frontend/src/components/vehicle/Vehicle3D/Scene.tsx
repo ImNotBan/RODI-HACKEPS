@@ -1,11 +1,50 @@
 import { ContactShadows, Environment, Html, Lightformer, MeshReflectorMaterial, OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { CanvasTexture } from 'three'
+import { ACESFilmicToneMapping, CanvasTexture, MathUtils, type Mesh } from 'three'
 import type { VehicleViewerProps } from '../types'
 import { CarModel } from './CarModel'
 import { OVERVIEW_POSITION, OVERVIEW_TARGET } from './model'
 import { getSceneColors } from './colors'
+
+const ENV_URL = '/models/env/studio_small_09_1k.hdr'
+const EXPOSURE = 1.05
+/** Durada de la presentació de la portada (< 2 s). */
+const INTRO_MS = 1700
+let introPlayed = false
+
+/** El cotxe surt de la foscor: l'exposició puja de 0 al valor final i després s'atura el bucle. */
+function IntroExposure({ onDone }: { onDone: () => void }) {
+  const gl = useThree((s) => s.gl)
+  const start = useRef<number | null>(null)
+  const done = useRef(false)
+  useFrame(({ clock }) => {
+    if (done.current) return
+    start.current ??= clock.elapsedTime
+    const t = Math.min(1, ((clock.elapsedTime - start.current) * 1000) / INTRO_MS)
+    gl.toneMappingExposure = EXPOSURE * (1 - (1 - Math.min(1, t / 0.6)) ** 3)
+    if (t >= 1) {
+      done.current = true
+      gl.toneMappingExposure = EXPOSURE
+      onDone()
+    }
+  })
+  return null
+}
+
+/** Línia de llum que recorre la carrosseria de davant a darrere (dins de l'Environment). */
+function SweepLight() {
+  const ref = useRef<Mesh>(null)
+  const start = useRef<number | null>(null)
+  useFrame(({ clock }) => {
+    if (!ref.current) return
+    start.current ??= clock.elapsedTime
+    const t = Math.min(1, ((clock.elapsedTime - start.current) * 1000) / INTRO_MS)
+    ref.current.position.z = MathUtils.lerp(7, -7, t)
+    ref.current.scale.x = t >= 1 ? 0 : 16
+  })
+  return <Lightformer ref={ref} form="rect" intensity={6} position={[0, 4, 7]} rotation-x={Math.PI / 2} scale={[16, 0.25, 1]} />
+}
 
 export type SceneFailure = 'load-error' | 'context-lost' | 'slow'
 
@@ -241,15 +280,16 @@ function Floor() {
  */
 export default function Scene({ className = '', onFailure, ambient = false, ...props }: SceneProps) {
   const [dpr, setDpr] = useState<[number, number]>([1, 2])
+  const reducedMotion =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Presentació de la portada: un sol cop per sessió i mai amb reduced-motion
+  const [intro, setIntro] = useState(() => ambient && !reducedMotion && !introPlayed)
   /**
    * Capa DOM fixa per a tots els <Html> de Drei. Sense `portal`, el primer <Html> es munta
    * abans que R3F connecti els esdeveniments, canvia de contenidor i es queda buit
    * (desapareixia l'etiqueta DE o el «Dany 1»). Amb un contenidor estable no passa.
    */
   const overlayRef = useRef<HTMLDivElement>(null) as RefObject<HTMLElement>
-  const reducedMotion =
-    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
   return (
     <div className={`relative h-full w-full ${className}`}>
       {/* Abans del Canvas al DOM: la ref ja existeix quan R3F munta els <Html>. */}
@@ -258,44 +298,33 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
         className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
       />
       <Canvas
-        frameloop={ambient && !reducedMotion ? 'always' : 'demand'}
+        frameloop={intro ? 'always' : 'demand'}
         dpr={dpr}
         shadows={false}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         camera={{ position: OVERVIEW_POSITION, fov: 32, near: 0.1, far: 50 }}
         onCreated={({ gl }) => {
-          // ACES Filmic (per defecte a R3F) amb l'exposició ajustada a l'estudi fosc
-          gl.toneMappingExposure = 1.05
+          // ACES Filmic amb l'exposició ajustada a l'estudi fosc (la presentació la puja des de 0)
+          gl.toneMapping = ACESFilmicToneMapping
+          gl.toneMappingExposure = intro ? 0 : EXPOSURE
         }}
         onPointerMissed={() => document.body.style.removeProperty('cursor')}
         aria-hidden
       >
-        {/* Llum d'estudi local (sense HDR d'internet): clau suau, contorn fred i farciment baix */}
-        <hemisphereLight args={['#cfd6df', '#050608', 0.35]} />
-        <directionalLight position={[3, 6, 4]} intensity={0.6} />
-        <directionalLight position={[-4, 3, -5]} intensity={1.6} color="#b4c6da" />
-        {/* Reflexos de la pintura i els vidres: caixes de llum renderitzades un sol cop a un cubemap */}
-        <Environment resolution={256} frames={1}>
-          <color attach="background" args={['#040506']} />
-          {/* Sostre d'estudi molt suau: els vidres i la pintura no queden negres plans */}
-          <Lightformer form="rect" intensity={0.14} position={[0, 7, 0]} rotation-x={Math.PI / 2} scale={[24, 24, 1]} color="#9aa6b4" />
-          {/* Softbox superior: una franja de llum llarga sobre el capó i el sostre */}
-          <Lightformer form="rect" intensity={1.5} position={[0, 6, 0.4]} rotation-x={Math.PI / 2} scale={[1.2, 7, 1]} />
-          {/* Dues tires laterals: el reflex horitzontal que dibuixa la línia de cintura a les portes */}
-          <Lightformer form="rect" intensity={2.4} position={[-6, 1.4, 0]} rotation-y={Math.PI / 2} scale={[14, 0.3, 1]} />
-          <Lightformer form="rect" intensity={2.4} position={[6, 1.4, 0]} rotation-y={-Math.PI / 2} scale={[14, 0.3, 1]} />
-          <Lightformer form="rect" intensity={0.9} position={[-6, 0.45, 0]} rotation-y={Math.PI / 2} scale={[14, 0.14, 1]} />
-          <Lightformer form="rect" intensity={0.9} position={[6, 0.45, 0]} rotation-y={-Math.PI / 2} scale={[14, 0.14, 1]} />
-          {/* Tires baixes darrere a banda i banda: el reflex llarg que recorre les portes des de la vista 3/4 */}
-          <Lightformer form="rect" intensity={2.2} position={[6, -0.6, -6]} rotation-y={-Math.PI * 0.75} scale={[12, 0.5, 1]} />
-          <Lightformer form="rect" intensity={2.2} position={[-6, -0.6, -6]} rotation-y={Math.PI * 0.75} scale={[12, 0.5, 1]} />
-          {/* Llum de contorn freda darrere */}
-          <Lightformer form="rect" intensity={1.6} position={[0, 2.4, -7]} scale={[9, 2.2, 1]} color="#c8d6e6" />
-          {/* Pantalles diagonals grans i suaus: cos a la pintura fosca */}
-          <Lightformer form="rect" intensity={0.9} position={[6, 2.2, 5]} rotation-y={Math.PI / 4} scale={[6, 3, 1]} />
-          <Lightformer form="rect" intensity={0.6} position={[-6, 2.2, 5]} rotation-y={-Math.PI / 4} scale={[6, 3, 1]} />
-          <Lightformer form="rect" intensity={1.1} position={[6, 1.4, -5]} rotation-y={-Math.PI * 0.75} scale={[8, 2, 1]} />
-          <Lightformer form="rect" intensity={1.1} position={[-6, 1.4, -5]} rotation-y={Math.PI * 0.75} scale={[8, 2, 1]} />
+        {/* Clau suau i llum de contorn freda darrere (retalla la silueta sobre el fons fosc) */}
+        <hemisphereLight args={['#cfd6df', '#050608', 0.25]} />
+        <directionalLight position={[3, 6, 4]} intensity={0.5} />
+        <directionalLight position={[-4, 3, -5]} intensity={1.8} color="#c4d2e2" />
+        {/* Reflexos: HDRI d'estudi local (Poly Haven, CC0) + tires de llum. El fons NO es veu: és el de l'app. */}
+        <Environment files={ENV_URL} resolution={256} frames={intro ? Infinity : 1} environmentIntensity={0.85}>
+          {/* Tires laterals: el reflex horitzontal que dibuixa la línia de cintura a les portes */}
+          <Lightformer form="rect" intensity={2.6} position={[-6, 1.3, 0]} rotation-y={Math.PI / 2} scale={[14, 0.32, 1]} />
+          <Lightformer form="rect" intensity={2.6} position={[6, 1.3, 0]} rotation-y={-Math.PI / 2} scale={[14, 0.32, 1]} />
+          {/* Softbox llarg sobre el capó i el sostre */}
+          <Lightformer form="rect" intensity={1.6} position={[0, 6, 0.4]} rotation-x={Math.PI / 2} scale={[1.2, 7, 1]} />
+          {/* Contorn: pantalla freda darrere */}
+          <Lightformer form="rect" intensity={1.4} position={[0, 2.4, -7]} scale={[9, 2.2, 1]} color="#c8d6e6" />
+          {intro && <SweepLight />}
         </Environment>
 
         <InCanvasBoundary onError={() => onFailure('load-error')}>
@@ -315,8 +344,6 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
           enablePan={false}
           enableRotate={!ambient}
           enableZoom={!ambient}
-          autoRotate={ambient && !reducedMotion}
-          autoRotateSpeed={0.3}
           enableDamping={!reducedMotion}
           dampingFactor={0.12}
           minDistance={2.4}
@@ -325,6 +352,7 @@ export default function Scene({ className = '', onFailure, ambient = false, ...p
           maxPolarAngle={1.45}
         />
 
+        {intro && <IntroExposure onDone={() => { introPlayed = true; setIntro(false) }} />}
         <PerformanceGuard onDegrade={() => setDpr([1, 1])} onFail={() => onFailure('slow')} />
         <ContextLossWatcher onLost={() => onFailure('context-lost')} />
       </Canvas>

@@ -8,6 +8,7 @@
  */
 
 import { Pencil } from 'lucide-react'
+import { isValidPlate } from '../../lib/plate'
 import type { WorkshopSheetVisual } from '../../store/selectors'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 
@@ -33,7 +34,8 @@ export function WorkshopSheet({ data, date }: WorkshopSheetProps) {
         </div>
         <dl className="flex flex-wrap gap-5 text-sm">
           {[
-            ['Matrícula', data.plate],
+            // Edmon: indica el format manual (matrícula antiga o estrangera)
+            ['Matrícula', data.plate && !isValidPlate(data.plate) ? `${data.plate} (format manual)` : data.plate],
             ['Marca', data.make],
             ['Model', data.model],
             ['Data', date],
