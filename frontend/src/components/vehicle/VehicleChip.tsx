@@ -1,11 +1,19 @@
 import { useState } from 'react'
 import { Sheet } from '../ui/Sheet'
 import { DASH } from '../ui/format'
+import { formatPlate, isValidPlate, normalizePlate } from '../../lib/plate'
 import { useInspectionStore } from '../../store/inspection.store'
+
+/** Matrícula per mostrar: «1234 BCD» si és espanyola; si no, tal com es va escriure. Sense matrícula: null. */
+function displayPlate(plate?: string | null): string | null {
+  const clean = normalizePlate(plate ?? '')
+  if (!clean) return null
+  return formatPlate(clean, isValidPlate(clean, 'spanish') ? 'spanish' : 'manual')
+}
 
 /** Matrícula amb estil de placa europea: franja blava amb la «E» i tipografia de matrícula. */
 export function EuPlate({ plate, size = 'sm' }: { plate?: string | null; size?: 'sm' | 'lg' }) {
-  const text = plate ? plate.replace(/^(\d{4})([A-Z]{3})$/, '$1 $2') : DASH
+  const text = displayPlate(plate) ?? DASH
   const lg = size === 'lg'
   return (
     <span
@@ -50,7 +58,7 @@ export function VehicleChip() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Fitxa del vehicle: ${vehicle?.plate || 'sense matrícula'}`}
+        aria-label={`Fitxa del vehicle: ${displayPlate(vehicle?.plate) ?? 'sense matrícula'}`}
         className="pressable grid min-h-11 place-items-center rounded-lg px-1 max-[429px]:px-0 max-[429px]:[&_.num]:px-1 max-[429px]:[&_.num]:text-[11px]"
       >
         <EuPlate plate={vehicle?.plate} />
