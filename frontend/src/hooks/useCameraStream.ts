@@ -45,6 +45,11 @@ export interface CameraStream {
   stop: () => void
   /** Foto JPEG de la part visible del marc. Rebutja si la càmera no està en directe. */
   capture: (fileName: string) => Promise<File>
+  /**
+   * Còpia petita (width × height) de la part visible del marc, per analitzar-la en directe.
+   * Null si la càmera encara no dona imatge. No surt del dispositiu.
+   */
+  sampleFrame: (width: number, height: number) => ImageData | null
   torchAvailable: boolean
   torchOn: boolean
   setTorch: (on: boolean) => Promise<void>
@@ -145,6 +150,22 @@ export function useCameraStream(): CameraStream {
     return new File([blob], fileName, { type: 'image/jpeg' })
   }, [])
 
+  const sampleCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const sampleFrame = useCallback((width: number, height: number) => {
+    const video = videoElementRef.current
+    if (!video || !streamRef.current || video.videoWidth === 0 || video.videoHeight === 0) return null
+    const canvas = (sampleCanvasRef.current ??= document.createElement('canvas'))
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width
+      canvas.height = height
+    }
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    if (!context) return null
+    const crop = coverCrop(video.videoWidth, video.videoHeight, CAPTURE_ASPECT)
+    context.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height)
+    return context.getImageData(0, 0, width, height)
+  }, [])
+
   const setTorch = useCallback(async (on: boolean) => {
     const track = streamRef.current?.getVideoTracks()[0]
     if (!track) return
@@ -158,5 +179,5 @@ export function useCameraStream(): CameraStream {
     }
   }, [])
 
-  return { status, error, videoRef, start, stop, capture, torchAvailable, torchOn, setTorch }
+  return { status, error, videoRef, start, stop, capture, sampleFrame, torchAvailable, torchOn, setTorch }
 }

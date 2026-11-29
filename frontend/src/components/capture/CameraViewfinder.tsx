@@ -2,6 +2,7 @@ import { Camera, Flashlight, FlashlightOff, ImageUp, LoaderCircle, RotateCcw, Ro
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCameraStream } from '../../hooks/useCameraStream'
+import { useTireAlignment } from '../../hooks/useTireAlignment'
 import { fitFrame, RUBBER_SIDE_LABEL, type RubberSide } from '../../lib/camera-frame'
 import { Button } from '../ui/Button'
 import { DEFAULT_HINT, GuideOverlay, type CaptureMode } from './CaptureGuide'
@@ -122,6 +123,8 @@ function Viewfinder({
 
   const live = camera.status === 'live'
   const failed = camera.status === 'error'
+  // Flanc: el cercle es posa verd quan el pneumàtic sencer hi encaixa (FR-04).
+  const tireAligned = useTireAlignment(camera.sampleFrame, mode === 'flanc' && live)
   // El selector natiu pot suspendre la pàgina: alliberem càmera i llanterna abans d'obrir-lo.
   const useNativeCamera = () => {
     stop()
@@ -183,7 +186,12 @@ function Viewfinder({
             aria-label="Vista de la càmera"
             className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${live ? 'opacity-100' : 'opacity-0'}`}
           />
-          {!failed && <GuideOverlay mode={mode} rubberSide={rubberSide} />}
+          {!failed && <GuideOverlay mode={mode} rubberSide={rubberSide} aligned={tireAligned} />}
+          {mode === 'flanc' && (
+            <p role="status" className="sr-only">
+              {tireAligned ? 'Pneumàtic alineat amb la guia. Pots fer la foto.' : ''}
+            </p>
+          )}
 
           {camera.status === 'starting' && (
             <p role="status" className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-2 text-sm text-white/80">

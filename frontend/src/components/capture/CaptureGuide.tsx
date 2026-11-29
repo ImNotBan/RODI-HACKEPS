@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { guideRotation, type RubberSide } from '../../lib/camera-frame'
+import { TIRE_GUIDE } from '../../lib/tire-alignment'
 
 export type CaptureMode = 'flanc' | 'dibuix'
 
@@ -13,7 +14,7 @@ interface CaptureGuideProps {
 }
 
 export const DEFAULT_HINT: Record<CaptureMode, string> = {
-  flanc: 'Encaixa la mida del pneumàtic (p. ex. 205/55 R16) dins de la franja',
+  flanc: 'Encaixa tot el pneumàtic dins del cercle: es posa verd quan està alineat',
   dibuix: "Moneda d'1 € vertical dins del solc, dins del cercle; la goma, a la línia",
 }
 
@@ -22,17 +23,15 @@ export const DEFAULT_HINT: Record<CaptureMode, string> = {
  * la foto). La guia s'estira amb el marc, així que la foto la conserva on es veu.
  */
 
-// Flanc: secció de la part superior del pneumàtic. El text de la mida segueix l'arc.
-const ARC_CX = 150
-const ARC_CY = 560
-const ARC_OUTER = 420
-const ARC_INNER = 350
-const ARC_TEXT = 385
-const ARC_RIM = 300
-const ARC_X0 = 18
-const ARC_X1 = 282
-
-const arcY = (radius: number, x: number) => ARC_CY - Math.sqrt(radius ** 2 - (x - ARC_CX) ** 2)
+// Flanc: el pneumàtic sencer dins del cercle (lib/tire-alignment comprova que hi encaixi).
+const { cx: TIRE_CX, cy: TIRE_CY, outerR: TIRE_R, rimR: RIM_R, textR: TEXT_R } = TIRE_GUIDE
+/** Punt del cercle de radi r a l'angle (graus, horari des de la dreta, com l'SVG). */
+const onCircle = (r: number, degrees: number) => {
+  const angle = (degrees * Math.PI) / 180
+  return `${TIRE_CX + r * Math.cos(angle)} ${TIRE_CY + r * Math.sin(angle)}`
+}
+/** El visor sempre és negre: verd viu sigui quin sigui el tema de l'app. */
+const ALIGNED_COLOR = '#22c55e'
 
 // Dibuix: la moneda ocupa ~40 % de l'amplada i deixa goma visible a banda i banda,
 // que l'algoritme necessita per trobar la línia de superfície (backend/app/algorithms/coin.py).
@@ -43,12 +42,21 @@ const COIN_INNER_R = 43
 const SURFACE_Y = 214
 const COIN_HALF_CHORD = Math.sqrt(COIN_R ** 2 - (SURFACE_Y - COIN_CY) ** 2)
 
+interface GuideOverlayProps {
+  mode: CaptureMode
+  rubberSide?: RubberSide
+  /** Flanc: el pneumàtic encaixa amb el cercle (detecció en directe del visor). */
+  aligned?: boolean
+}
+
 /**
  * Guia d'enquadrament dibuixada a sobre de la càmera o de la foto.
- * Les cantonades del visor són grogues (escaneig); la resta de la guia, blanca.
+ * Les cantonades del visor són grogues (escaneig); la resta de la guia, blanca, i el cercle
+ * del flanc es torna verd quan el pneumàtic hi encaixa.
  */
-export function GuideOverlay({ mode, rubberSide = 'bottom' }: { mode: CaptureMode; rubberSide?: RubberSide }) {
+export function GuideOverlay({ mode, rubberSide = 'bottom', aligned = false }: GuideOverlayProps) {
   const arcId = useId()
+  const tireColor = aligned ? ALIGNED_COLOR : 'white'
   return (
     <svg
       viewBox="0 0 300 400"
@@ -62,38 +70,48 @@ export function GuideOverlay({ mode, rubberSide = 'bottom' }: { mode: CaptureMod
       ))}
 
       {mode === 'flanc' ? (
-        <g>
+        <g data-aligned={aligned}>
+          {/* Vora exterior del pneumàtic: la que es comprova en directe */}
+          <circle
+            cx={TIRE_CX}
+            cy={TIRE_CY}
+            r={TIRE_R}
+            fill={aligned ? ALIGNED_COLOR : 'none'}
+            fillOpacity={aligned ? 0.06 : 0}
+            stroke={tireColor}
+            strokeWidth={aligned ? 3.5 : 2.5}
+            strokeDasharray={aligned ? undefined : '8 5'}
+            style={{ transition: 'stroke 150ms ease-out, stroke-width 150ms ease-out' }}
+          />
           {/* Vora de la llanta, per orientar la foto */}
-          <path
-            d={`M70 ${arcY(ARC_RIM, 70)} A${ARC_RIM} ${ARC_RIM} 0 0 1 230 ${arcY(ARC_RIM, 230)}`}
+          <circle
+            cx={TIRE_CX}
+            cy={TIRE_CY}
+            r={RIM_R}
             fill="none"
-            stroke="white"
-            strokeOpacity={0.25}
+            stroke={tireColor}
+            strokeOpacity={0.35}
             strokeWidth={1.5}
             strokeDasharray="3 6"
           />
-          {/* Franja on ha d'encaixar la mida */}
-          <path
-            d={`M${ARC_X0} ${arcY(ARC_OUTER, ARC_X0)} A${ARC_OUTER} ${ARC_OUTER} 0 0 1 ${ARC_X1} ${arcY(ARC_OUTER, ARC_X1)} L${ARC_X1} ${arcY(ARC_INNER, ARC_X1)} A${ARC_INNER} ${ARC_INNER} 0 0 0 ${ARC_X0} ${arcY(ARC_INNER, ARC_X0)} Z`}
-            fill="white"
-            fillOpacity={0.07}
-            stroke="white"
-            strokeWidth={2}
-            strokeDasharray="7 5"
-          />
-          <path
-            id={arcId}
-            d={`M${ARC_X0} ${arcY(ARC_TEXT, ARC_X0)} A${ARC_TEXT} ${ARC_TEXT} 0 0 1 ${ARC_X1} ${arcY(ARC_TEXT, ARC_X1)}`}
-            fill="none"
-          />
-          {/* Model: text fantasma amb la forma d'una mida real */}
-          <text fill="white" fillOpacity={0.4} fontSize={25} fontWeight={700} fontFamily="var(--font-mono)" letterSpacing={1}>
+          {/* Model: text fantasma amb la forma d'una mida real, on sol anar al flanc */}
+          <path id={arcId} d={`M${onCircle(TEXT_R, 200)} A${TEXT_R} ${TEXT_R} 0 0 1 ${onCircle(TEXT_R, 340)}`} fill="none" />
+          <text fill="white" fillOpacity={0.4} fontSize={15} fontWeight={700} fontFamily="var(--font-mono)" letterSpacing={1}>
             <textPath href={`#${arcId}`} startOffset="50%" textAnchor="middle" dominantBaseline="middle">
               205/55 R16 91V
             </textPath>
           </text>
-          <text x={150} y={arcY(ARC_OUTER, 150) - 10} textAnchor="middle" fill="white" fontSize={12} fontWeight={600} fontFamily="var(--font-display)" letterSpacing={1}>
-            Mida del pneumàtic
+          <text
+            x={TIRE_CX}
+            y={TIRE_CY - TIRE_R - 9}
+            textAnchor="middle"
+            fill={tireColor}
+            fontSize={12}
+            fontWeight={600}
+            fontFamily="var(--font-display)"
+            letterSpacing={1}
+          >
+            {aligned ? 'Alineat · fes la foto' : 'Tot el pneumàtic dins del cercle'}
           </text>
         </g>
       ) : (
